@@ -106,6 +106,23 @@ When it writes the file:
 - The automatic step is optional: a user can run the tool by hand and check the generated file in,
   as many Java users do with the generated parent class.
 
+### Namespace and class declaration
+
+C# has namespaces but no packages; an assembly is a unit of the build and does not change names. All
+parts of a partial class must declare the same class, so the generated parts take the namespace and
+the declaration from the grammar class. Java does the same with the placeholder's package.
+
+- **Namespace:** copied from `Calculator.cs`, whether it uses a block (`namespace MyApp.Calc { ... }`)
+  or the file-scoped form (`namespace MyApp.Calc;`, C# 10). The generated parts always use the block
+  form, which works on every C# version.
+- **Nested classes:** if the grammar class is inside another class, every enclosing class must be
+  `partial` too, and the generated parts repeat the nesting. The source generator reports an error
+  when an enclosing class is not `partial`.
+- **Generic classes:** the generated parts repeat the type parameters (`partial class Calculator<T>`).
+- **Full names:** the generated code writes `global::` names, such as `global::System.IO.TextReader`,
+  so neither a user type with the same name nor the user's `using` directives change what it means.
+- **Access:** the generated parts leave out `public` or `internal`; C# takes it from the user's part.
+
 ### File header
 
 Java copies the header comment and the class javadoc from the placeholder class it replaces, so the
