@@ -34,7 +34,7 @@ Decided so far:
 Two changes from Java, proposed because C# allows them:
 
 - **A partial class instead of a generated base class.** The user writes
-  `partial class Calculator` and cookcc-cs writes the other half. Java needs a generated parent
+  `partial class Calculator` and cookcc-cs writes the rest of the class. Java needs a generated parent
   class, and a placeholder for it before the first run; C# needs neither, and the generated code can
   call the user's methods directly, private ones included.
 - **Tokens as enum values.** A Java annotation cannot take a value of the user's own enum, so `@Lex`
@@ -42,21 +42,79 @@ Two changes from Java, proposed because C# allows them:
   accepts any enum constant, so `[Lex (@"[0-9]+", Token = Tokens.INTEGER)]` works, and the compiler
   checks the name and renaming the token renames the use.
 
-With a partial class the user writes only the grammar (`partial class Calculator`), and the tool
-writes the other half to its own file (for example `Calculator.cookcc.cs`), which the user never
-edits. The tool reads the attributes and method signatures with Roslyn before the compiler runs, so
-the first build needs no placeholder class.
+With a partial class the user writes only the grammar, and cookcc-cs writes the rest of the class
+in two generated parts, described in the next section.
 
-When the generated file is written:
+## 3. Two generated parts
 
-- The MSBuild step declares its inputs (the grammar source, the tool and CookCC versions) and its
-  output, so MSBuild skips it, and starts no JVM, when nothing has changed.
+```
+Calculator.cs           written by the user: the grammar and the actions
+Calculator.api.g.cs     the source generator, as the user types: YyText (), Begin (), ...
+Calculator.cookcc.cs    the build step, with CookCC: tables, YyLex (), YyParse ()
+```
+
+All three are `partial class Calculator`, so the compiler joins them into one class.
+
+### Why two parts
+
+In Java, `CookCCByte` and `CookCCChar` let the IDE complete `yyText ()`, `begin ()` and the rest, and
+check the code that uses them, while the user is still writing the grammar. That is why the user
+writes a placeholder class that extends one of them before CookCC first runs.
+
+C# can do better. A Roslyn source generator runs inside the compiler and the IDE, as the user types,
+and adds code to the compilation without writing any file the user sees. But it must not start a
+JVM: it runs on every keystroke and should not start external processes. So the work is split:
+
+| | Source generator | Build step |
+|---|---|---|
+| Runs | In the IDE as the user types, and in every compile | In MSBuild before the compiler, only when the grammar changed |
+| Needs | Roslyn only | Roslyn, CookCC and a JDK |
+| Writes | The fixed API of the lexer and parser | Everything that depends on the tables |
+| Output | In memory (visible in the IDE under the analyzer's generated files) | `Calculator.cookcc.cs`, which the user can check in |
+
+### The source generator part
+
+As soon as the user writes `[CookCCOption] partial class Calculator`, the generator adds the API that
+`CookCCByte` / `CookCCChar` describe in Java: `YyText ()`, `YyLength ()`, `YyLess (n)`, `Begin ()`,
+`YyPushInput ()`, `SetInput ()`, `YyGetValue (n)`, the position methods and so on, with their fields
+and bodies. These do not depend on the tables, only on the options on the attribute, such as Unicode
+or `position`, which the generator reads to pick the right set.
+
+It also declares the methods the build step implements, such as `YyLex ()` and `YyParse ()`, as
+partial methods, so the user's code that calls them compiles and completes. Until the build step has
+written its part, the generator supplies bodies that throw `InvalidOperationException` ("grammar not
+generated yet"); once the build step's file is in the compilation, it leaves them out.
+
+Because it runs as the user types, it can also report mistakes on the attribute right away, the way
+the Java annotation processor does: an `Args` index past the end of the rule, a parameter count that
+does not match `Args`, a return type that cannot be a token. Mistakes in a pattern or a rule are
+found by CookCC in the build step, which reports them at the attribute through the `id`.
+
+### The build step part
+
+The MSBuild step from the NuGet package runs before the compiler. It reads the grammar with Roslyn,
+writes `.xcc` with an `id` for each pattern and rule, runs CookCC (`-lang xtx`) and writes
+`Calculator.cookcc.cs`: the tables, `YyLex ()`, `YyParse ()` and the switch that calls the user's
+actions. It uses only the API from the generator's part, and both come from the same package version.
+
+When it writes the file:
+
+- The step declares its inputs (the grammar source, the tool and CookCC versions) and its output, so
+  MSBuild skips it, and starts no JVM, when nothing has changed.
 - When the step does run, the tool writes the file only if its content changed, so an edit to an
   action alone leaves the file and its timestamp as they were.
 - The automatic step is optional: a user can run the tool by hand and check the generated file in,
   as many Java users do with the generated parent class.
 
-## 3. Text input and Unicode
+### What this gives the user
+
+- One file to write, no placeholder, and no file of theirs that the tool overwrites.
+- Completion and type checks for the lexer and parser API from the first line.
+- No runtime dependency: the API is generated into the class, not taken from a library. The NuGet
+  package is needed only to build.
+- Direct calls to the user's methods, private ones included.
+
+## 4. Text input and Unicode
 
 C# strings are UTF-16, like Java's, so the Java findings carry over: decode the input to UTF-16 once
 and use CookCC's Unicode tables (`unicode="true"`), where a character above U+FFFF is matched as one
@@ -67,12 +125,11 @@ text.
 (`detectEncodingFromByteOrderMarks`), so unlike Java no extra code is needed. The generated code
 should keep that default when it opens a file.
 
-## 4. Open questions
+## 5. Open questions
 
 1. Attribute names: `[Lex]`, `[Rule]`, `[Shortcut]`, `[TokenGroup]` as in Java, or with a `CookCC`
    prefix to avoid clashes with the user's own attributes.
-2. Roslyn as a source generator or as a separate MSBuild step. A source generator runs inside the
-   compiler and the IDE and should not start an external process, but CookCC runs in a JVM, so a
-   separate MSBuild step looks more likely.
+2. Which Roslyn and .NET SDK versions the source generator needs (incremental generators need Roslyn
+   4, which ships with .NET 6 SDK and Visual Studio 2022).
 3. Value types: `object` as in Java, or generated typed storage from the method signatures.
 4. Which .NET versions to support.
