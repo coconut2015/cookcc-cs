@@ -42,6 +42,20 @@ Two changes from Java, proposed because C# allows them:
   accepts any enum constant, so `[Lex (@"[0-9]+", Token = Tokens.INTEGER)]` works, and the compiler
   checks the name and renaming the token renames the use.
 
+With a partial class the user writes only the grammar (`partial class Calculator`), and the tool
+writes the other half to its own file (for example `Calculator.cookcc.cs`), which the user never
+edits. The tool reads the attributes and method signatures with Roslyn before the compiler runs, so
+the first build needs no placeholder class.
+
+When the generated file is written:
+
+- The MSBuild step declares its inputs (the grammar source, the tool and CookCC versions) and its
+  output, so MSBuild skips it, and starts no JVM, when nothing has changed.
+- When the step does run, the tool writes the file only if its content changed, so an edit to an
+  action alone leaves the file and its timestamp as they were.
+- The automatic step is optional: a user can run the tool by hand and check the generated file in,
+  as many Java users do with the generated parent class.
+
 ## 3. Text input and Unicode
 
 C# strings are UTF-16, like Java's, so the Java findings carry over: decode the input to UTF-16 once
