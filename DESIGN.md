@@ -164,6 +164,16 @@ from the grammar file instead:
   package is needed only to build.
 - Direct calls to the user's methods, private ones included.
 
+### Templates
+
+The tool writes the lexer and the parser with [Scriban](https://github.com/scriban/scriban) templates, in
+`src/CookCC.Tool/Templates`. They look like the code that comes out, so that is where to optimize it: `LexerWriter` and
+`ParserWriter` only compute the values. A name that is not in the data is an error, not a gap.
+
+Only the tool uses Scriban, as one DLL in the package, whose license is in `THIRD-PARTY-NOTICES.txt`. The source generator
+keeps its small filter for the API (`%if` in `ApiTemplate`): it runs inside the compiler, where the further packages that
+Scriban needs on .NET Standard 2.0 could clash with those of the compiler.
+
 ## 4. Text input and Unicode
 
 C# strings are UTF-16, like Java's, so the Java findings carry over: decode the input to UTF-16 once

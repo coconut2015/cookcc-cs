@@ -1,0 +1,7 @@
+{{~ # A table as a property. The numbers are data of the assembly, so there is nothing to do at startup. ~}}
+public static global::System.ReadOnlySpan<{{ table.type }}> {{ table.name }} => new {{ table.type }}[]
+{
+{{~ for row in table.rows ~}}
+    {{ row }},
+{{~ end ~}}
+};

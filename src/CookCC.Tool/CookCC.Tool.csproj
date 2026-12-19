@@ -11,6 +11,8 @@
   <ItemGroup>
     <!-- Only to compile. RoslynLoader loads the one of the SDK, and a copy next to the tool would win. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Scriban" Version="7.6.2" />
+    <EmbeddedResource Include="Templates/*.scriban" LogicalName="%(Filename)%(Extension)" />
     <Compile Include="../CookCC.Grammar/**/*.cs" LinkBase="Grammar" />
     <InternalsVisibleTo Include="CookCC.Tests.Unit" />
   </ItemGroup>

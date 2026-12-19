@@ -21,8 +21,6 @@ namespace CookCC.Tool;
 /// <summary>Writes the part of a grammar class that depends on the tables. The API is in <see cref="ApiWriter"/>.</summary>
 internal static class CodeWriter
 {
-    private const string Span = "global::System.ReadOnlySpan";
-
     /// <summary>Writes the file.</summary>
     /// <param name="model">the grammar, with a pattern or a rule.</param>
     /// <param name="tables">its tables.</param>
@@ -50,37 +48,5 @@ internal static class CodeWriter
             body.AddRange (new ParserWriter (model, tables.Parser, tokens, values).Write ());
         }
         return ApiWriter.Part (model, body);
-    }
-
-    /// <summary>Writes a table as a property. The numbers are data of the assembly, so there is nothing to do at startup.</summary>
-    /// <param name="name">the name of the property.</param>
-    /// <param name="values">the numbers, those of one table.</param>
-    /// <param name="type">the type of the numbers, or null for the smallest one.</param>
-    /// <returns>the lines.</returns>
-    public static IEnumerable<string> Table (string name, IReadOnlyList<int> values, string? type = null)
-    {
-        type ??= (values.Min (), values.Max ()) switch
-        {
-            ( >= 0, <= byte.MaxValue) => "byte",
-            ( >= 0, <= ushort.MaxValue) => "ushort",
-            ( >= short.MinValue, <= short.MaxValue) => "short",
-            _ => "int",
-        };
-        yield return $"public static {Span}<{type}> {name} => new {type}[]";
-        yield return "{";
-        foreach (int[] row in values.Chunk (32))
-        {
-            yield return "    " + string.Join (",", row.Select (v => v.ToString (CultureInfo.InvariantCulture))) + ",";
-        }
-        yield return "};";
-    }
-
-    /// <summary>Indents lines; an empty one stays empty.</summary>
-    /// <param name="lines">the lines.</param>
-    /// <param name="depth">how many steps.</param>
-    /// <returns>the new lines.</returns>
-    public static IEnumerable<string> Indent (IEnumerable<string> lines, int depth = 1)
-    {
-        return lines.Select (l => l == "" ? "" : new string (' ', 4 * depth) + l);
     }
 }

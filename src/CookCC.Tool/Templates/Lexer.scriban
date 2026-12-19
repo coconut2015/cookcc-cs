@@ -1,0 +1,258 @@
+{{~ ## YyLex () and the tables of the lexer, after the Java template of CookCC without the end-of-buffer marker (-eob off),
+which makes the loop slower in C# (SPIKES.md, M4). Members of the user are only used with "this.", so a local variable
+can have any name. The data is in LexerWriter.
+
+With the compressed tables, a state is a number. With ecs, it is the index of its row in the table, and the first
+number of the row is the accept value. ## ~}}
+{{~ accept = compressed ? "accept[state]" : "next[state]" ~}}
+{{~ ## from "state" to "to", which is 0 if there is no next state ## ~}}
+{{~ capture transition ~}}
+to = state;
+while (check[symbol + bases[to]] != to)
+{
+    to = defaults[to];
+    if (to >= {{ table_states }})
+    {
+        symbol = {{ has_meta ? "meta[symbol]" : "0" }};
+    }
+}
+to = next[symbol + bases[to]];
+{{~ end ~}}
+{{~ transition = transition | string.rstrip ~}}
+public partial int YyLex ()
+{
+    {{~ if new_lines ~}}
+    if (_yyTokenUnchecked)
+    {
+        // the action of the last token returned
+        YyCheckNewLine ();
+    }
+    {{~ end ~}}
+    {{~ if position ~}}
+    YyEndToken ();
+    {{~ end ~}}
+    {{~ if compressed ~}}
+    var accept = YyTables.Accept;
+    var classes = YyTables.Classes;
+    var bases = YyTables.Base;
+    var next = YyTables.Next;
+    var check = YyTables.Check;
+    var defaults = YyTables.Default;
+    {{~ if has_meta ~}}
+    var meta = YyTables.Meta;
+    {{~ end ~}}
+    {{~ else ~}}
+    var classes = YyTables.Classes;
+    var next = YyTables.Next;
+    {{~ end ~}}
+    while (true)
+    {
+        {{~ if bol ~}}
+        _yyBol = _yyIsNextBol;
+        _yyIsNextBol = false;
+        {{~ end ~}}
+        int state = {{ only_state ?? "YyTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }};
+        {{~ if backup ~}}
+        int acceptState = state;
+        int acceptLength = 0;
+        {{~ end ~}}
+        int at = _yyMatchStart;
+        bool atEnd = false;
+        global::System.ReadOnlySpan<char> buffer = new global::System.ReadOnlySpan<char> (_yyBuffer, 0, _yyBufferEnd);
+        while (true)
+        {
+            int to;
+            {{~ if compressed ~}}
+            int symbol;
+            {{~ end ~}}
+            if ((uint)at >= (uint)buffer.Length)
+            {
+                int length = at - _yyMatchStart;
+                bool more = YyRefreshBuffer ();
+                at = _yyMatchStart + length;
+                if (more)
+                {
+                    buffer = new global::System.ReadOnlySpan<char> (_yyBuffer, 0, _yyBufferEnd);
+                    continue;
+                }
+                atEnd = true;
+                {{~ if compressed ~}}
+                symbol = {{ end_class }};
+                {{ transition }}
+                {{~ else ~}}
+                to = next[state + {{ end_class + 1 }}];
+                {{~ end ~}}
+                if (to != 0)
+                {
+                    state = to;
+                }
+                {{~ if backup ~}}
+                else
+                {
+                    state = acceptState;
+                    at = _yyMatchStart + acceptLength;
+                }
+                {{~ end ~}}
+                break;
+            }
+            char c = buffer[at];
+            {{~ if compressed ~}}
+            symbol = classes[c];
+            {{ transition }}
+            {{~ else ~}}
+            to = next[state + classes[c]];
+            {{~ end ~}}
+            if (to == 0)
+            {
+                {{~ if backup ~}}
+                state = acceptState;
+                at = _yyMatchStart + acceptLength;
+                {{~ end ~}}
+                break;
+            }
+            state = to;
+            ++at;
+            {{~ if backup ~}}
+            if ({{ accept }} != 0)
+            {
+                acceptState = state;
+                acceptLength = at - _yyMatchStart;
+            }
+            {{~ end ~}}
+            {{~ if line_mode ~}}
+            if (c == '\n')
+            {
+                {{~ if backup ~}}
+                state = acceptState;
+                at = _yyMatchStart + acceptLength;
+                {{~ end ~}}
+                break;
+            }
+            {{~ end ~}}
+        }
+
+        _yyTextStart = _yyMatchStart;
+        _yyMatchStart = at;
+        _yyLength = at - _yyTextStart;
+        _yyGroupCase = 0;
+        {{~ if new_lines ~}}
+        _yyTokenUnchecked = true;
+        {{~ end ~}}
+        {{~ if position ~}}
+        _yyStart.Set (_yyEnd);
+        _yyTokenOpen = true;
+        _yyTokenNewLine = false;
+        {{~ end ~}}
+        global::System.IO.TextReader? input = _yyInput;
+        int lexerState = _yyBaseState;
+        switch ({{ accept }})
+        {
+            {{~ for c in cases ~}}
+            case {{ c.value }}: // {{ c.comment }}
+                {{~ if c.trail ~}}
+                _yyLength = {{ c.trail }};
+                _yyMatchStart = _yyTextStart + _yyLength;
+                {{~ end ~}}
+                {{~ if c.new_line ~}}
+                _yyTokenNewLine = true;
+                {{~ end ~}}
+                {{~ if c.has_groups ~}}
+                _yyGroupCase = {{ c.value }};
+                {{~ end ~}}
+                {{~ case c.kind ~}}
+                {{~ when "default" ~}}
+                Echo ();
+                break;
+                {{~ when "end" ~}}
+                {{~ if clears_value ~}}
+                _yyValue = null;
+                {{~ end ~}}
+                return 0;
+                {{~ when "continue" ~}}
+                {{ c.call }};
+                break;
+                {{~ when "token" ~}}
+                {{ c.call }};
+                {{~ if clears_value ~}}
+                _yyValue = null;
+                {{~ end ~}}
+                return {{ c.token }};
+                {{~ when "value" ~}}
+                {{ c.call }}
+                return {{ c.token }};
+                {{~ when "result" ~}}
+                {{~ if clears_value ~}}
+                _yyValue = null;
+                {{~ end ~}}
+                return {{ c.call }};
+                {{~ end ~}}
+            {{~ end ~}}
+            default:
+                throw new global::System.InvalidOperationException ("The tables of the lexer are wrong.");
+        }
+        if (atEnd && _yyLength == 0 && _yyMatchStart == _yyBufferEnd && _yyInput == input && _yyBaseState == lexerState)
+        {
+            // the action at the end of the input gave nothing more to read, so it would come again for ever
+            {{~ if clears_value ~}}
+            _yyValue = null;
+            {{~ end ~}}
+            return 0;
+        }
+        {{~ if new_lines ~}}
+        YyCheckNewLine ();
+        {{~ end ~}}
+        {{~ if position ~}}
+        YyEndToken ();
+        {{~ end ~}}
+    }
+}
+
+public partial string YyText (string name)
+{
+    {{~ if groups.size > 0 ~}}
+    return (_yyGroupCase, name) switch
+    {
+        {{~ for g in groups ~}}
+        ({{ g.case }}, {{ g.name }}) => YyGroupText ({{ g.start }}, {{ g.end }}),
+        {{~ end ~}}
+        _ => throw new global::System.ArgumentException ("The current token has no group " + name + ".", nameof (name)),
+    };
+    {{~ else ~}}
+    throw new global::System.ArgumentException ("The current token has no group " + name + ".", nameof (name));
+    {{~ end ~}}
+}
+{{~ if !has_parser ~}}
+
+public partial object? YyValue ()
+{
+    return _yyValue;
+}
+{{~ end ~}}
+{{~ if tokens ~}}
+
+private static partial class YyTables
+{
+    public static int Token ({{ token_type }} token)
+    {
+        switch (token)
+        {
+            {{~ for t in tokens ~}}
+            case {{ t.constant }}:
+                return {{ t.number }};
+            {{~ end ~}}
+            default:
+                throw new global::System.InvalidOperationException ("An action returned " + token + ", which is not a token.");
+        }
+    }
+}
+{{~ end ~}}
+
+private static partial class YyTables
+{
+    {{~ for table in tables ~}}
+    {{~ if !for.first ~}}
+
+    {{~ end ~}}
+    {{ include "Table" | string.rstrip }}
+    {{~ end ~}}
+}

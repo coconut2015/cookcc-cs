@@ -32,6 +32,7 @@ tell each step is done.
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). `object` takes every value, and `T?` takes the value type `T`. A symbol that can have no value needs a parameter that can be null. Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0 and M5 |
 | 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | decided by the owner; **to be looked at again after M6** |
 | 12 | Test library | xUnit. | proposed |
+| 13 | Templates | **Scriban** writes the lexer and the parser in the tool, and not the API in the source generator (DESIGN.md, Templates). It adds about 60 ms to a run of the tool. | owner, 2026-12-19 |
 
 **Decision 11.** It is a feature in inner rules too, for example for a QUIT command. Only `int` itself counts:
 `int?`, `long`, `uint` and enums are values, and so is the `int` of a lexer action with a `Token`. But `int` is the

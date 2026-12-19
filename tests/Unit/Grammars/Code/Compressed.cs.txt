@@ -1,0 +1,58 @@
+using CookCC;
+
+[CookCCOption (Position = true)]
+[Ignore (Token.SPACE, Capture = new object[] { Token.COMMENT })]
+public partial class Compressed
+{
+    // too small to be the numbers of tokens
+    [CookCCToken]
+    private enum Token
+    {
+        NUMBER = 9,
+        NAME = 1,
+        [TokenName ("a \"blank\"")]
+        SPACE,
+        COMMENT,
+        [TokenGroup (TokenType.Left)]
+        PLUS,
+        [TokenGroup (TokenType.Left)]
+        TIMES,
+    }
+
+    [Lex ("[0-9]+", Token = Token.NUMBER)]
+    private long Number () => long.Parse (YyText ());
+
+    [Lex ("[a-z]+")]
+    private Token Name () => Token.NAME;
+
+    [Lex ("#.*", Token = Token.COMMENT)]
+    private string Comment () => YyText ();
+
+    [Lex ("[ \\t\\r\\n]+", Token = Token.SPACE)]
+    [Lex ("[+]", Token = Token.PLUS)]
+    [Lex ("[*]", Token = Token.TIMES)]
+    [Lex ("[();,]", Token = "error")]
+    private void Nothing () { }
+
+    [Rule ("program", "statement*")]
+    private void Program (YyNode? statements) { }
+
+    [Rule ("statement", "expr ';'")]
+    private decimal Statement (decimal value) => value;
+
+    [Rule ("statement", "NAME '(' (expr ',')* expr? ')'", Args = new[] { 1, 3, 4 })]
+    private string Call (object? name, YyNode? first, decimal? last) => "";
+
+    [Rule ("statement", "NAME ';'")]
+    private int Exit () => 3;
+
+    [Rule ("statement", "error ';'")]
+    private void Error () { }
+
+    [Rule ("expr", "NUMBER")]
+    private decimal Leaf (long value) => value;
+
+    [Rule ("expr", "expr PLUS expr", Args = new[] { 1, 3 })]
+    [Rule ("expr", "expr TIMES expr", Args = new[] { 1, 3 })]
+    private decimal Calculate (decimal a, decimal b) => a;
+}

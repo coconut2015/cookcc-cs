@@ -20,8 +20,8 @@ using Microsoft.CodeAnalysis;
 namespace CookCC.Tool;
 
 /// <summary>
-/// The types of the values of the symbols: checks the parameters of the rule actions, and writes the code that keeps the
-/// values. A value type has a field of its own, so that it is not boxed.
+/// The types of the values of the symbols: checks the parameters of the rule actions, and writes the code that gets and
+/// sets the values. A value type has a field of its own, so that it is not boxed.
 /// </summary>
 internal sealed class SymbolValues
 {
@@ -254,6 +254,9 @@ internal sealed class SymbolValues
 
     // ---- the code ----
 
+    /// <summary>The fields for value types in <c>YySymbolValue</c>.</summary>
+    public object[] Fields => _fields.Select ((f, i) => new { Type = f, Number = i + FirstField }).ToArray ();
+
     /// <summary>Writes what makes the result of an action the value of the current symbol.</summary>
     /// <param name="type">the type of the result.</param>
     /// <param name="code">the call.</param>
@@ -266,16 +269,15 @@ internal sealed class SymbolValues
 
     /// <summary>Writes the action of a production.</summary>
     /// <param name="production">the production.</param>
-    /// <returns>the statements.</returns>
-    public IEnumerable<string> Action (XtxRule production)
+    /// <returns>a statement or null, and what <c>YyReduce ()</c> returns.</returns>
+    public (string? Statement, string Result) Action (XtxRule production)
     {
         int count = production.Symbols.Length;
         if (production.Internal != null)
         {
-            string code = PassesValue (production) ? "_yyValue = _yyStack[_yyRuleBase + 1].Value;"
+            return (PassesValue (production) ? count == 0 ? null : "_yyValue = _yyStack[_yyRuleBase + 1].Value;"
                 : count > 0 && production.Symbols[0] == production.Symbol ? $"_yyValue.SetObject (YyAddToNode (YyGetValue (1), 2, {count}));"
-                : $"_yyValue.SetObject (YyMakeNode ({count}));";
-            return PassesValue (production) && count == 0 ? ["return null;"] : [code, "return null;"];
+                : $"_yyValue.SetObject (YyMakeNode ({count}));", "null");
         }
         RuleModel rule = Rule (production);
         MethodModel method = _model.Methods[rule.Method];
@@ -283,9 +285,9 @@ internal sealed class SymbolValues
         string call = $"this.{method.Name} ({string.Join (", ", arguments)})";
         return method.Result.Kind switch
         {
-            TypeKindModel.Int => [$"return {call};"],
-            TypeKindModel.Void => [call + ";", "return null;"],
-            _ => [Set (method.Result, call), "return null;"],
+            TypeKindModel.Int => (null, call),
+            TypeKindModel.Void => (call + ";", "null"),
+            _ => (Set (method.Result, call), "null"),
         };
     }
 
@@ -301,59 +303,6 @@ internal sealed class SymbolValues
         return known && sources is [{ Type: string type }] && type == parameter.Name && parameter.IsValueType
             ? $"{value}Get{_fields.IndexOf (type) + FirstField} ()"
             : $"({parameter.Name}){value}{(known && !parameter.IsValueType ? "GetObject" : "Get")} ()!";
-    }
-
-    /// <summary>Writes the members of the type of a value.</summary>
-    /// <returns>the lines.</returns>
-    public IEnumerable<string> Struct ()
-    {
-        IEnumerable<(string Type, int Number)> fields = _fields.Select ((f, i) => (f, i + FirstField));
-        return
-        [
-            "private partial struct YySymbolValue",
-            "{",
-            "    // 0 for no value, 1 for an object, or the number of the field",
-            "    private int _field;",
-            "    private object? _object;",
-            .. fields.Select (f => $"    private {f.Type} _value{f.Number};"),
-            "",
-            "    public object? Get ()",
-            "    {",
-            .. fields.Any ()
-                ? ["        switch (_field)", "        {",
-                    .. fields.SelectMany (f => (string[])[$"            case {f.Number}:", $"                return _value{f.Number};"]),
-                    "            default:", "                return _object;", "        }"]
-                : (string[])["        return _object;"],
-            "    }",
-            .. Accessors ("object?", "Object", "_object", 1),
-            .. fields.SelectMany (f => Accessors (f.Type, Number (f.Number), $"_value{f.Number}", f.Number)),
-            "",
-            "    private static global::System.InvalidOperationException NoValue ()",
-            "    {",
-            "        return new global::System.InvalidOperationException (",
-            "            \"A token has no value: the action that returned it as a result did not call YySetValue ().\");",
-            "    }",
-            "}",
-        ];
-    }
-
-    private static string[] Accessors (string type, string name, string field, int number)
-    {
-        return
-        [
-            "",
-            $"    public {type} Get{name} ()",
-            "    {",
-            // YySetValue () gives an object
-            $"        return _field == {number} ? {field} : {(number == 1 ? "" : $"_field == 1 ? ({type})_object! : ")}throw NoValue ();",
-            "    }",
-            "",
-            $"    public void Set{name} ({type} value)",
-            "    {",
-            $"        _field = {number};",
-            $"        {field} = value;",
-            "    }",
-        ];
     }
 
     private static string Number (int value) => value.ToString (CultureInfo.InvariantCulture);

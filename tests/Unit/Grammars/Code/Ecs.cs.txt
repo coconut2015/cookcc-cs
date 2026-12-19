@@ -1,0 +1,21 @@
+using CookCC;
+
+[CookCCOption (LexerTable = "ecs", ParserTable = "ecs")]
+public partial class Ecs
+{
+    [CookCCToken]
+    private enum Token { WORD = 256, END }
+
+    [Lex ("[a-z]+", Token = Token.WORD)]
+    private string Word () => YyText ();
+
+    // the lexer has to go back to "." after ".."
+    [Lex ("[.]|[.][.][.]", Token = Token.END)]
+    private void End () { }
+
+    [Lex ("[^a-z.]")]
+    private void Other () { }
+
+    [Rule ("text", "WORD+ END")]
+    private void Text (YyNode words) { }
+}
