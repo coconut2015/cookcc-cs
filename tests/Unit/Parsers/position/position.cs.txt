@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program", Position = true)]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        NAME = 256,
+        NUMBER,
+    }
+
+    [Lex (@"[a-z]+", Token = T.NAME)]
+    private string Name ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"[0-9]+", Token = T.NUMBER)]
+    private string Number ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"[ \t\n]+")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Lex (@",", Token = ',')]
+    private string Comma ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"=", Token = '=')]
+    private string EqualSign ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"!", Token = '!')]
+    private string Mark ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"\[", Token = '[')]
+    private string Open ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"\]", Token = ']')]
+    private string Close ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@":", Token = ':')]
+    private string Colon ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"\(", Token = '(')]
+    private string Left ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"\)", Token = ')')]
+    private string Right ()
+    {
+        return YyText ();
+    }
+
+    [Lex (".")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Rule ("program", "")]
+    [Rule ("program", "program stmt")]
+    private void Program ()
+    {
+    }
+
+    [Rule ("stmt", "assign ';'")]
+    private void Statement ()
+    {
+        Print ("stmt", 0);
+    }
+
+    [Rule ("stmt", "error ';'")]
+    private void Error ()
+    {
+        Print ("error", 1);
+    }
+
+    [Rule ("assign", "NAME (',' NAME)* '=' NUMBER+ ('!' '!')? '[' (NAME ':' NUMBER) ']' (NAME | '(' NAME ')')", Args = new[] { 2, 4, 5, 7, 9 })]
+    private void Assign (YyNode names, YyNode numbers, YyNode? marks, YyNode pair, object choice)
+    {
+        Print ("assign", 0);
+        Print ("name", 1);
+        Print ("more names", 2, names);
+        Print ("=", 3);
+        Print ("numbers", 4, numbers);
+        if (marks == null)
+        {
+            Console.WriteLine ("marks null");
+        }
+        else
+        {
+            Print ("marks", 5, marks);
+        }
+        Print ("marks", 5);
+        Print ("pair", 7, pair);
+        if (choice is YyNode)
+        {
+            Print ("choice", 9, choice);
+        }
+        else
+        {
+            Console.WriteLine ("choice " + choice);
+        }
+    }
+
+    private void Print (string text, int symbol, object? value = null)
+    {
+        Console.WriteLine (text + " " + YyGetLine (symbol) + ":" + YyGetColumn (symbol) + "@" + YyGetOffset (symbol)
+            + " to " + YyGetEndLine (symbol) + ":" + YyGetEndColumn (symbol) + "@" + YyGetEndOffset (symbol)
+            + (value == null ? "" : " " + value));
+    }
+}

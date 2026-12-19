@@ -3,6 +3,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <!-- the tests run at the same time and use much memory -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
     <!-- runs on the newest runtime there is, such as that of the SDK, so .NET 8 does not have to be installed -->
     <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
@@ -25,6 +27,7 @@
     <AssemblyMetadata Include="ToolPath" Value="$(MSBuildThisFileDirectory)../../src/CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll" />
     <AssemblyMetadata Include="Grammars" Value="$(MSBuildThisFileDirectory)Grammars" />
     <AssemblyMetadata Include="Lexers" Value="$(MSBuildThisFileDirectory)Lexers" />
+    <AssemblyMetadata Include="Parsers" Value="$(MSBuildThisFileDirectory)Parsers" />
     <AssemblyMetadata Include="LocalJar" Value="$(MSBuildThisFileDirectory)../../local/cookcc.jar" />
   </ItemGroup>
 </Project>

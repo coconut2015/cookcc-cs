@@ -1,7 +1,7 @@
 # CookCC's lexer tests
 
 These are the tests of `tests/java/lexer/` in CookCC (commit 49cff66), with the Java actions written in C#. A
-`.output` file is what CookCC's Java lexer prints for the same patterns and input, copied from there. `PortedLexerTest`
+`.output` file is what CookCC's Java lexer prints for the same patterns and input, copied from there. `PortedTest`
 runs each one with every table format, with several sizes of the buffer, and with a reader that gives one character at
 a time.
 

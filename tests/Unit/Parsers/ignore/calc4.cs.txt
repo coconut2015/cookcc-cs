@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+[Ignore (T.SPACE, Capture = new object[] { T.COMMENT })]
+public partial class Lexer
+{
+    private readonly Dictionary<string, long> _variables = new Dictionary<string, long> ();
+
+    [CookCCToken]
+    private enum T
+    {
+        SPACE = 256,
+        COMMENT,
+        VARIABLE,
+        INTEGER,
+        WHILE,
+        IF,
+        PRINT,
+        [TokenGroup]
+        IFX,
+        [TokenGroup]
+        ELSE,
+        [TokenGroup (TokenType.Left)]
+        GE,
+        LE,
+        EQ,
+        NE,
+        GREATER,
+        LESS,
+        [TokenGroup (TokenType.Left)]
+        PLUS,
+        MINUS,
+        [TokenGroup (TokenType.Left)]
+        TIMES,
+        DIVIDE,
+        [TokenGroup]
+        UMINUS,
+    }
+
+    [Lex (@"[0-9]+", Token = T.INTEGER)]
+    private long Integer ()
+    {
+        return long.Parse (YyText ());
+    }
+
+    [Lex (@"[()={};.]")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex ("\">=\"", Token = T.GE)]
+    private void Ge ()
+    {
+    }
+
+    [Lex ("\"<=\"", Token = T.LE)]
+    private void Le ()
+    {
+    }
+
+    [Lex ("\"==\"", Token = T.EQ)]
+    private void Eq ()
+    {
+    }
+
+    [Lex ("\"!=\"", Token = T.NE)]
+    private void Ne ()
+    {
+    }
+
+    [Lex ("\">\"", Token = T.GREATER)]
+    private void Greater ()
+    {
+    }
+
+    [Lex ("\"<\"", Token = T.LESS)]
+    private void Less ()
+    {
+    }
+
+    [Lex ("\"+\"", Token = T.PLUS)]
+    private void Plus ()
+    {
+    }
+
+    [Lex ("\"-\"", Token = T.MINUS)]
+    private void Minus ()
+    {
+    }
+
+    [Lex ("\"*\"", Token = T.TIMES)]
+    private void Times ()
+    {
+    }
+
+    [Lex ("\"/\"", Token = T.DIVIDE)]
+    private void Divide ()
+    {
+    }
+
+    [Lex (@"while", Token = T.WHILE)]
+    private void While ()
+    {
+    }
+
+    [Lex (@"if", Token = T.IF)]
+    private void If ()
+    {
+    }
+
+    [Lex (@"else", Token = T.ELSE)]
+    private void Else ()
+    {
+    }
+
+    [Lex (@"print", Token = T.PRINT)]
+    private void Print ()
+    {
+    }
+
+    [Lex (@"[a-z]+", Token = T.VARIABLE)]
+    private string Variable ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"[ \t\r\n]+", Token = T.SPACE)]
+    private string Space ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"'//'.*", Token = T.COMMENT)]
+    private string Comment ()
+    {
+        return YyText ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void End ()
+    {
+    }
+
+    [Lex (".")]
+    private void Illegal ()
+    {
+        throw new IOException ("Illegal character: " + YyText ());
+    }
+
+    [Rule ("program", "function")]
+    private int Program ()
+    {
+        return 0;
+    }
+
+    [Rule ("function", "")]
+    private void Function ()
+    {
+    }
+
+    [Rule ("function", "function stmt", Args = new[] { 2 })]
+    private void Statement (Action statement)
+    {
+        statement ();
+    }
+
+    [Rule ("stmt", "';'")]
+    private Action Nothing ()
+    {
+        return () => { };
+    }
+
+    [Rule ("stmt", "expr ';'", Args = new[] { 1 })]
+    private Action Expression (Func<long> value)
+    {
+        return () => value ();
+    }
+
+    [Rule ("stmt", "PRINT expr ';'", Args = new[] { 2 })]
+    private Action Print (Func<long> value)
+    {
+        List<string> comments = new List<string> ();
+        foreach ((int token, object? text) in GetCapturedTerminals (1))
+        {
+            comments.Add ((string)text!);
+        }
+        return () =>
+        {
+            if (comments.Count > 0)
+            {
+                Console.WriteLine ("Comment...");
+                Console.WriteLine (string.Join ("\n", comments));
+            }
+            Console.WriteLine (value ());
+        };
+    }
+
+    [Rule ("stmt", "VARIABLE '=' expr ';'", Args = new[] { 1, 3 })]
+    private Action Assign (string name, Func<long> value)
+    {
+        return () => _variables[name] = value ();
+    }
+
+    [Rule ("stmt", "WHILE '(' expr ')' stmt", Args = new[] { 3, 5 })]
+    private Action While (Func<long> condition, Action body)
+    {
+        return () =>
+        {
+            while (condition () > 0)
+            {
+                body ();
+            }
+        };
+    }
+
+    [Rule ("stmt", "IF '(' expr ')' stmt", Args = new[] { 3, 5 }, Precedence = T.IFX)]
+    private Action If (Func<long> condition, Action body)
+    {
+        return If (condition, body, () => { });
+    }
+
+    [Rule ("stmt", "IF '(' expr ')' stmt ELSE stmt", Args = new[] { 3, 5, 7 })]
+    private Action If (Func<long> condition, Action body, Action other)
+    {
+        return () => (condition () > 0 ? body : other) ();
+    }
+
+    [Rule ("stmt", "'{' stmt_list '}'", Args = new[] { 2 })]
+    [Rule ("stmt_list", "stmt")]
+    private Action Block (Action body)
+    {
+        return body;
+    }
+
+    [Rule ("stmt_list", "stmt_list stmt")]
+    private Action Sequence (Action first, Action second)
+    {
+        return first + second;
+    }
+
+    [Rule ("expr", "INTEGER")]
+    private Func<long> Constant (long value)
+    {
+        return () => value;
+    }
+
+    [Rule ("expr", "VARIABLE")]
+    private Func<long> Value (string name)
+    {
+        return () => _variables[name];
+    }
+
+    [Rule ("expr", "'(' expr ')'", Args = new[] { 2 })]
+    private Func<long> Group (Func<long> value)
+    {
+        return value;
+    }
+
+    [Rule ("expr", "MINUS expr", Args = new[] { 2 }, Precedence = T.UMINUS)]
+    private Func<long> Negate (Func<long> value)
+    {
+        return () => -value ();
+    }
+
+    [Rule ("expr", "expr GE expr", Args = new[] { 1, 3 })]
+    private Func<long> Ge (Func<long> a, Func<long> b)
+    {
+        return () => a () >= b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr LE expr", Args = new[] { 1, 3 })]
+    private Func<long> Le (Func<long> a, Func<long> b)
+    {
+        return () => a () <= b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr EQ expr", Args = new[] { 1, 3 })]
+    private Func<long> Eq (Func<long> a, Func<long> b)
+    {
+        return () => a () == b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr NE expr", Args = new[] { 1, 3 })]
+    private Func<long> Ne (Func<long> a, Func<long> b)
+    {
+        return () => a () != b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr GREATER expr", Args = new[] { 1, 3 })]
+    private Func<long> Greater (Func<long> a, Func<long> b)
+    {
+        return () => a () > b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr LESS expr", Args = new[] { 1, 3 })]
+    private Func<long> Less (Func<long> a, Func<long> b)
+    {
+        return () => a () < b () ? 1 : 0;
+    }
+
+    [Rule ("expr", "expr PLUS expr", Args = new[] { 1, 3 })]
+    private Func<long> Plus (Func<long> a, Func<long> b)
+    {
+        return () => a () + b ();
+    }
+
+    [Rule ("expr", "expr MINUS expr", Args = new[] { 1, 3 })]
+    private Func<long> Minus (Func<long> a, Func<long> b)
+    {
+        return () => a () - b ();
+    }
+
+    [Rule ("expr", "expr TIMES expr", Args = new[] { 1, 3 })]
+    private Func<long> Times (Func<long> a, Func<long> b)
+    {
+        return () => a () * b ();
+    }
+
+    [Rule ("expr", "expr DIVIDE expr", Args = new[] { 1, 3 })]
+    private Func<long> Divide (Func<long> a, Func<long> b)
+    {
+        return () => a () / b ();
+    }
+}

@@ -22,13 +22,15 @@ namespace CookCC.Tool;
 
 /// <summary>
 /// Writes <c>YyLex ()</c>, after the Java template of CookCC without the end-of-buffer marker (<c>-eob off</c>),
-/// which makes the loop slower in C# (SPIKES.md, M4), and the tables of the lexer. Members of the user are only used with <c>this.</c>, so a local variable can have any name.
+/// which makes the loop slower in C# (SPIKES.md, M4), and the tables of the lexer. Members of the user are only used with
+/// <c>this.</c>, so a local variable can have any name.
 /// </summary>
 internal sealed class LexerWriter
 {
     private readonly GrammarModel _model;
     private readonly XtxLexer _lexer;
     private readonly TokenNumbers _tokens;
+    private readonly SymbolValues _values;
     private readonly bool _compressed;
 
     // With ecs, a state is the index of its row in the table; the first number of the row is the accept value.
@@ -41,11 +43,13 @@ internal sealed class LexerWriter
     /// <param name="model">the grammar.</param>
     /// <param name="lexer">the tables of its lexer.</param>
     /// <param name="tokens">the numbers of the tokens.</param>
-    public LexerWriter (GrammarModel model, XtxLexer lexer, TokenNumbers tokens)
+    /// <param name="values">the values of the tokens.</param>
+    public LexerWriter (GrammarModel model, XtxLexer lexer, TokenNumbers tokens, SymbolValues values)
     {
         _model = model;
         _lexer = lexer;
         _tokens = tokens;
+        _values = values;
         _compressed = lexer.Table == "compressed";
         _rowLength = _compressed ? 1 : 1 + lexer.Arrays["next"].Columns;
         _newLines = lexer.Bol || lexer.LineMode;
@@ -235,7 +239,7 @@ internal sealed class LexerWriter
         {
             LexAction.Continue => [call + ";", "break;"],
             LexAction.ReturnToken => [call + ";", .. NoValue (), $"return {_tokens.Number (lex.Token)};"],
-            LexAction.ReturnTokenWithValue => [$"_yyValue = {call};", $"return {_tokens.Number (lex.Token)};"],
+            LexAction.ReturnTokenWithValue => [_values.Set (_model.Methods[lex.Method].Result, call), $"return {_tokens.Number (lex.Token)};"],
             _ => [.. NoValue (), $"return {Result (lex, call)};"],
         };
         return
@@ -247,7 +251,8 @@ internal sealed class LexerWriter
 
     private string[] NewLine (XtxCase c) => _lexer.Position && c.Newline ? ["_yyTokenNewLine = true;"] : [];
 
-    private string[] NoValue () => _model.Lexes.Any (l => l.Action == LexAction.ReturnTokenWithValue) ? ["_yyValue = null;"] : [];
+    // A parser clears the value before each token, so that YySetValue () can give one in an action.
+    private string[] NoValue () => !_model.HasParser && _model.Lexes.Any (l => l.Action == LexAction.ReturnTokenWithValue) ? ["_yyValue = null;"] : [];
 
     private static string[] Trail (XtxCase c)
     {
@@ -360,15 +365,10 @@ internal sealed class LexerWriter
         }
         foreach (XtxCase c in _lexer.Cases.Where (c => c.TrailSplit != null))
         {
-            tables.Add (Split ("Head" + c.Value, c.TrailSplit!.Head));
-            tables.Add (Split ("Tail" + c.Value, c.TrailSplit.Tail));
+            tables.Add (CodeWriter.Table ("Head" + c.Value, c.TrailSplit!.Head, "int"));
+            tables.Add (CodeWriter.Table ("Tail" + c.Value, c.TrailSplit.Tail, "int"));
         }
         return tables.SelectMany ((t, i) => i == 0 ? t : t.Prepend (""));
-    }
-
-    private static string[] Split (string name, int[] dfa)
-    {
-        return [$"public static global::System.ReadOnlySpan<ushort> {name} => new ushort[] {{ {string.Join (", ", dfa.Select (Number))} }};"];
     }
 
     private static string Number (int value) => value.ToString (CultureInfo.InvariantCulture);

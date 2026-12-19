@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        X = 256,
+        [TokenGroup (TokenType.NonAssoc)]
+        [TokenName ("'<'")]
+        LESS,
+        [TokenGroup (TokenType.Left)]
+        [TokenName ("'+'")]
+        PLUS,
+    }
+
+    [Lex (@"\+", Token = T.PLUS)]
+    private void Plus ()
+    {
+    }
+
+    [Lex (@"<", Token = T.LESS)]
+    private void Less ()
+    {
+    }
+
+    [Lex (@"[a-z]", Token = T.X)]
+    private string X ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@";")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex (@"[ \t\r\n]")]
+    [Lex (@".")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    [Rule ("stmt_list", "")]
+    private void Start ()
+    {
+    }
+
+    [Rule ("stmt_list", "stmt_list expr ';'", Args = new[] { 2 })]
+    private void Statement (string text)
+    {
+        Console.WriteLine (text);
+    }
+
+    [Rule ("expr", "expr LESS expr", Args = new[] { 1, 3 })]
+    private string Less (string a, string b)
+    {
+        return "(" + a + " < " + b + ")";
+    }
+
+    [Rule ("expr", "expr PLUS expr", Args = new[] { 1, 3 })]
+    private string Add (string a, string b)
+    {
+        return "(" + a + " + " + b + ")";
+    }
+
+    [Rule ("expr", "X")]
+    private string Leaf (string x)
+    {
+        return x;
+    }
+}

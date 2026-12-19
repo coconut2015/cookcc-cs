@@ -74,6 +74,26 @@ public class GrammarReaderTest
         Assert.Equal (["App"], Grammars (temp, "[CookCC.CookCCOption] class App (int primaryConstructor) { }", line));
     }
 
+    [Theory]
+    [InlineData ("nullable=enable", false)]
+    [InlineData ("nullable=Enable", false)]
+    [InlineData ("nullable=annotations", false)]
+    [InlineData ("nullable=warnings", true)]
+    [InlineData ("nullable=disable", true)]
+    [InlineData ("nullable=", true)]
+    [InlineData ("langversion=12", true)]
+    public void UsesNullable (string line, bool canBeNull)
+    {
+        using TempDirectory temp = new TempDirectory ();
+        string response = temp.Write ("cookcc.rsp", string.Join ("\n", [line, "source=" + temp.Write ("Grammar.cs",
+            "[CookCC.CookCCOption] partial class G { [CookCC.Rule (\"a\", \"'a'\")] void R (string a) { } }"),
+            .. TestEnvironment.RuntimeAssemblies.Select (r => "ref=" + r)]));
+
+        INamedTypeSymbol grammar = Assert.Single (GrammarReader.FindGrammars (GrammarReader.Compile (ProjectInput.Read (response))));
+
+        Assert.Equal (canBeNull, ClassReader.Read (grammar, default).Model!.Methods[0].Parameters[0].Type.CanBeNull);
+    }
+
     /// <summary>The compiler gives the generator full paths, so the tool has to sort the same ones.</summary>
     [Fact]
     public void RelativePathsAreSortedAsFullPaths ()
@@ -103,6 +123,7 @@ public class GrammarReaderTest
 
     [Theory]
     [InlineData ("langversion=99", "does not know C# 99")]
+    [InlineData ("nullable=maybe", "Nullable cannot be maybe")]
     [InlineData ("source=missing.cs", "missing.cs")]
     [InlineData ("source=", "line 1: cannot read \"source=\"")]
     [InlineData ("ref=missing.dll", "missing.dll")]

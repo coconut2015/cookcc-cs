@@ -1,0 +1,5 @@
+statement: [B]
+statement: [B, B]
+statement: [B, B, B, B, B]
+syntax error: unexpected C, expecting B
+parser: fatal error!

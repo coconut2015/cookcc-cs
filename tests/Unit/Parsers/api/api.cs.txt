@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        IDENTIFIER = 256,
+        NUMBER,
+    }
+
+    // YySetValue () in lexer and parser actions, instead of results
+    [Lex (@"[a-zA-Z_][a-zA-Z_0-9]*", Token = T.IDENTIFIER)]
+    [Lex (@"[0-9]+", Token = T.NUMBER)]
+    private void Text ()
+    {
+        YySetValue (YyText ());
+    }
+
+    [Lex (@"[=;]")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex (@"[ \t\r\n]+")]
+    [Lex (@".")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    private void Program ()
+    {
+    }
+
+    [Rule ("stmt_list", "stmt_list stmt")]
+    private void Statement ()
+    {
+        if (YyGetValue (2) != null)
+        {
+            Console.WriteLine (YyGetValue (2));
+        }
+        YySetValue (YyGetValue (2));
+    }
+
+    [Rule ("stmt_list", "")]
+    private void Empty ()
+    {
+        YySetValue (null);
+    }
+
+    [Rule ("stmt", "IDENTIFIER '=' value ';'")]
+    private void Assign ()
+    {
+        YySetValue ("set " + YyGetValue (1) + " = " + YyGetValue (3));
+    }
+
+    [Rule ("stmt", "error ';'")]
+    private void Error ()
+    {
+        Console.WriteLine ("recovered");
+        YyClearError ();
+        YySetValue (null);
+    }
+
+    [Rule ("value", "NUMBER")]
+    private void Number ()
+    {
+        YySetValue (YyGetValue (1));
+    }
+}

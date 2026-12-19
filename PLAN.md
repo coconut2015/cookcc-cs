@@ -1,6 +1,6 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M4.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M5.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -28,15 +28,15 @@ tell each step is done.
 | 6 | Attribute names | `Lex`, `Rule`, `Shortcut`, ... as in Java, without a prefix, in the namespace **`CookCC`**. A clash is solved with `using` or a full name. | confirmed: M0 found nothing against it |
 | 7 | Where the attributes are defined | The source generator adds them to the project as `internal` types **marked `[Embedded]`**, so a built program needs no CookCC assembly and `InternalsVisibleTo` causes no warnings. | changed, M0 |
 | 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` uses pre-multiplied rows, as in Java and C++, and **`full` means `ecs`**: for Unicode it is not faster and much larger (SPIKES.md, M4). The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
-| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types uses plain `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
-| 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0; the conversions themselves are tested in M5 |
+| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types has only the `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
+| 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). `object` takes every value, and `T?` takes the value type `T`. A symbol that can have no value needs a parameter that can be null. Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0 and M5 |
 | 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | decided by the owner; **to be looked at again after M6** |
 | 12 | Test library | xUnit. | proposed |
 
 **Decision 11.** It is a feature in inner rules too, for example for a QUIT command. Only `int` itself counts:
 `int?`, `long`, `uint` and enums are values, and so is the `int` of a lexer action with a `Token`. But `int` is the
 natural type for a value in C#, so the mistake must not be silent. `int` in an inner rule gives no message, since it
-is allowed; a parameter that takes a symbol whose rules all return `int` is an error (M5). The owner wants to look at
+is allowed; a parameter that takes a symbol whose rules all return `int` is an error (COOKCC071). The owner wants to look at
 this rule again once M6 is done.
 
 ## 3. Scope of the first version (0.1)
@@ -146,7 +146,7 @@ What differs from the Java annotations, for the documentation in M7:
   in the class, not by overriding. They are not virtual.
 - A lexer state cannot have the name of a generated method, such as `Echo`, since it is a constant.
 - `IsBol ()` and `SetBol ()` need the option `Bol`. `^` in patterns does not.
-- Left out: debug methods, `getStateString`, `yyPeekLookahead` and `yyPopLookahead`, `open` and `main`. The header from a file
+- Left out: debug methods, `getStateString`, `open` and `main`. The header from a file
   (DESIGN.md section 3) is not there yet.
 
 ### M3. `.xcc` out, XTX in
@@ -213,8 +213,7 @@ What differs from Java, for the documentation in M7:
   shape against cookcc's `ASTListNode` and cookcc-cpp's `YYNode`.
 - `Position` in the lexer and the parser, with error messages that start with the line and column.
 - Port CookCC's Java parser tests.
-- Decide whether the parser clears a popped stack slot. With values in a struct, the slot keeps its object reference
-  until it is overwritten, so the garbage collector cannot take the object. Java's behavior is the reference.
+- The parser clears a popped stack slot, since with values in a struct the slot would keep its object alive.
 - Tests for decision 11: an `int` rule of the start symbol; one in an inner rule, which ends the parse early with its
   number; 0 as the number; a symbol with an `int` rule and one with a value, which is fine. A parameter for a symbol whose
   rules all return `int` is an error at the parameter, which says that `int` ends the parse and to use a type such as
@@ -223,6 +222,27 @@ What differs from Java, for the documentation in M7:
   and without recovery, dropping the lookahead twice, a second `YyParse ()`.
 
 Done when: the ported tests pass in both table formats, and README's example compiles and runs.
+
+What differs from Java, for the documentation in M7:
+
+- **Types are checked.** A value that does not fit its parameter is an error in the build (COOKCC070), not a
+  `ClassCastException`. A token without a value, a `void` action, `error` and a missing `x?` have no value, so they need
+  a parameter that can be null. In code without nullable annotations every reference type can be.
+  Whether a result such as `string?` goes to a `string` parameter is not checked.
+- Two things can only be checked when the parser runs: the values of a parser without a lexer, and a token that an action
+  returned as a number and gave no value.
+- `*`, `+` and groups give a `YyNode`, a read-only list of `object?` with `Get<T> (i)`. It has no name or rule number,
+  which Java's `ASTListNode` has. `x?` and `(x | y)` give the value of the symbol itself. A group that is the whole rule
+  is no group: its symbols are those of the rule.
+- `Args` with a symbol that not every alternative of a rule has is an error (COOKCC072), and so is a symbol that no input
+  can match (COOKCC073).
+- All tokens that the API gives or takes are the numbers of `YyLex ()`, so values of the enum if those are 256 or more.
+- After the parse has ended, `YyParse ()` throws until `Reset ()` is called. An action or lexer that throws does not end
+  the parse.
+- `GetCapturedTerminals` gives an empty list if there are none, not null.
+- `GetSymbolName` is for tokens only.
+- `YySetValue ()` works in lexer actions too, for an action that returns the token as a number.
+- The slots of popped symbols are cleared, as in Java.
 
 ### M6. The NuGet package
 

@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        A = 256,
+        B,
+        C,
+    }
+
+    [Lex (@"a", Token = T.A)]
+    private string A ()
+    {
+        return "A";
+    }
+
+    [Lex (@"b", Token = T.B)]
+    private string B ()
+    {
+        return "B";
+    }
+
+    [Lex (@"c", Token = T.C)]
+    private string C ()
+    {
+        return "C";
+    }
+
+    [Lex (@".|\n")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    [Rule ("stmt_list", "stmt C")]
+    [Rule ("stmt_list", "stmt_list stmt C")]
+    private void Statements ()
+    {
+    }
+
+    [Rule ("stmt", "A B+", Args = new[] { 2 })]
+    private void Statement (YyNode second)
+    {
+        Console.WriteLine ("statement: " + second);
+    }
+}

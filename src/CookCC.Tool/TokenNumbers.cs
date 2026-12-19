@@ -48,6 +48,14 @@ internal sealed class TokenNumbers
     /// <summary>The tokens of the enum.</summary>
     public IEnumerable<TokenModel> All => _tokens?.Groups.SelectMany (g => g.Tokens) ?? [];
 
+    /// <summary>Gets the number of a token of the enum.</summary>
+    /// <param name="token">the token.</param>
+    /// <returns>the number.</returns>
+    public int Value (TokenModel token)
+    {
+        return AreValues ? int.Parse (token.Value, CultureInfo.InvariantCulture) : _numbers[token.Name];
+    }
+
     /// <summary>Gets the constant of a token.</summary>
     /// <param name="name">the name of the token.</param>
     /// <returns>the constant as C# code.</returns>

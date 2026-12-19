@@ -90,12 +90,14 @@ internal sealed class GeneratorRun
         Output = Run ();
     }
 
-    /// <summary>Compiles the project.</summary>
+    /// <summary>Compiles the project. Fails with all messages of the generator and the compiler, if there are any.</summary>
     /// <returns>the assembly.</returns>
     public byte[] Emit ()
     {
         using MemoryStream stream = new MemoryStream ();
-        Assert.True (Output.Emit (stream).Success, string.Join ("\n", Problems));
+        string[] all = [.. Messages, .. Output.Emit (stream).Diagnostics
+            .Where (d => d.Severity >= DiagnosticSeverity.Warning).Select (d => d.ToString ())];
+        Assert.True (all.Length == 0, string.Join ("\n", all));
         return stream.ToArray ();
     }
 

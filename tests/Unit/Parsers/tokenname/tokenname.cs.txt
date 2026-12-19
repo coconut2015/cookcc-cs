@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        [TokenName ("number")]
+        INTEGER = 256,
+        [TokenName ("number")]
+        REAL,
+        [TokenName ("variable \"name\"")]
+        VARIABLE,
+        [TokenName ("':='")]
+        ASSIGN,
+        IF,
+        [TokenGroup (TokenType.Left)]
+        [TokenName ("plus")]
+        PLUS,
+        [TokenName ("'-'")]
+        MINUS,
+    }
+
+    [Lex (@"[0-9]+", Token = T.INTEGER)]
+    private void Integer ()
+    {
+    }
+
+    [Lex (@"[0-9]+[.][0-9]+", Token = T.REAL)]
+    private void Real ()
+    {
+    }
+
+    [Lex (@"[a-z]+", Token = T.VARIABLE)]
+    private void Variable ()
+    {
+    }
+
+    [Lex (@"':='", Token = T.ASSIGN)]
+    private void Assign ()
+    {
+    }
+
+    [Lex (@"IF", Token = T.IF)]
+    private void If ()
+    {
+    }
+
+    [Lex (@"\+", Token = T.PLUS)]
+    private void Plus ()
+    {
+    }
+
+    [Lex (@"-", Token = T.MINUS)]
+    private void Minus ()
+    {
+    }
+
+    [Lex (@"#")]
+    private int Unknown ()
+    {
+        return 100000;
+    }
+
+    [Lex (@"[ \t\n]+")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Lex (@".")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Rule ("program", "")]
+    [Rule ("program", "program stmt ';'")]
+    [Rule ("program", "program error ';'")]
+    [Rule ("stmt", "VARIABLE ASSIGN expr")]
+    [Rule ("stmt", "IF expr stmt")]
+    [Rule ("expr", "INTEGER")]
+    [Rule ("expr", "REAL")]
+    [Rule ("expr", "VARIABLE")]
+    [Rule ("expr", "expr PLUS expr")]
+    [Rule ("expr", "expr MINUS expr")]
+    private void Rule ()
+    {
+    }
+}

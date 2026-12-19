@@ -45,8 +45,10 @@ internal static class ApiTemplate
         private int _yyGroupCase;
         // where the first part of a trailing context can end, for YyTrailSplit ()
         private bool[]? _yyTrailEnds;
+        %if lexeronly
         // the value of the last token
         private object? _yyValue;
+        %end
         %if linemode
         private int _yyLineNumber = 1;
         // the number of '\n' dropped by YyResetBuffer (), counted after the current token
@@ -70,6 +72,21 @@ internal static class ApiTemplate
         %if lexer
 
         %end
+        private YySymbol[] _yyStack = new YySymbol[16];
+        private int _yyStackSize;
+        // the tokens that come next, the first one last; there is more than one only after a syntax error
+        private YySymbol[] _yyLookaheads = new YySymbol[2];
+        private int _yyLookaheadCount;
+        // the place in the stack before the first symbol of the current rule
+        private int _yyRuleBase;
+        %if position
+        // where the current rule starts and ends
+        private YyPosition _yyRuleStart = new YyPosition (null);
+        private YyPosition _yyRuleEnd = new YyPosition (null);
+        %end
+        // the value of the last token, and then that of the current rule
+        private YySymbolValue _yyValue;
+        private bool _yyParseEnded;
         private bool _yyInError;
         // whether YyParseError (int) has already printed a message for the token
         private bool _yyErrorPrinted;
@@ -470,7 +487,7 @@ internal static class ApiTemplate
         %end
         %if parser
 
-        /// <summary>Parses the input.</summary>
+        /// <summary>Parses the input. Call <see cref="Reset"/> before another parse.</summary>
         /// <returns>0 if it is correct, 1 after a syntax error, or what an action returned to end the parse.</returns>
         %build public int YyParse ()
 
@@ -486,48 +503,75 @@ internal static class ApiTemplate
         /// <summary>Gets the tokens of [Ignore (Capture = ...)] that were skipped before a symbol of the current rule.</summary>
         /// <param name="arg">the position of the symbol, from 1.</param>
         /// <returns>the tokens and their values.</returns>
-        %build protected global::System.Collections.Generic.IReadOnlyList<(int Token, object? Value)> GetCapturedTerminals (int arg)
+        protected global::System.Collections.Generic.IReadOnlyList<(int Token, object? Value)> GetCapturedTerminals (int arg)
+        {
+            return YyArgument (arg).Captured ?? (global::System.Collections.Generic.IReadOnlyList<(int Token, object? Value)>)[];
+        }
         %if position
 
-        /// <summary>Gets the line that a symbol of the current rule starts on.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <summary>
+        /// Gets the line that a symbol of the current rule starts on. A symbol that matched nothing is at the end of the
+        /// one before it.
+        /// </summary>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the line.</returns>
-        %build protected int YyGetLine (int arg)
+        protected int YyGetLine (int arg)
+        {
+            return YyGetStart (arg).Line;
+        }
 
         /// <summary>Gets the column that a symbol of the current rule starts at.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the column.</returns>
-        %build protected int YyGetColumn (int arg)
+        protected int YyGetColumn (int arg)
+        {
+            return YyGetStart (arg).Column;
+        }
 
         /// <summary>Gets the offset of the first character of a symbol of the current rule.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the offset.</returns>
-        %build protected int YyGetOffset (int arg)
+        protected int YyGetOffset (int arg)
+        {
+            return YyGetStart (arg).Offset;
+        }
 
         /// <summary>Gets the line right after the last character of a symbol of the current rule.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the line.</returns>
-        %build protected int YyGetEndLine (int arg)
+        protected int YyGetEndLine (int arg)
+        {
+            return YyGetEnd (arg).Line;
+        }
 
         /// <summary>Gets the column right after the last character of a symbol of the current rule.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the column.</returns>
-        %build protected int YyGetEndColumn (int arg)
+        protected int YyGetEndColumn (int arg)
+        {
+            return YyGetEnd (arg).Column;
+        }
 
         /// <summary>Gets the offset right after the last character of a symbol of the current rule.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the offset.</returns>
-        %build protected int YyGetEndOffset (int arg)
+        protected int YyGetEndOffset (int arg)
+        {
+            return YyGetEnd (arg).Offset;
+        }
 
         /// <summary>Gets the name of the input that a symbol of the current rule starts in.</summary>
-        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <param name="arg">the position of the symbol, from 1, or 0 for the whole rule.</param>
         /// <returns>the name, or null if the input has none.</returns>
-        %build protected string? YyGetInputName (int arg)
+        protected string? YyGetInputName (int arg)
+        {
+            return YyGetStart (arg).Name;
+        }
         %end
 
-        /// <summary>Gets the name of a symbol of the grammar.</summary>
-        /// <param name="symbol">the number of a token or of another symbol.</param>
-        /// <returns>the name.</returns>
+        /// <summary>Gets the name of a token as the grammar has it.</summary>
+        /// <param name="symbol">the token.</param>
+        /// <returns>the name, such as NUMBER or '+'.</returns>
         %build protected string GetSymbolName (int symbol)
 
         /// <summary>Gets the name of a token for error messages.</summary>
@@ -545,12 +589,56 @@ internal static class ApiTemplate
         /// <summary>Gets a message for a syntax error, for use in <see cref="YyParseError"/>.</summary>
         /// <param name="token">the token that the parser cannot go on with.</param>
         /// <returns>the message, with what was expected if that is at most five tokens.</returns>
-        %build protected string YyGetErrorMessage (int token)
+        protected string YyGetErrorMessage (int token)
+        {
+            string message = "syntax error: unexpected " + YyGetTokenName (token);
+            %if position
+            YyPosition place = _yyLookaheadCount == 0 ? _yyStart : _yyLookaheads[_yyLookaheadCount - 1].Start;
+            message = (place.Name == null ? "" : place.Name + ": ") + "line " + place.Line + ", column " + place.Column + ": " + message;
+            %end
+            int[] tokens = YyGetExpectedTokens ();
+            // tokens can have the same name, and the end of the input goes last
+            global::System.Collections.Generic.List<string> names = [];
+            int first = tokens.Length > 0 && tokens[0] == 0 ? 1 : 0;
+            for (int i = 0; i < tokens.Length; ++i)
+            {
+                string name = YyGetTokenName (tokens[(first + i) % tokens.Length]);
+                if (!names.Contains (name))
+                {
+                    names.Add (name);
+                }
+            }
+            for (int i = 0; i < names.Count && names.Count <= 5; ++i)
+            {
+                message += (i == 0 ? ", expecting " : i == names.Count - 1 ? " or " : ", ") + names[i];
+            }
+            return message;
+        }
 
         /// <summary>Finds out whether a token is one that no rule of the grammar has.</summary>
         /// <param name="token">the token.</param>
         /// <returns>whether it is unknown.</returns>
         %build protected bool IsUnhandledTerminal (int token)
+
+        /// <summary>Gets the next token, for an action of a rule with <c>error</c>: the one that the error was at.</summary>
+        /// <returns>the token; 0 is the end of the input.</returns>
+        /// <exception cref="global::System.InvalidOperationException">if <see cref="YyPopLookahead"/> dropped it.</exception>
+        protected int YyPeekLookahead ()
+        {
+            if (_yyLookaheadCount == 0)
+            {
+                throw new global::System.InvalidOperationException ("There is no token that was read but not used.");
+            }
+            return _yyLookaheads[_yyLookaheadCount - 1].Token;
+        }
+
+        /// <summary>Drops the token that <see cref="YyPeekLookahead"/> gives.</summary>
+        /// <exception cref="global::System.InvalidOperationException">if it is dropped already.</exception>
+        protected void YyPopLookahead ()
+        {
+            YyPeekLookahead ();
+            _yyLookaheads[--_yyLookaheadCount] = default;
+        }
 
         /// <summary>
         /// Ends the error recovery, so that the next syntax error is reported again at once.
@@ -587,15 +675,19 @@ internal static class ApiTemplate
         protected void Reset ()
         {
             %if parser
-            YyResetParser ();
+            YyClearParser ();
+            _yyParseEnded = false;
             _yyInError = false;
             _yyErrorPrinted = false;
+            _yyValue = default;
             %end
             %if lexer
             YyClearBuffer ();
             _yyBaseState = 0;
             _yyLength = 0;
+            %if lexeronly
             _yyValue = null;
+            %end
             _yyLexerStack?.Clear ();
             _yyInputStack?.Clear ();
             _yyTokenUnchecked = false;
@@ -614,16 +706,186 @@ internal static class ApiTemplate
             %end
             %end
         }
-        %if parser
-
-        partial void YyResetParser ();
-        %end
-        %if lexer
 
         // The tables, which the build step writes.
         private static partial class YyTables
         {
         }
+        %if parser
+
+        /// <summary>
+        /// The value of a part of a rule with <c>*</c>, <c>+</c> or <c>( )</c>: the values of its symbols in their order. A
+        /// list of groups, such as <c>(A B)*</c>, has them all in one node. A symbol without a value is null.
+        /// </summary>
+        public sealed class YyNode : global::System.Collections.Generic.IReadOnlyList<object?>
+        {
+            private readonly global::System.Collections.Generic.List<object?> _values = [];
+
+            /// <summary>The number of values.</summary>
+            public int Count => _values.Count;
+
+            /// <summary>Gets a value.</summary>
+            /// <param name="index">its index, from 0.</param>
+            public object? this[int index] => _values[index];
+
+            /// <summary>Gets a value with its type.</summary>
+            /// <typeparam name="T">the type that the action returned.</typeparam>
+            /// <param name="index">its index, from 0.</param>
+            /// <returns>the value.</returns>
+            public T Get<T> (int index)
+            {
+                return (T)_values[index]!;
+            }
+
+            /// <inheritdoc/>
+            public global::System.Collections.Generic.IEnumerator<object?> GetEnumerator ()
+            {
+                return _values.GetEnumerator ();
+            }
+
+            global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator ()
+            {
+                return GetEnumerator ();
+            }
+
+            /// <inheritdoc/>
+            public override string ToString ()
+            {
+                return "[" + string.Join (", ", _values) + "]";
+            }
+
+            internal void Add (object? value)
+            {
+                _values.Add (value);
+            }
+        }
+
+        // A value without boxing. The build step writes its members, since it knows the types.
+        private partial struct YySymbolValue
+        {
+        }
+
+        // a symbol on one of the stacks
+        private struct YySymbol
+        {
+            // the token, or a negative number for the rule of another symbol
+            public int Token;
+            // the state of the parser after the symbol
+            public int State;
+            public YySymbolValue Value;
+            public global::System.Collections.Generic.List<(int Token, object? Value)>? Captured;
+            %if position
+            // the same object if the symbol matched nothing
+            public YyPosition Start;
+            public YyPosition End;
+            %end
+        }
+
+        // Calls the action of a rule. The result is null, or the number that ends the parse.
+        %build private int? YyReduce (int rule)
+
+        // Finds out whether the parser can shift a token, or accept the input, after the reductions that come before it.
+        %build private bool YyIsExpected (int column)
+
+        private ref YySymbol YyArgument (int arg)
+        {
+            if (arg < 1 || arg >= _yyStackSize - _yyRuleBase)
+            {
+                throw new global::System.ArgumentOutOfRangeException (nameof (arg), arg, "The current rule has no such symbol.");
+            }
+            return ref _yyStack[_yyRuleBase + arg];
+        }
+
+        // Makes a node of the first symbols of the current rule.
+        private YyNode YyMakeNode (int count)
+        {
+            return YyAddToNode (new YyNode (), 1, count);
+        }
+
+        private YyNode YyAddToNode (object? node, int first, int last)
+        {
+            YyNode result = (YyNode)node!;
+            for (int i = first; i <= last; ++i)
+            {
+                result.Add (YyGetValue (i));
+            }
+            return result;
+        }
+
+        private static void YyPush (ref YySymbol[] stack, ref int size, in YySymbol symbol)
+        {
+            if (size == stack.Length)
+            {
+                global::System.Array.Resize (ref stack, 2 * size);
+            }
+            stack[size++] = symbol;
+        }
+
+        private int YyEndParse (int result)
+        {
+            YyClearParser ();
+            _yyParseEnded = true;
+            return result;
+        }
+
+        // Removes everything from the stacks, so that they do not keep the values alive.
+        private void YyClearParser ()
+        {
+            global::System.Array.Clear (_yyStack);
+            global::System.Array.Clear (_yyLookaheads);
+            _yyStackSize = 0;
+            _yyLookaheadCount = 0;
+            _yyRuleBase = 0;
+        }
+        %if position
+
+        private YyPosition YyGetStart (int arg)
+        {
+            return arg == 0 ? _yyRuleStart : YyArgument (arg).Start;
+        }
+
+        private YyPosition YyGetEnd (int arg)
+        {
+            return arg == 0 ? _yyRuleEnd : YyArgument (arg).End;
+        }
+
+        // Finds where the current rule starts and ends. It starts at its first symbol that is not empty. If there is none,
+        // it is the empty place after the symbol before it.
+        private void YyFindRule ()
+        {
+            _yyRuleEnd = _yyStack[_yyStackSize - 1].End;
+            _yyRuleStart = _yyRuleEnd;
+            for (int i = _yyRuleBase + 1; i < _yyStackSize; ++i)
+            {
+                if (_yyStack[i].Start != _yyStack[i].End)
+                {
+                    _yyRuleStart = _yyStack[i].Start;
+                    break;
+                }
+            }
+        }
+
+        // Makes a symbol cover the text of one right before or after it too.
+        private static void YyCover (ref YySymbol symbol, in YySymbol other, bool before)
+        {
+            if (other.Start == other.End)
+            {
+                return;
+            }
+            if (before || symbol.Start == symbol.End)
+            {
+                YyPosition start = other.Start;
+                symbol.End = symbol.Start == symbol.End ? other.End : symbol.End;
+                symbol.Start = start;
+            }
+            else
+            {
+                symbol.End = other.End;
+            }
+        }
+        %end
+        %end
+        %if lexer
 
         // Empties the buffer. The text of the current token is gone then.
         private void YyClearBuffer ()
@@ -736,7 +998,7 @@ internal static class ApiTemplate
 
         // Finds the end of the text before a trailing context: the last place where the head, which reads forward, and
         // the tail, which reads backward from the end of the match, both accept.
-        private int YyTrailSplit (global::System.ReadOnlySpan<ushort> head, global::System.ReadOnlySpan<ushort> tail)
+        private int YyTrailSplit (global::System.ReadOnlySpan<int> head, global::System.ReadOnlySpan<int> tail)
         {
             int length = _yyLength;
             if (_yyTrailEnds == null || _yyTrailEnds.Length <= length)
@@ -768,7 +1030,7 @@ internal static class ApiTemplate
 
         // A state is whether it accepts, the number of its ranges, and for each the first and last character and the next
         // state.
-        private static int YyTrailMove (global::System.ReadOnlySpan<ushort> dfa, int state, char c)
+        private static int YyTrailMove (global::System.ReadOnlySpan<int> dfa, int state, char c)
         {
             int end = state + 2 + 3 * dfa[state + 1];
             for (int i = state + 2; i < end; i += 3)
@@ -841,6 +1103,13 @@ internal static class ApiTemplate
             public YyPosition (string? name)
             {
                 Name = name;
+            }
+
+            public YyPosition Copy ()
+            {
+                YyPosition copy = new YyPosition (Name);
+                copy.Set (this);
+                return copy;
             }
 
             public void Set (YyPosition position)

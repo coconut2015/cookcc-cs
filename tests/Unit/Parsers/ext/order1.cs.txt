@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        A = 256,
+        B,
+        C,
+    }
+
+    [Lex (@"a", Token = T.A)]
+    private string A ()
+    {
+        return "A";
+    }
+
+    [Lex (@"b", Token = T.B)]
+    private string B ()
+    {
+        return "B";
+    }
+
+    [Lex (@"c", Token = T.C)]
+    private string C ()
+    {
+        return "C";
+    }
+
+    [Lex (@".|\n")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    [Rule ("stmt_list", "stmt")]
+    [Rule ("stmt_list", "stmt_list stmt")]
+    private void Statements ()
+    {
+    }
+
+    [Rule ("stmt", "A B* C")]
+    private void Star (string a, YyNode list, string c)
+    {
+        Console.WriteLine ("star: " + a + " " + list + " " + c);
+    }
+
+    [Rule ("stmt", "B (A C)? B")]
+    private void Optional (string a, YyNode? group, string c)
+    {
+        Console.WriteLine ("optional: " + a + " " + ((object?)group ?? "null") + " " + c);
+    }
+
+    [Rule ("stmt", "C pair")]
+    private void Pair (string c, string pair)
+    {
+        Console.WriteLine ("pair: " + c + " " + pair);
+    }
+
+    [Rule ("pair", "A (B | C)")]
+    private string Minus (string a, string b)
+    {
+        return a + "-" + b;
+    }
+
+    [Rule ("pair", "B A")]
+    private string Plus (string a, string b)
+    {
+        return a + "+" + b;
+    }
+}

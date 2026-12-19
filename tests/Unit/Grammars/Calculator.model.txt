@@ -61,6 +61,7 @@ grammar:
           Kind: Other
           Name: "long"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "ParseName"
@@ -68,6 +69,7 @@ grammar:
           Kind: Other
           Name: "string"
           IsValueType: False
+          CanBeNull: False
         Parameters:
       -:
         Name: "Skip"
@@ -75,6 +77,7 @@ grammar:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "Character"
@@ -82,6 +85,7 @@ grammar:
           Kind: Int
           Name: "int"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "End"
@@ -89,6 +93,7 @@ grammar:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "Program"
@@ -96,6 +101,7 @@ grammar:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "Print"
@@ -103,6 +109,7 @@ grammar:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "value"
@@ -110,12 +117,14 @@ grammar:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
       -:
         Name: "Assign"
         Result:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "name"
@@ -123,18 +132,21 @@ grammar:
               Kind: Other
               Name: "string"
               IsValueType: False
+              CanBeNull: False
           -:
             Name: "value"
             Type:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
       -:
         Name: "Same"
         Result:
           Kind: Other
           Name: "long"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "value"
@@ -142,12 +154,14 @@ grammar:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
       -:
         Name: "Add"
         Result:
           Kind: Other
           Name: "long"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "a"
@@ -155,18 +169,21 @@ grammar:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
           -:
             Name: "b"
             Type:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
       -:
         Name: "Negate"
         Result:
           Kind: Other
           Name: "long"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "a"
@@ -174,6 +191,7 @@ grammar:
               Kind: Other
               Name: "long"
               IsValueType: True
+              CanBeNull: False
     Lexes:
       -:
         Method: 0
@@ -381,6 +399,9 @@ grammar:
       Part: "r1.rhs"
       Range: Calculator.cs(39,23,39,25)
     -:
+      Part: "m6.0"
+      Range: Calculator.cs(45,25,45,35)
+    -:
       Part: "r2"
       Range: Calculator.cs(44,6,44,27)
     -:
@@ -390,6 +411,12 @@ grammar:
       Part: "r2.rhs"
       Range: Calculator.cs(44,20,44,26)
     -:
+      Part: "m7.0"
+      Range: Calculator.cs(48,26,48,37)
+    -:
+      Part: "m7.1"
+      Range: Calculator.cs(48,39,48,49)
+    -:
       Part: "r3"
       Range: Calculator.cs(47,6,47,63)
     -:
@@ -398,6 +425,9 @@ grammar:
     -:
       Part: "r3.rhs"
       Range: Calculator.cs(47,20,47,39)
+    -:
+      Part: "m8.0"
+      Range: Calculator.cs(52,24,52,34)
     -:
       Part: "r4"
       Range: Calculator.cs(50,6,50,30)
@@ -417,6 +447,12 @@ grammar:
       Part: "r5.rhs"
       Range: Calculator.cs(51,20,51,34)
     -:
+      Part: "m9.0"
+      Range: Calculator.cs(55,23,55,29)
+    -:
+      Part: "m9.1"
+      Range: Calculator.cs(55,31,55,37)
+    -:
       Part: "r6"
       Range: Calculator.cs(54,6,54,63)
     -:
@@ -425,6 +461,9 @@ grammar:
     -:
       Part: "r6.rhs"
       Range: Calculator.cs(54,20,54,35)
+    -:
+      Part: "m10.0"
+      Range: Calculator.cs(58,26,58,32)
     -:
       Part: "r7"
       Range: Calculator.cs(57,6,57,79)

@@ -101,7 +101,14 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         {
             throw new ToolException (ToolException.CookCCFailed, $"the tables in {folder} do not fit the grammar: {mismatch}");
         }
-        string code = CodeWriter.Write (model, tables);
+        SymbolValues symbols = new SymbolValues (model, tables, new TypeConversions (compilation, model));
+        IReadOnlyList<ToolMessage> found = symbols.Check (grammar.Positions);
+        messages = [.. messages, .. found];
+        if (found.Count > 0)
+        {
+            return null;
+        }
+        string code = CodeWriter.Write (model, tables, symbols);
         string file = folder + ".cookcc.cs";
         OnFiles (folder, () =>
         {

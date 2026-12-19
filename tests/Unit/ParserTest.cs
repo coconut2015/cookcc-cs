@@ -1,0 +1,355 @@
+/*
+ * Copyright (c) 2026, Heng Yuan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+using System.Text;
+
+namespace CookCC.Tests.Unit;
+
+/// <summary>What CookCC's own parser tests do not cover: what is different in C#, and mistakes of the caller.</summary>
+public class ParserTest
+{
+    private const string Numbers = "[CookCCToken] enum T { NUMBER = 256 } [Lex (\"[0-9]+\", Token = T.NUMBER)] long Number () => long.Parse (YyText ()); ";
+    private const string Rest = "[Lex (\"[-+*/(){};,]\")] int Character () => YyText ()[0]; [Lex (@\"[ \\n]+\")] [Lex (\".\")] [Lex (\"<<EOF>>\", Token = \"$\")] void Skip () { } ";
+    private const string Result = "public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input); Console.Write (\"=\" + parser.YyParse ()); } ";
+
+    private static GeneratedLexer Parser (string members, string options = "")
+    {
+        return new GeneratedLexer ("using System; using System.Linq; using CookCC; namespace N { [CookCCOption (" + options
+            + ")] public partial class Lexer { " + members + " } }");
+    }
+
+    private static string Run (GeneratedLexer parser, string input) => parser.Run (new StringReader (input));
+
+    [Fact]
+    public void ExampleInTheReadme ()
+    {
+        string readme = File.ReadAllText (Path.Combine (TestEnvironment.Parsers, "../../../README.md")).ReplaceLineEndings ("\n");
+        string example = readme.Split ("```csharp\n")[1].Split ("```")[0];
+        GeneratedLexer parser = new GeneratedLexer (example.Replace ("class Calculator", "class Lexer"));
+
+        Assert.Equal ("42\n", Run (parser, "1 + 2 + 39"));
+        Assert.Equal ("FormatException: - is not expected here.", Run (parser, "1 - 2"));
+    }
+
+    // ---- int ends the parse ----
+
+    [Fact]
+    public void IntOfTheStartSymbol ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"NUMBER ';'\")] int S (long n) => (int)n; ");
+
+        Assert.Equal ("=42", Run (parser, "42;"));
+        Assert.Equal ("=0", Run (parser, "0;"));
+        Assert.Equal ("syntax error: unexpected end of input, expecting ';'\n=1", Run (parser, "42"));
+    }
+
+    /// <summary>What comes after it is not read, and it can be 0 too.</summary>
+    [Fact]
+    public void IntOfAnInnerRule ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "")] [Rule ("s", "s command ';'")] void S () { }
+            [Rule ("command", "NUMBER")] void Print (long n) => Console.Write (n + " ");
+            [Rule ("command", "'-' NUMBER")] int Quit (object dash, long n) => (int)n;
+            """.Replace ("(object dash, long n)", "(object? dash, long n)"));
+
+        Assert.Equal ("1 2 =0", Run (parser, "1; 2; -0; 3;"));
+        Assert.Equal ("1 2 =7", Run (parser, "1; 2; -7; 3 ) 4"));
+        Assert.Equal ("1 2 =0", Run (parser, "1; 2;"));
+    }
+
+    [Fact]
+    public void SymbolWithAnIntRuleAndAValue ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "e ';'")] void S (long n) => Console.Write (n);
+            [Rule ("e", "NUMBER")] long Leaf (long n) => n;
+            [Rule ("e", "'-'")] int Stop () => 9;
+            """);
+
+        Assert.Equal ("5=0", Run (parser, "5;"));
+        Assert.Equal ("=9", Run (parser, "-;"));
+    }
+
+    // ---- numbers of tokens ----
+
+    /// <summary>CookCC numbers these tokens in another way than the enum, which has any order and large values.</summary>
+    [Theory]
+    [InlineData ("A = 1000, B = 300, @int = 2147483647, SKIP = 400, KEEP = 257", "int", "300=b 1000=a 2147483647=i | 300 1000 2147483647 | 257:k")]
+    [InlineData ("A = 256, B, @int, SKIP, KEEP", "int", "256=a 257=b 258=i | 256 257 258 | 260:k")]
+    [InlineData ("A, B = -5, @int = 7, SKIP = 1, KEEP", "T", "256=a 257=b 258=i | 256 257 258 | 260:k")]
+    public void NumbersOfTokens (string tokens, string result, string expected)
+    {
+        string lex = result == "int" ? "[Lex (\"#\")] int Wrong () => 99999; [Lex (\"b\")] int B () => (int)T.B;" : "[Lex (\"b\")] T B () => T.B;";
+        GeneratedLexer parser = Parser ($$"""
+            [CookCCToken] enum T { {{tokens}} }
+            [Lex ("a", Token = T.A)] void A () { }
+            {{lex}}
+            [Lex ("i")] T I () => T.@int;
+            [Lex (" ", Token = T.SKIP)] void Space () { }
+            [Lex ("k", Token = T.KEEP)] string Keep () => "k";
+            [Lex ("[;x]", Token = ';')] void Semicolon () { }
+            [Lex ("y", Token = 'y')] void Unused () { }
+            [Lex (".|\n")] [Lex ("<<EOF>>", Token = "$")] void Skip () { }
+            [Ignore (T.SKIP, Capture = new object[] { T.KEEP })] [Rule ("s", "s ';' item")] [Rule ("s", "item")] void S () { }
+            [Rule ("item", "A")] [Rule ("item", "B")] [Rule ("item", "int")] void Item ()
+            {
+                foreach ((int token, object? value) in GetCapturedTerminals (1)) Console.Write (token + ":" + value + " ");
+            }
+            bool YyParseError (int token)
+            {
+                int[] expected = YyGetExpectedTokens ();
+                Console.Write (token + " " + YyGetTokenName (token) + " " + GetSymbolName (token) + " " + IsUnhandledTerminal (token) + " / "
+                    + string.Join (" ", expected) + " / " + string.Join (" ", expected.Select (GetSymbolName)) + "\n");
+                return true;
+            }
+            """ + Result);
+        string[] parts = expected.Split (" | ");
+        Dictionary<string, string> numbers = parts[0].Split (' ').Select (p => p.Split ('=')).ToDictionary (p => p[1], p => p[0]);
+        string names = string.Join (" ", parts[0].Split (' ').Select (p => p.Split ('=')[1] == "i" ? "int" : p.Split ('=')[1].ToUpperInvariant ()));
+
+        Assert.Equal (parts[2] + " =0", Run (parser, "a; b;ki ; a"));
+        Assert.Equal ($"59 ';' ';' False / {parts[1]} / {names}\n=1", Run (parser, "a;;"));
+        Assert.Equal ($"{numbers["b"]} B B False / 0 59 / $ ';'\n=1", Run (parser, "a b"));
+        Assert.Equal ("0 end of input $ False / " + parts[1] + " / " + names + "\n=1", Run (parser, ""));
+        Assert.Equal ("121 'y' 'y' True / 0 59 / $ ';'\n=1", Run (parser, "ay"));
+        if (result == "int")
+        {
+            Assert.Equal ("99999 token 99999 token 99999 True / 0 59 / $ ';'\n=1", Run (parser, "a#"));
+        }
+    }
+
+    // ---- values ----
+
+    /// <summary>Each kind of type in the fields that keep the values, also inside lists.</summary>
+    [Fact]
+    public void Values ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            class Node<V> { public V? Value; }
+            [Rule ("s", "a b c d? d? e f* g+")] void S (long a, long? b, (long X, string Y) c, char? d, char? none, Node<DateTime> e, YyNode f, YyNode g)
+            {
+                Console.Write ($"{a} {b == null} {c.X}{c.Y} {d} {none == null} {e.Value.Year} {f} {g.Count}:");
+                for (int i = 0; i < g.Count; ++i) Console.Write (" " + g.Get<long> (i));
+                Console.Write ($" {g.Get<long> (1) + g.Get<long> (0)}");
+            }
+            [Rule ("a", "NUMBER")] long A (long n) => n + 1;
+            [Rule ("b", "'-'")] long? B () => null;
+            [Rule ("c", "NUMBER")] (long A, string B) C (long n) => (n, "c");
+            [Rule ("d", "'*'")] char D () => 'd';
+            [Rule ("e", "'/'")] Node<DateTime> E () => new Node<DateTime> { Value = new DateTime (2026, 1, 2) };
+            [Rule ("f", "','")] [Rule ("f", "'(' f* ')'")] void F () => YySetValue (YyGetValue (1) ?? "f");
+            [Rule ("g", "NUMBER ';'")] long G (long? n) => n ?? -1;
+            """);
+
+        Assert.Equal ("2 True 2c d True 2026 [f, f] 3: 3 4 5 7=0", Run (parser, "1 - 2 * / , (,()) 3; 4; 5;"));
+    }
+
+    [Fact]
+    public void NestedOperators ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "(NUMBER (',' NUMBER)*)? ';' ((NUMBER | '-')+ ';')*")] void S (YyNode? first, object? semicolon, YyNode second) =>
+                Console.Write ((first?.ToString () ?? "null") + " " + second);
+            """);
+
+        Assert.Equal ("[1, [, 2, , 3]] [[4, , 5], , [6], ]=0", Run (parser, "1, 2, 3; 4 - 5; 6;"));
+        Assert.Equal ("null []=0", Run (parser, ";"));
+    }
+
+    /// <summary>A token that an action returned as a number has no value, even if another action gives it one.</summary>
+    [Fact]
+    public void TokenWithoutItsValue ()
+    {
+        GeneratedLexer parser = Parser (Numbers + """
+            [Lex ("n")] int None () => (int)T.NUMBER;
+            [Lex ("v")] int Set () { YySetValue (7L); return (int)T.NUMBER; }
+            [Rule ("s", "NUMBER")] void S (long n) => Console.Write (n);
+            """ + Rest + Result);
+
+        Assert.Equal ("3=0", Run (parser, "3"));
+        Assert.Equal ("7=0", Run (parser, "v"));
+        Assert.StartsWith ("InvalidOperationException: A token has no value", Run (parser, "n"));
+    }
+
+    /// <summary>The slot of a symbol is cleared when its rule is done, as in Java, so that its value can be collected.</summary>
+    [Fact]
+    public void StackDoesNotKeepValues ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "pair ';'")] void S ()
+            {
+                Console.Write (_yyStackSize + ":" + _yyStack.Skip (_yyStackSize).Concat (_yyLookaheads.Skip (_yyLookaheadCount)).Count (s => s.Token != 0 || s.Value.Get () != null));
+            }
+            [Rule ("pair", "NUMBER NUMBER NUMBER NUMBER")] string Pair () => "";
+            """);
+
+        Assert.Equal ("3:0=0", Run (parser, "1 2 3 4;"));
+    }
+
+    [Fact]
+    public void DeepNesting ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"e\")] void S (long n) => Console.Write (n); [Rule (\"e\", \"'(' e ')'\", Args = new[] { 2 })] long E (long n) => n + 1; [Rule (\"e\", \"\")] long None () => 0;");
+
+        Assert.Equal ("100000=0", Run (parser, new string ('(', 100000) + new string (')', 100000)));
+    }
+
+    // ---- a parser without a lexer ----
+
+    [Fact]
+    public void ParserAlone ()
+    {
+        GeneratedLexer parser = Parser ("""
+            [CookCCToken] enum T { WORD = 500, NUMBER = 300 }
+            System.Collections.Generic.Queue<object> _tokens = new ();
+            object? _last;
+            int YyLex () { _last = _tokens.Count == 0 ? null : _tokens.Dequeue (); return _last switch { null => 0, string => (int)T.WORD, long => (int)T.NUMBER, _ => (char)_last }; }
+            object? YyValue () => _last;
+            [Rule ("s", "WORD NUMBER NUMBER? ';'")] void S (string word, long number, long? other, object semicolon) => Console.Write ($"{word} {number} {other == null} {semicolon}");
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                foreach (string part in input.ReadToEnd ().Split (' ')) parser._tokens.Enqueue (long.TryParse (part, out long n) ? n : part.Length == 1 ? part[0] : part);
+                Console.Write ("=" + parser.YyParse ());
+            }
+            """, "Position = true");
+
+        Assert.Equal ("word 5 True ;=0", Run (parser, "word 5 ;"));
+        Assert.Equal ("word 5 False ;=0", Run (parser, "word 5 6 ;"));
+        Assert.Equal ("syntax error: unexpected ';', expecting NUMBER\n=1", Run (parser, "word ;"));
+    }
+
+    // ---- error recovery ----
+
+    private const string Statements = """
+        [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
+        [Rule ("stmt", "NUMBER (',' NUMBER)* ';'")] void Statement (long first, YyNode rest) => Console.Write (first + " " + rest + "\n");
+        [Rule ("stmt", "error ';'")] void Error () => Console.Write ("error\n");
+        """;
+
+    [Theory]
+    [InlineData ("1; 2, 3;", "1 []\n2 [, 3]\n=0")]
+    [InlineData (", 1; 2;", "syntax error: unexpected ',', expecting ERROR\nerror\n2 []\n=0")]
+    [InlineData (";", "syntax error: unexpected ';', expecting ERROR\nerror\n=0")]
+    // no rule has this one, which ends the parse as in Java
+    [InlineData ("1; ) ; 2;", "syntax error: unexpected ')', expecting ERROR\n=1")]
+    [InlineData ("1; 2", "1 []\nsyntax error: unexpected end of input, expecting ',' or ';'\n=1")]
+    [InlineData ("1, , 2, , 3; 4;", "syntax error: unexpected ',', expecting NUMBER\nerror\n4 []\n=0")]
+    [InlineData ("1 1; , ; 2;", "syntax error: unexpected NUMBER, expecting ',' or ';'\nerror\nsyntax error: unexpected ',', expecting ERROR\nerror\n2 []\n=0")]
+    public void Recovery (string input, string expected)
+    {
+        foreach (string table in new[] { "compressed", "ecs" })
+        {
+            GeneratedLexer parser = Parser (Numbers + Rest + Result + Statements, $"ParserTable = \"{table}\"");
+
+            Assert.Equal (expected.Replace ("expecting ERROR", "expecting NUMBER or end of input"), Run (parser, input));
+        }
+    }
+
+    [Fact]
+    public void LookaheadInAnErrorRule ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "")] [Rule ("s", "s NUMBER ';'")] void S () { }
+            [Rule ("s", "s error")] void Error ()
+            {
+                Console.Write (YyPeekLookahead () + " ");
+                YyPopLookahead ();
+                YyPopLookahead ();
+            }
+            """);
+
+        Assert.Equal ("syntax error: unexpected ';', expecting NUMBER or end of input\n59 InvalidOperationException: There is no token that was read but not used.",
+            Run (parser, "1; ; 2;"));
+    }
+
+    [Fact]
+    public void ErrorTokenFromTheLexer ()
+    {
+        GeneratedLexer parser = Parser (Numbers + "[Lex (\"!\", Token = \"error\")] void Bad () { } " + Rest + Result + Statements);
+
+        Assert.Equal ("1 []\nerror\n3 []\n=0", Run (parser, "1; ! ; 3;"));
+        Assert.Equal ("syntax error: unexpected error, expecting ',' or ';'\nerror\n3 []\n=0", Run (parser, "1 ! ; 3;"));
+    }
+
+    // ---- positions ----
+
+    [Fact]
+    public void Positions ()
+    {
+        GeneratedLexer parser = Parser (Numbers + """
+            [Lex ("@")] void Include () => YyPushInput ("7,\n8", "included");
+            bool YyWrap () { if (YyInputStackSize () == 0) return true; YyPopInput (); return false; }
+            string Place (int arg) => $"{YyGetInputName (arg)}:{YyGetLine (arg)}:{YyGetColumn (arg)}@{YyGetOffset (arg)}-{YyGetEndLine (arg)}:{YyGetEndColumn (arg)}@{YyGetEndOffset (arg)} ";
+            [Rule ("s", "empty NUMBER list empty ';'")] void S () => Console.Write (string.Concat (Enumerable.Range (0, 6).Select (Place)));
+            [Rule ("empty", "")] void Empty () => Console.Write ("[" + Place (0) + "] ");
+            [Rule ("list", "(',' NUMBER)*")] void List () => Console.Write ("(" + Place (0) + Place (1) + ") ");
+            public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input, "main"); Console.Write ("=" + parser.YyParse ()); }
+            """ + Rest, "Position = true");
+
+        Assert.Equal ("[main:1:1@0-1:1@0 ] (main:1:4@3-1:4@3 main:1:4@3-1:4@3 ) [main:1:4@3-1:4@3 ] "
+            + "main:1:3@2-1:6@5 main:1:1@0-1:1@0 main:1:3@2-1:4@3 main:1:4@3-1:4@3 main:1:4@3-1:4@3 main:1:5@4-1:6@5 =0", Run (parser, "  5 ;"));
+        Assert.Equal ("[main:1:1@0-1:1@0 ] (main:1:2@1-2:2@4 main:1:2@1-2:2@4 ) [included:2:2@4-2:2@4 ] "
+            + "main:1:1@0-1:5@4 main:1:1@0-1:1@0 main:1:1@0-1:2@1 main:1:2@1-2:2@4 included:2:2@4-2:2@4 main:1:4@3-1:5@4 =0", Run (parser, "5,@;"));
+        Assert.Equal ("[main:1:1@0-1:1@0 ] main: line 2, column 1: syntax error: unexpected ')', expecting ',' or ';'\n=1", Run (parser, "5\n)"));
+    }
+
+    // ---- several parses and mistakes ----
+
+    [Fact]
+    public void SecondParse ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + """
+            [Rule ("s", "NUMBER ';'")] void S (long n) { if (n == 13) throw new FormatException ("13"); Console.Write (n); }
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                foreach (string text in input.ReadToEnd ().Split ('|'))
+                {
+                    parser.SetInput (text);
+                    try { Console.Write ("=" + parser.YyParse () + " "); } catch (Exception ex) { Console.Write (ex.Message + " "); }
+                    try { parser.YyParse (); } catch (Exception ex) { Console.Write (ex.Message + " "); }
+                    parser.Reset ();
+                }
+            }
+            """);
+
+        Assert.Equal ("1=0 ENDED syntax error: unexpected end of input, expecting ';'\n=1 ENDED 13 13 3=0 ENDED "
+            .Replace ("ENDED", "The parse has ended. Call Reset () before another one."), Run (parser, "1;|2|13;|3;"));
+    }
+
+    [Theory]
+    [InlineData ("YyGetValue (0)")]
+    [InlineData ("YyGetValue (3)")]
+    [InlineData ("GetCapturedTerminals (-1)")]
+    [InlineData ("YyGetLine (3)")]
+    public void WrongSymbol (string code)
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + $"[Rule (\"s\", \"u\")] void S () {{ }} [Rule (\"u\", \"NUMBER ';'\")] void U () => Console.Write ({code});", "Position = true");
+
+        Assert.StartsWith ("ArgumentOutOfRangeException: The current rule has no such symbol.", Run (parser, "1;"));
+    }
+
+    /// <summary>The names of the user are the same as ones in our code, and the text of a rule has a line end.</summary>
+    [Fact]
+    public void NamesOfTheUser ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            int rule = 1, state = 2, value = 3, result = 4, token = 5;
+            [Rule ("s", "NUMBER\n\t';' | NUMBER // ';'")] void S () { }
+            """.Replace ("// ", "") + "[Rule (\"class\", \"';'\")] string @class (object? @object) => \"\" + (rule + state + value + result + token);");
+
+        Assert.Equal ("=0", Run (parser, "1;"));
+    }
+}

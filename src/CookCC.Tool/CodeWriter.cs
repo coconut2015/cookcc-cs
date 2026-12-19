@@ -26,24 +26,38 @@ internal static class CodeWriter
     /// <summary>Writes the file.</summary>
     /// <param name="model">the grammar, with a pattern or a rule.</param>
     /// <param name="tables">its tables.</param>
+    /// <param name="values">the values of its symbols.</param>
     /// <returns>the C# code.</returns>
-    public static string Write (GrammarModel model, XtxFile tables)
+    public static string Write (GrammarModel model, XtxFile tables, SymbolValues values)
     {
         List<string> body = [];
+        TokenNumbers tokens = new TokenNumbers (model, tables);
         if (tables.Lexer != null)
         {
-            body.AddRange (new LexerWriter (model, tables.Lexer, new TokenNumbers (model, tables)).Write ());
+            body.AddRange (new LexerWriter (model, tables.Lexer, tokens, values).Write ());
+        }
+        if (tables.Parser != null)
+        {
+            body.AddRange (body.Count > 0 ? [""] : []);
+            body.AddRange (new ParserWriter (model, tables.Parser, tokens, values).Write ());
         }
         return ApiWriter.Part (model, body);
     }
 
     /// <summary>Writes a table as a property. The numbers are data of the assembly, so there is nothing to do at startup.</summary>
     /// <param name="name">the name of the property.</param>
-    /// <param name="values">the numbers, none of them negative.</param>
+    /// <param name="values">the numbers, those of one table.</param>
+    /// <param name="type">the type of the numbers, or null for the smallest one.</param>
     /// <returns>the lines.</returns>
-    public static IEnumerable<string> Table (string name, IReadOnlyList<int> values)
+    public static IEnumerable<string> Table (string name, IReadOnlyList<int> values, string? type = null)
     {
-        string type = values.Max () switch { <= byte.MaxValue => "byte", <= ushort.MaxValue => "ushort", _ => "int" };
+        type ??= (values.Min (), values.Max ()) switch
+        {
+            ( >= 0, <= byte.MaxValue) => "byte",
+            ( >= 0, <= ushort.MaxValue) => "ushort",
+            ( >= short.MinValue, <= short.MaxValue) => "short",
+            _ => "int",
+        };
         yield return $"public static {Span}<{type}> {name} => new {type}[]";
         yield return "{";
         foreach (int[] row in values.Chunk (32))

@@ -51,6 +51,7 @@ grammar:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "EndComment"
@@ -58,6 +59,7 @@ grammar:
           Kind: TokenEnum
           Name: "global::@namespace.Token"
           IsValueType: True
+          CanBeNull: False
         Parameters:
       -:
         Name: "@return"
@@ -65,6 +67,7 @@ grammar:
           Kind: Other
           Name: "@event?"
           IsValueType: False
+          CanBeNull: True
         Parameters:
       -:
         Name: "Pair"
@@ -72,6 +75,7 @@ grammar:
           Kind: Other
           Name: "(int A, string? B)"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "@params"
@@ -79,18 +83,21 @@ grammar:
               Kind: Other
               Name: "object?"
               IsValueType: False
+              CanBeNull: True
           -:
             Name: "list"
             Type:
               Kind: Other
               Name: "@event[]?"
               IsValueType: False
+              CanBeNull: True
       -:
         Name: "Overload"
         Result:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
           -:
             Name: "other"
@@ -98,12 +105,14 @@ grammar:
               Kind: Other
               Name: "global::System.Collections.Generic.List<string?>?"
               IsValueType: False
+              CanBeNull: True
       -:
         Name: "Overload"
         Result:
           Kind: Void
           Name: "void"
           IsValueType: True
+          CanBeNull: False
         Parameters:
     Lexes:
       -:
@@ -257,6 +266,12 @@ grammar:
       Part: "l4.pattern"
       Range: Everything.cs(47,19,47,33)
     -:
+      Part: "m3.0"
+      Range: Everything.cs(53,46,53,61)
+    -:
+      Part: "m3.1"
+      Range: Everything.cs(53,63,53,77)
+    -:
       Part: "r0"
       Range: Everything.cs(52,14,52,56)
     -:
@@ -265,6 +280,9 @@ grammar:
     -:
       Part: "r0.rhs"
       Range: Everything.cs(52,29,52,55)
+    -:
+      Part: "m4.0"
+      Range: Everything.cs(56,36,56,83)
     -:
       Part: "r1"
       Range: Everything.cs(55,14,55,57)

@@ -44,7 +44,7 @@ public class GrammarModelTest
             ModelDump.Write ("grammar", value, generator);
         }
         (int exitCode, string tool, string error) = TestEnvironment.RunTool ("--dump-model", temp.Write ("cookcc.rsp",
-            string.Join ("\n", ["roslyn=" + TestEnvironment.RoslynDirectory, "source=" + file,
+            string.Join ("\n", ["roslyn=" + TestEnvironment.RoslynDirectory, "nullable=enable", "source=" + file,
                 .. TestEnvironment.RuntimeAssemblies.Select (r => "ref=" + r)])));
 
         Assert.Equal ("", error);

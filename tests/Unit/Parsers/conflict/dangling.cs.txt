@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        IF = 256,
+        THEN,
+        ELSE,
+        X,
+    }
+
+    [Lex (@"if", Token = T.IF)]
+    private void If ()
+    {
+    }
+
+    [Lex (@"then", Token = T.THEN)]
+    private void Then ()
+    {
+    }
+
+    [Lex (@"else", Token = T.ELSE)]
+    private void Else ()
+    {
+    }
+
+    [Lex (@"[a-z]", Token = T.X)]
+    private string X ()
+    {
+        return YyText ();
+    }
+
+    [Lex (@"[;]")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex (@"[ \t\r\n]")]
+    [Lex (@".")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    [Rule ("stmt_list", "")]
+    private void Start ()
+    {
+    }
+
+    [Rule ("stmt_list", "stmt_list stmt ';'", Args = new[] { 2 })]
+    private void Statement (string text)
+    {
+        Console.WriteLine (text);
+    }
+
+    [Rule ("stmt", "IF X THEN stmt", Args = new[] { 2, 4 })]
+    private string If (string x, string then)
+    {
+        return "{if " + x + " then " + then + "}";
+    }
+
+    [Rule ("stmt", "IF X THEN stmt ELSE stmt", Args = new[] { 2, 4, 6 })]
+    private string If (string x, string then, string other)
+    {
+        return "{if " + x + " then " + then + " else " + other + "}";
+    }
+
+    [Rule ("stmt", "X")]
+    private string Leaf (string x)
+    {
+        return x;
+    }
+}

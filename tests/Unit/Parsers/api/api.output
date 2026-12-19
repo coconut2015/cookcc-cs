@@ -1,0 +1,5 @@
+set a = 1
+set x = 2
+syntax error: unexpected ';', expecting NUMBER
+recovered
+set c = 3

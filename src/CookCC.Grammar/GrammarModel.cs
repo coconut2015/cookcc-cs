@@ -94,7 +94,12 @@ internal enum TypeKindModel
 }
 
 /// <summary>The type of a parameter or a result.</summary>
-internal sealed record TypeModel (TypeKindModel Kind, string Name, bool IsValueType);
+/// <param name="Kind">what it means for a grammar.</param>
+/// <param name="Name">its full name.</param>
+/// <param name="IsValueType">whether it is a value type.</param>
+/// <param name="CanBeNull">whether null is a value of it, as far as the code says. Without nullable annotations, it is for
+/// all reference types.</param>
+internal sealed record TypeModel (TypeKindModel Kind, string Name, bool IsValueType, bool CanBeNull);
 
 internal sealed record ParameterModel (string Name, TypeModel Type);
 

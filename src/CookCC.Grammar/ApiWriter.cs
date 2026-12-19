@@ -122,8 +122,10 @@ internal static class ApiWriter
         Add (model.HasParser, "parser");
         Add (!model.HasParser, "lexeronly");
         Add (!model.HasLexer, "parseronly");
-        Add (model.Options.Position, "position");
-        Add (!model.Options.Position, "noposition");
+        // the positions come from the lexer
+        bool position = model.Options.Position && model.HasLexer;
+        Add (position, "position");
+        Add (!position, "noposition");
         Add (model.Options.LineMode, "linemode");
         Add (model.Options.Bol, "bol");
         foreach (string hook in _hooks.Keys)
@@ -144,24 +146,11 @@ internal static class ApiWriter
     private static IEnumerable<string> Body (GrammarModel model, HashSet<string> features, HashSet<string> implemented)
     {
         string[] states = model.States.ToArray ();
-        Stack<bool> included = new Stack<bool> ([true]);
-        foreach (string line in ApiTemplate.Text.Split ('\n'))
+        foreach (string line in Select (ApiTemplate.Text, features))
         {
             string text = line.TrimStart (' ');
             string indent = line.Substring (0, line.Length - text.Length);
-            if (text.StartsWith ("%if ", StringComparison.Ordinal))
-            {
-                included.Push (included.Peek () && features.Contains (text.Substring ("%if ".Length)));
-            }
-            else if (text == "%end")
-            {
-                included.Pop ();
-            }
-            else if (!included.Peek ())
-            {
-                continue;
-            }
-            else if (text.StartsWith ("%build ", StringComparison.Ordinal))
+            if (text.StartsWith ("%build ", StringComparison.Ordinal))
             {
                 foreach (string built in BuildMethod (model, text.Substring ("%build ".Length), implemented))
                 {
@@ -187,6 +176,31 @@ internal static class ApiWriter
             else
             {
                 yield return line.Replace ("%statecount", states.Length.ToString ());
+            }
+        }
+    }
+
+    /// <summary>Gets the lines of a template that a class with some features has.</summary>
+    /// <param name="template">the template, with <c>%if FEATURE</c> up to <c>%end</c>, also nested.</param>
+    /// <param name="features">the features.</param>
+    /// <returns>the lines.</returns>
+    public static IEnumerable<string> Select (string template, HashSet<string> features)
+    {
+        Stack<bool> included = new Stack<bool> ([true]);
+        foreach (string line in template.Split ('\n'))
+        {
+            string text = line.TrimStart (' ');
+            if (text.StartsWith ("%if ", StringComparison.Ordinal))
+            {
+                included.Push (included.Peek () && features.Contains (text.Substring ("%if ".Length)));
+            }
+            else if (text == "%end")
+            {
+                included.Pop ();
+            }
+            else if (included.Peek ())
+            {
+                yield return line;
             }
         }
     }

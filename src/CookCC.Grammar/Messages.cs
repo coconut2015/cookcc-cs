@@ -80,6 +80,12 @@ internal static class Messages
     public static readonly string NotStorable = Add (66, "A value of the type '{0}' cannot be kept by the parser");
     public static readonly string UnknownType = Add (67, "The type '{0}' is not known. If another source generator writes it, declare it in the project or in a referenced one: source generators cannot see each other's types");
 
+    // values, which only the build step checks, since CookCC has to take the rules apart first
+    public static readonly string ArgumentType = Add (70, "The parameter '{0}' of '{1}' is '{2}', but symbol {3} of the rule, {4}, {5}");
+    public static readonly string ArgumentInt = Add (71, "The parameter '{0}' of '{1}' gets no value: all rules of {2} return int, which ends the parse. Return another type there, such as long");
+    public static readonly string ArgumentMissing = Add (72, "The parameter '{0}' of '{1}' takes symbol {2}, but an alternative of the rule has only {3}");
+    public static readonly string EndlessSymbol = Add (73, "No input can match '{0}': every one of its rules leads back to it");
+
     public static IReadOnlyList<DiagnosticDescriptor> All => _all;
 
     public static DiagnosticDescriptor Get (string id) => _all.Single (d => d.Id == id);

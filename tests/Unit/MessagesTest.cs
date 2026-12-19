@@ -42,6 +42,9 @@ public class MessagesTest
         ("005", "CookCC generates 'INITIAL'", "int «INITIAL»;"),
         ("005", "CookCC generates 'STRING'", "class «STRING» { } [Lex (\"a\", State = \"STRING\")] void L () { }"),
         ("005", "CookCC generates '_yyOther'", "int «_yyOther»;"),
+        ("005", "CookCC generates 'YyNode'", "class «YyNode» { } [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YySymbol'", "struct «YySymbol» { } [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YyPeekLookahead'", "int «YyPeekLookahead» () => 0; [Rule (\"a\", \"\")] void R () { }"),
         ("005", "CookCC generates 'Reset'", "[CookCCOption] partial class «Reset» { }"),
         ("005", "CookCC generates 'A'",
             "[CookCCOption] partial class G<«A»> { [Lex (\"a\", State = \"A\")] void L () { } }"),
@@ -216,7 +219,8 @@ public class MessagesTest
             .Select (f => (string)f.GetValue (null)!).ToList ();
 
         Assert.NotEmpty (ids);
-        Assert.Equal (ids.Order (), _cases.Select (c => "COOKCC" + c.Id).Distinct ().Order ());
+        // those from 070 on are only in the build step: ValueTypesTest
+        Assert.Equal (ids.Where (i => string.CompareOrdinal (i, "COOKCC070") < 0).Order (), _cases.Select (c => "COOKCC" + c.Id).Distinct ().Order ());
     }
 
     /// <summary>What looks like one of the mistakes and is none.</summary>

@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    public static void Run (Lexer parser, TextReader input)
+    {
+        string text = input.ReadToEnd ();
+        parser.SetInput (new StringReader (text));
+        Console.WriteLine ("returned " + parser.YyParse ());
+        // the input ended in a statement, which must not matter to the next one
+        parser.Reset ();
+        parser._count = 1;
+        parser.SetInput (new StringReader (text));
+        Console.WriteLine ("returned " + parser.YyParse ());
+    }
+
+    private int _count = 1;
+
+    [CookCCToken]
+    private enum T
+    {
+        NUMBER = 256,
+    }
+
+    [Lex (@"[0-9]+", Token = T.NUMBER)]
+    private long Number ()
+    {
+        return long.Parse (YyText ());
+    }
+
+    [Lex (@"[+;]")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex (@".|\n")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "")]
+    private void Program ()
+    {
+    }
+
+    [Rule ("program", "program stmt")]
+    private void Statement ()
+    {
+        ++_count;
+    }
+
+    [Rule ("stmt", "sum ';'", Args = new[] { 1 })]
+    private void Sum (long sum)
+    {
+        Console.WriteLine (_count + ": " + sum + ", captured " + GetCapturedTerminals (1).Count);
+    }
+
+    [Rule ("stmt", "error ';'")]
+    private void Error ()
+    {
+        Console.WriteLine (_count + ": error");
+    }
+
+    [Rule ("sum", "NUMBER")]
+    private long First (long number)
+    {
+        return number;
+    }
+
+    [Rule ("sum", "sum '+' NUMBER", Args = new[] { 1, 3 })]
+    private long Add (long a, long b)
+    {
+        return a + b;
+    }
+}

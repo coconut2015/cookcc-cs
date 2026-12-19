@@ -43,13 +43,17 @@ internal static class GrammarReader
     /// <summary>Makes a compilation of a project.</summary>
     /// <param name="input">the project.</param>
     /// <returns>the compilation, with the attributes added.</returns>
-    /// <exception cref="ToolException">if a file cannot be read or the C# version is unknown.</exception>
+    /// <exception cref="ToolException">if a file cannot be read or a property has an unknown value.</exception>
     public static CSharpCompilation Compile (ProjectInput input)
     {
         if (!LanguageVersionFacts.TryParse (input.LanguageVersion, out LanguageVersion version))
         {
             throw new ToolException (ToolException.BadInput,
                 $"the Roslyn of the .NET SDK does not know C# {input.LanguageVersion}");
+        }
+        if (!Enum.TryParse (input.Nullable, true, out NullableContextOptions nullable))
+        {
+            throw new ToolException (ToolException.BadInput, $"Nullable cannot be {input.Nullable}");
         }
         CSharpParseOptions options = new CSharpParseOptions (version, preprocessorSymbols: input.Symbols);
         try
@@ -62,7 +66,7 @@ internal static class GrammarReader
             }
             return CSharpCompilation.Create ("grammar", trees,
                 input.References.Select (r => MetadataReference.CreateFromFile (r)),
-                new CSharpCompilationOptions (OutputKind.DynamicallyLinkedLibrary));
+                new CSharpCompilationOptions (OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullable));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

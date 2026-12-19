@@ -1,0 +1,8 @@
+star: A [B, B] C
+star: A [] C
+optional: B null B
+optional: B [A, C] B
+pair: C A-B
+pair: C A-C
+pair: C B+A
+star: A [] C

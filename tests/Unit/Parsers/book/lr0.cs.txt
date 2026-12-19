@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "S")]
+public partial class Lexer
+{
+    [Lex (@"[()]")]
+    private int Character ()
+    {
+        return YyText ()[0];
+    }
+
+    [Lex (@".|\n")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("S", "'(' S ')' S", Args = new[] { 2, 4 })]
+    private string Pair (string a, string b)
+    {
+        string text = "(" + a + ")" + b;
+        Console.WriteLine (text);
+        return text;
+    }
+
+    [Rule ("S", "")]
+    private string Empty ()
+    {
+        Console.WriteLine ("e");
+        return "e";
+    }
+}

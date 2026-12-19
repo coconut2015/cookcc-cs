@@ -5,12 +5,45 @@ does for Java: patterns and grammar rules are attributes on the methods that act
 grammar is ordinary C# code.
 
 ```csharp
-[Lex (@"[0-9]+", Token = Tokens.INTEGER)]
-long ParseNumber () => long.Parse (YyText ());
+using System;
+using CookCC;
 
-[Rule ("expr", "expr '+' expr", Args = new[] { 1, 3 })]
-long Add (long a, long b) => a + b;
+[CookCCOption]
+public partial class Calculator
+{
+    [CookCCToken]
+    private enum Tokens
+    {
+        INTEGER,
+        [TokenGroup (TokenType.Left)]
+        PLUS,
+    }
+
+    [Lex (@"[0-9]+", Token = Tokens.INTEGER)]
+    private long ParseNumber () => long.Parse (YyText ());
+
+    [Lex (@"\+", Token = Tokens.PLUS)]
+    private void Plus () { }
+
+    [Lex (@"[ \t\r\n]+")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip () { }
+
+    [Lex (".")]
+    private void Unknown () => throw new FormatException ($"{YyText ()} is not expected here.");
+
+    [Rule ("program", "expr")]
+    private void Print (long value) => Console.WriteLine (value);
+
+    [Rule ("expr", "INTEGER")]
+    private long Number (long value) => value;
+
+    [Rule ("expr", "expr PLUS expr", Args = new[] { 1, 3 })]
+    private long Add (long a, long b) => a + b;
+}
 ```
+
+`new Calculator ()` with `SetInput ("1 + 2 + 39")` and `YyParse ()` prints 42.
 
 The tool reads the attributes with Roslyn, runs CookCC to compute the tables and writes the lexer
 and parser, from MSBuild through a NuGet package.

@@ -17,7 +17,7 @@ namespace CookCC.Tool;
 
 /// <summary>
 /// What the build knows about a project, from a response file with one <c>key=value</c> on each line: <c>roslyn</c>,
-/// <c>langversion</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
+/// <c>langversion</c>, <c>nullable</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
 /// </summary>
 internal sealed class ProjectInput
 {
@@ -26,6 +26,9 @@ internal sealed class ProjectInput
 
     /// <summary>The C# version, as in the LangVersion property.</summary>
     public string LanguageVersion { get; private set; } = "default";
+
+    /// <summary>The Nullable property.</summary>
+    public string Nullable { get; private set; } = "disable";
 
     /// <summary>The symbols for <c>#if</c>.</summary>
     public List<string> Symbols { get; } = [];
@@ -69,6 +72,9 @@ internal sealed class ProjectInput
                 case "langversion":
                     // the property is empty when neither the project nor the SDK sets it
                     input.LanguageVersion = value == "" ? "default" : value;
+                    break;
+                case "nullable":
+                    input.Nullable = value == "" ? "disable" : value;
                     break;
                 case "define":
                     // DefineConstants as it is in MSBuild

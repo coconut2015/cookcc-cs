@@ -108,6 +108,7 @@ internal sealed partial class ClassReader
             {
                 Report (Messages.ByReference, place, method.Name);
             }
+            AddPosition ($"m{_methods.Count}.{parameters.Count}", place);
             parameters.Add (new ParameterModel (Identifier (parameter.Name), ReadType (parameter.Type, place.Type)));
         }
         _methods.Add (new MethodModel (Identifier (method.Name), result, new EquatableArray<ParameterModel> (parameters)));
@@ -149,13 +150,17 @@ internal sealed partial class ClassReader
         {
             Report (Messages.NotStorable, place, type.ToDisplayString ());
         }
-        return new TypeModel (kind, type.ToDisplayString (_typeFormat), type.IsValueType);
+        bool canBeNull = type.IsValueType ? type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+            : type.NullableAnnotation != NullableAnnotation.NotAnnotated && type is not ITypeParameterSymbol { IsReferenceType: false };
+        return new TypeModel (kind, type.ToDisplayString (_typeFormat), type.IsValueType, canBeNull);
     }
 
     private static ITypeSymbol? FindUnknown (ITypeSymbol type)
     {
         return type switch
         {
+            // the type that our API adds to the class
+            IErrorTypeSymbol { Name: "YyNode", TypeArguments.Length: 0 } => null,
             IErrorTypeSymbol => type,
             IArrayTypeSymbol array => FindUnknown (array.ElementType),
             INamedTypeSymbol named => named.TypeArguments.Select (FindUnknown).FirstOrDefault (t => t != null),

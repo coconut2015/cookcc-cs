@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Start = "program")]
+public partial class Lexer
+{
+    [CookCCToken]
+    private enum T
+    {
+        A = 256,
+        B,
+        C,
+        D,
+    }
+
+    [Lex (@"a", Token = T.A)]
+    private string A ()
+    {
+        return "A";
+    }
+
+    [Lex (@"b", Token = T.B)]
+    private string B ()
+    {
+        return "B";
+    }
+
+    [Lex (@"c", Token = T.C)]
+    private string C ()
+    {
+        return "C";
+    }
+
+    [Lex (@"d", Token = T.D)]
+    private string D ()
+    {
+        return "D";
+    }
+
+    [Lex (@".|\n")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void Skip ()
+    {
+    }
+
+    [Rule ("program", "stmt_list")]
+    [Rule ("stmt_list", "stmt C")]
+    [Rule ("stmt_list", "stmt_list stmt C")]
+    private void Statements ()
+    {
+    }
+
+    [Rule ("stmt", "A B? D?", Args = new[] { 2, 3 })]
+    private void Statement (string? second, string? third)
+    {
+        Console.WriteLine ("statement: " + (second ?? "null") + ", " + (third ?? "null"));
+    }
+}
