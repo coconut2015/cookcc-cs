@@ -1,0 +1,37 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("d", "[0-9]")]
+[Shortcut ("dd", "{d}{d}")]
+public partial class Lexer
+{
+    [Lex (@"x\xff", NoCase = true)]
+    private void L0 ()
+    {
+        Console.WriteLine ("nocase: " + YyText ().Length);
+    }
+
+    [Lex (@"y[\376\377]+")]
+    private void L1 ()
+    {
+        Console.WriteLine ("octal: " + YyText ().Length);
+    }
+
+    [Lex ("{dd}-{dd}")]
+    private void L2 ()
+    {
+        Console.WriteLine ("shortcut: " + YyText ());
+    }
+
+    [Lex (@".|\n")]
+    private void L3 ()
+    {
+        Console.WriteLine ("*" + (int)YyText ()[0] + "*");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L4 ()
+    {
+    }
+}

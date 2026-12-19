@@ -1,0 +1,46 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (LineMode = true)]
+public partial class Lexer
+{
+    public static void Run (Lexer lexer, TextReader input)
+    {
+        lexer.SetInput (input);
+        while (lexer.YyLex () != 0)
+        {
+        }
+    }
+
+    [Lex ("[a-z]")]
+    private int L0 ()
+    {
+        Console.WriteLine ("word " + YyText () + " on line " + GetLineNumber ());
+        return 2;
+    }
+
+    [Lex (@"\n")]
+    private int L1 ()
+    {
+        Console.WriteLine ("newline" + " on line " + GetLineNumber ());
+        return 3;
+    }
+
+    [Lex ("[ ]+")]
+    private void L2 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L3 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L4 ()
+    {
+        Console.WriteLine ("EOF" + " on line " + GetLineNumber ());
+    }
+}

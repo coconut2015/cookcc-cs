@@ -216,3 +216,26 @@ would allocate less.)
   type only if an action returns it, and a grammar with no value types uses plain `object?`.
 - These are small loops with a hand-made table of 337 states and 56 classes, not a whole lexer. M4 and M6
   measure those.
+
+## M4: the generated lexer
+
+Measured with real generated lexers: one for C# source with 50 keywords, 383 states and 54 character classes, on 5.3
+million characters of C# source, with .NET 11. Three processes, 15 rounds each after a warm-up, the variants taking
+turns. The table has the lowest and the highest of the three medians, in ns per character.
+
+| Loop | All text in the buffer |
+|---|---|
+| `compressed`, `-eob off` | 3.79-3.92 |
+| `compressed`, `-eob on` | 4.10-4.29 |
+| `compressed`, `-eob on`, no bounds checks | 4.12-4.27 |
+| `ecs` | 1.92-2.05 |
+| `full` | 1.91-2.02 |
+
+With the usual buffer of 4096 characters, the numbers for `-eob off`, `ecs` and `full` are the same or a little lower.
+
+- **The end-of-buffer marker is not used.** It saves a test for each character in Java, but in C# the test of the loop
+  is also the bounds check of the span, so there is nothing to save. The tool always runs CookCC with `-eob off`.
+- **`full` means `ecs`.** With a column for each of the 65536 characters it is not faster, and it took 100 MB here. It
+  had to be made at startup too, since the source cannot hold it.
+- `ecs` is about twice as fast as `compressed`. For this lexer, the generated file has 260 KB with `ecs` and 192 KB with
+  `compressed`; 131 KB of both are the character classes.

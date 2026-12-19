@@ -1,0 +1,29 @@
+using System;
+using System.Globalization;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex (@"[\u{1f600}x]+/[\u{1f600}y]*!")]
+    private void L0 ()
+    {
+        Console.WriteLine ("head: " + YyLength () + " chars, " + new StringInfo (YyText ()).LengthInTextElements + " characters");
+    }
+
+    [Lex (@"[ \t\n]+")]
+    private void L1 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L2 ()
+    {
+        Console.WriteLine ("char: " + char.ConvertToUtf32 (YyText (), 0).ToString ("x"));
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L3 ()
+    {
+    }
+}

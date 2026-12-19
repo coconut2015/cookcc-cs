@@ -1,0 +1,64 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("ws", @"[ \t]")]
+public partial class Lexer
+{
+    [Lex ("{ws}+")]
+    private void L0 ()
+    {
+    }
+
+    [Lex (@"""//"".*\n")]
+    private void L1 ()
+    {
+        Console.WriteLine (YyText ()[2..]);
+    }
+
+    [Lex (@"""/""[*]+")]
+    private void L2 ()
+    {
+        Begin (BLOCKCOMMENT);
+    }
+
+    [Lex (@"{ws}*[^ \t\r]", Token = "$")]
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L3 ()
+    {
+    }
+
+    [Lex ("^{ws}*[*]", State = "BLOCKCOMMENT")]
+    private void L4 ()
+    {
+    }
+
+    [Lex ("{ws}*[*]+[/]", State = "BLOCKCOMMENT")]
+    private void L5 ()
+    {
+        Begin (INITIAL);
+    }
+
+    [Lex ("{ws}+", State = "BLOCKCOMMENT")]
+    private void L6 ()
+    {
+        Echo ();
+    }
+
+    [Lex (@"[^ \t*/]+", State = "BLOCKCOMMENT")]
+    private void L7 ()
+    {
+        Echo ();
+    }
+
+    [Lex (".", State = "BLOCKCOMMENT")]
+    private void L8 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", State = "BLOCKCOMMENT", Token = "$")]
+    private void L9 ()
+    {
+    }
+}

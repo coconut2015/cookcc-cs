@@ -1,0 +1,42 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex ("abc")]
+    private void L0 ()
+    {
+        Console.Write (1);
+    }
+
+    [Lex ("(d|e)f")]
+    private void L1 ()
+    {
+        Console.Write (2);
+    }
+
+    [Lex ("a*b*c*")]
+    private void L2 ()
+    {
+        Console.Write (3);
+    }
+
+    [Lex ("a+b+c+d")]
+    private void L3 ()
+    {
+        Console.Write (4);
+    }
+
+    [Lex (@".|\n")]
+    private void L4 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L5 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+}

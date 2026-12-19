@@ -1,0 +1,85 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Position = true)]
+public partial class Lexer
+{
+    private static TextReader Open (string name) => File.OpenText (Path.Combine (Folder, name));
+
+    public static string Folder { get; set; } = "";
+
+    private void Print (string type)
+    {
+        string? name = YyInputName ();
+        Console.WriteLine ((name == null ? "" : name + ": ") + YyLine () + ":" + YyColumn () + "-" +
+                            YyEndLine () + ":" + YyEndColumn () + " " + type +
+                            " [" + YyOffset () + "," + YyEndOffset () + ")");
+    }
+
+    protected bool YyWrap ()
+    {
+        if (YyInputStackSize () > 0)
+        {
+            YyPopInput ();
+            return false;
+        }
+        return true;
+    }
+
+    [Lex (@"#include\ [a-z.]+")]
+    private void L0 ()
+    {
+        string name = YyText ()[9..];
+        Print ("INCLUDE");
+        YyPushInput (Open (name), name);
+    }
+
+    [Lex ("[a-z]+")]
+    private void L1 ()
+    {
+        Print ("WORD");
+    }
+
+    [Lex (@"[0-9]+/\n")]
+    private void L2 ()
+    {
+        Print ("LAST");
+    }
+
+    [Lex ("[0-9]+")]
+    private void L3 ()
+    {
+        Print ("NUMBER");
+    }
+
+    [Lex (@"\""[^""]*\""")]
+    private void L4 ()
+    {
+        Print ("STRING");
+    }
+
+    [Lex (@"""<<""(.|\n)")]
+    private void L5 ()
+    {
+        YyLess (1);
+        Print ("LESS");
+    }
+
+    [Lex (@"[ \t\n]+")]
+    private void L6 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L7 ()
+    {
+        Print ("OTHER");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L8 ()
+    {
+        Print ("EOF");
+    }
+}

@@ -1,0 +1,54 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (LineMode = true)]
+[Shortcut ("optws", @"[ \t]*")]
+public partial class Lexer
+{
+    private static TextReader Open (string name) => File.OpenText (Path.Combine (Folder, name));
+
+    public static string Folder { get; set; } = "";
+
+    protected bool YyWrap ()
+    {
+        if (YyInputStackSize () > 0)
+        {
+            YyPopInput ();
+            return false;
+        }
+        return true;
+    }
+
+    [Lex ("^{optws}#{optws}include{optws}")]
+    private void L0 ()
+    {
+        Begin (INCLUDE);
+    }
+
+    [Lex (@".|\n")]
+    private void L1 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L2 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+
+    [Lex (@"[^\r\n]+", State = "INCLUDE")]
+    private void L3 ()
+    {
+        YyPushInput (Open (YyText ()));
+        Begin (INITIAL);
+    }
+
+    [Lex (@".|\n", State = "INCLUDE")]
+    [Lex ("<<EOF>>", State = "INCLUDE")]
+    private void L4 ()
+    {
+        throw new IOException ("missing include file name");
+    }
+}

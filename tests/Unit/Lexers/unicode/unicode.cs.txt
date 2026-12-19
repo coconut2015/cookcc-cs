@@ -1,0 +1,89 @@
+using System;
+using System.Text;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    private static void Print (string name, string text)
+    {
+        StringBuilder builder = new StringBuilder (name);
+        builder.Append (':');
+        for (int i = 0; i < text.Length; ++i)
+        {
+            builder.Append (' ').Append (((int)text[i]).ToString ("x"));
+        }
+        Console.WriteLine (builder);
+    }
+
+    [Lex (@"\u00e9t\u00e9", NoCase = true)]
+    [Lex (@"\u03c9\u03c3", NoCase = true)]
+    private void L0 ()
+    {
+        Print ("NOCASE", YyText ());
+    }
+
+    [Lex (@"[\u03b1-\u03c9]+")]
+    private void L1 ()
+    {
+        Print ("GREEK", YyText ());
+    }
+
+    [Lex (@"[\u4e00-\u9fff]+")]
+    private void L2 ()
+    {
+        Print ("CJK", YyText ());
+    }
+
+    [Lex (@"[\u00c0-\u00ff]+")]
+    private void L3 ()
+    {
+        Print ("LATIN1", YyText ());
+    }
+
+    [Lex ("€[0-9]+")]
+    private void L4 ()
+    {
+        Print ("EURO", YyText ());
+    }
+
+    [Lex (@"\uffff")]
+    private void L5 ()
+    {
+        Print ("MAXBMP", YyText ());
+    }
+
+    [Lex (@"\ud83d[\ude00-\ude4f]")]
+    private void L6 ()
+    {
+        Print ("EMOJI", YyText ());
+    }
+
+    [Lex (@"[\ud800-\udbff][\udc00-\udfff]")]
+    private void L7 ()
+    {
+        Print ("SUPPLEMENTARY", YyText ());
+    }
+
+    [Lex ("[a-z]+")]
+    private void L8 ()
+    {
+        Print ("WORD", YyText ());
+    }
+
+    [Lex (@"[ \n]")]
+    private void L9 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L10 ()
+    {
+        Print ("OTHER", YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L11 ()
+    {
+    }
+}

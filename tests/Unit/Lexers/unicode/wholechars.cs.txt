@@ -1,0 +1,82 @@
+using System;
+using System.Text;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    private static void Print (string name, string text)
+    {
+        StringBuilder builder = new StringBuilder (name);
+        builder.Append (':');
+        for (int i = 0; i < text.Length; ++i)
+        {
+            builder.Append (' ').Append (((int)text[i]).ToString ("x"));
+        }
+        Console.WriteLine (builder);
+    }
+
+    [Lex (@"\u{10400}", NoCase = true)]
+    private void L0 ()
+    {
+        Print ("NOCASE", YyText ());
+    }
+
+    [Lex ("a.b")]
+    private void L1 ()
+    {
+        Print ("DOT", YyText ());
+    }
+
+    [Lex (@"[\u{1f600}-\u{1f64f}]+")]
+    private void L2 ()
+    {
+        Print ("FACES", YyText ());
+    }
+
+    [Lex (@"[^\0-\uffff]")]
+    private void L3 ()
+    {
+        Print ("ABOVE", YyText ());
+    }
+
+    [Lex ("q./x+")]
+    private void L4 ()
+    {
+        Print ("HEAD", YyText ());
+    }
+
+    [Lex ("z+/.y")]
+    private void L5 ()
+    {
+        Print ("TAIL", YyText ());
+    }
+
+    [Lex (@"""%""(?<key>[a-z]+)=(?<ch>.)(?<tail>[0-9]*)")]
+    private void L6 ()
+    {
+        Print ("GROUPS", YyText ("key") + "|" + YyText ("ch") + "|" + YyText ("tail"));
+    }
+
+    [Lex (@"""{""(?<key>[a-z]+)(?<ch>.)""}""")]
+    private void L7 ()
+    {
+        Print ("LAST", YyText ("key") + "|" + YyText ("ch"));
+    }
+
+    [Lex (@"\u000a")]
+    private void L8 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L9 ()
+    {
+        Print ("OTHER", YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L10 ()
+    {
+    }
+}

@@ -1,6 +1,6 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M3.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M4.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -27,7 +27,7 @@ tell each step is done.
 | 5 | Roslyn version | The source generator: **4.8**, which comes with the first .NET 8 SDK and Visual Studio 2022 17.8. A newer one would not load there. The tool: compiled against 4.8, but it **loads the Roslyn of the SDK** that builds the project, since 4.8 cannot read newer C#. It runs with `RollForward` `LatestMajor`. | changed, M0 |
 | 6 | Attribute names | `Lex`, `Rule`, `Shortcut`, ... as in Java, without a prefix, in the namespace **`CookCC`**. A clash is solved with `using` or a full name. | confirmed: M0 found nothing against it |
 | 7 | Where the attributes are defined | The source generator adds them to the project as `internal` types **marked `[Embedded]`**, so a built program needs no CookCC assembly and `InternalsVisibleTo` causes no warnings. | changed, M0 |
-| 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` and `full` use pre-multiplied rows, as in Java and C++. The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
+| 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` uses pre-multiplied rows, as in Java and C++, and **`full` means `ecs`**: for Unicode it is not faster and much larger (SPIKES.md, M4). The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
 | 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types uses plain `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0; the conversions themselves are tested in M5 |
 | 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | decided by the owner; **to be looked at again after M6** |
@@ -48,7 +48,7 @@ In:
 
 - Attributes: `CookCCOption`, `CookCCToken`, `TokenGroup`, `TokenName`, `Shortcut`, `Lex`, `Rule`,
   `Ignore`, repeated as often as needed. `Token` takes an enum constant.
-- Lexer: `char` (Unicode) lexers, all three table formats, lexer states, `^`, `<<EOF>>`, fixed and variable
+- Lexer: `char` (Unicode) lexers, the table formats, lexer states, `^`, `<<EOF>>`, fixed and variable
   trailing context, named groups, line mode, `YyWrap`, push and pop of inputs. Input from a
   `TextReader` or a `string`.
 - Parser: both table formats, error recovery, the extended grammar (`?`, `*`, `+`, `|`, groups),
@@ -185,7 +185,7 @@ What was found, for the parts after it and for the documentation:
 
 ### M4. Lexer code
 
-- The runtime after CookCC's Java template, and the three table formats.
+- The runtime after CookCC's Java template, and the table formats.
 - Unicode: a character above U+FFFF matches as one, a lone surrogate half goes to the default rule, as
   in Java. A buffer may end between two halves.
 - Port CookCC's Java lexer tests (`tests/java/lexer/`) and compare with what the Java lexer printed.
@@ -195,6 +195,15 @@ What was found, for the parts after it and for the documentation:
   unknown group), no input set, no match, empty input.
 
 Done when: the ported tests pass in every table format on .NET 8 and the newest .NET.
+
+What differs from Java, for the documentation in M7:
+
+- An action for `<<EOF>>` without a token ends the input, unless it gives the lexer more to read or changes the lexer
+  state. In Java it would be called for ever.
+- `YyLex ()` gives the values of the token enum if all of them are 256 or more, and else CookCC's numbers. An action
+  that returns the enum can return `0` for the end of the input if the values are 256 or more.
+- After an action changed the input (`YyPushInput`, `YyPopInput`, `YyResetBuffer`), and in `YyWrap ()`, `YyText ()` is empty.
+- There is no end-of-buffer marker (`-eob off`): it would make the loop slower in C#.
 
 ### M5. Parser code
 

@@ -1,0 +1,29 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    private int m_count = 0;
+
+    public static void Run (Lexer lexer, TextReader input)
+    {
+        lexer.SetBufferSize (10);
+        lexer.SetInput (input);
+        lexer.YyLex ();
+    }
+
+    [Lex (@"(.|\n)*")]
+    private void L0 ()
+    {
+        Console.WriteLine (m_count++);
+        Console.WriteLine (_yyBuffer!.Length);
+        Console.WriteLine (YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L1 ()
+    {
+    }
+}

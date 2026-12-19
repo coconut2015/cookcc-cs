@@ -1,0 +1,12 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex (@".|\n")]
+    private void L0 ()
+    {
+        Echo ();
+    }
+}

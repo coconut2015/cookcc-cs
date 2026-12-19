@@ -1,0 +1,64 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex ("zx*/xy*")]
+    private void L0 ()
+    {
+        Console.WriteLine ("head: " + YyText ());
+    }
+
+    [Lex ("xy*")]
+    private void L1 ()
+    {
+        Console.WriteLine ("tail: " + YyText ());
+    }
+
+    [Lex (@"[a-z]+/[a-z0-9]*"":""")]
+    private void L2 ()
+    {
+        Console.WriteLine ("name: " + YyText ());
+    }
+
+    [Lex (@".+/""=""[ ]*[0-9]+$")]
+    private void L3 ()
+    {
+        Console.WriteLine ("key: " + YyText ());
+    }
+
+    [Lex ("(?i:q+)/Q*!")]
+    private void L4 ()
+    {
+        Console.WriteLine ("nocase: " + YyText ());
+    }
+
+    [Lex ("#(?<word>[a-z]+)[0-9]*/[0-9]*;")]
+    private void L5 ()
+    {
+        Console.WriteLine ("group: " + YyText () + " " + YyText ("word"));
+    }
+
+    [Lex (@"(x|[a-z])+e/[a-z]*""!""")]
+    private void L6 ()
+    {
+        Console.WriteLine ("e: " + YyText ());
+    }
+
+    [Lex (@"[ \t\n]+")]
+    private void L7 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L8 ()
+    {
+        Console.WriteLine ("char: " + YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L9 ()
+    {
+    }
+}

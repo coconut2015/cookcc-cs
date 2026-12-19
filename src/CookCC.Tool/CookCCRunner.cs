@@ -15,6 +15,7 @@
  */
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 
 namespace CookCC.Tool;
 
@@ -62,8 +63,9 @@ internal sealed class CookCCRunner
         info.ArgumentList.Add ("-jar");
         // On Windows, Java 8 loses the letters of an argument that are not in the code page of the system, so a jar
         // below a folder such as C:\Users\<name> could not be opened by its full name. Elsewhere only the full name is
-        // right: ".." goes to the parent of the folder that a symbolic link points to, not of the link.
-        info.ArgumentList.Add (OperatingSystem.IsWindows () ? Path.GetRelativePath (directory, Jar) : Jar);
+        // right: ".." goes to the parent of the folder that a symbolic link points to, not of the link. And Java puts the
+        // folder before a relative name, which together can be too long for Windows.
+        info.ArgumentList.Add (OperatingSystem.IsWindows () && !Ascii.IsValid (Jar) ? Path.GetRelativePath (directory, Jar) : Jar);
         foreach (string argument in arguments)
         {
             info.ArgumentList.Add (argument);

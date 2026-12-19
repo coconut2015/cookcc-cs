@@ -1,0 +1,41 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex (@"\s+")]
+    private void L0 ()
+    {
+        Console.WriteLine ("space: " + YyText ().Length);
+    }
+
+    [Lex (@"\d+")]
+    private void L1 ()
+    {
+        Console.WriteLine ("digits: " + YyText ());
+    }
+
+    [Lex (@"[\w-]+")]
+    private void L2 ()
+    {
+        Console.WriteLine ("word: " + YyText ());
+    }
+
+    [Lex (@"""<""[^\s>]*"">""")]
+    private void L3 ()
+    {
+        Console.WriteLine ("tag: " + YyText ());
+    }
+
+    [Lex (@"\D")]
+    private void L4 ()
+    {
+        Console.WriteLine ("other: " + YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L5 ()
+    {
+    }
+}

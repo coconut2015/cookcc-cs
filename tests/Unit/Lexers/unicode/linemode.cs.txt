@@ -1,0 +1,46 @@
+using System;
+using System.Text;
+using CookCC;
+
+[CookCCOption (LineMode = true)]
+public partial class Lexer
+{
+    private static void Print (string name, string text)
+    {
+        StringBuilder builder = new StringBuilder (name);
+        builder.Append (':');
+        for (int i = 0; i < text.Length; ++i)
+        {
+            builder.Append (' ').Append (((int)text[i]).ToString ("x"));
+        }
+        Console.WriteLine (builder);
+    }
+
+    [Lex (@"^\u00a7[^\n]*")]
+    private void L0 ()
+    {
+        Print ("SECTION", YyText ());
+    }
+
+    [Lex (@"[\u0400-\u04ff]+")]
+    private void L1 ()
+    {
+        Print ("CYRILLIC", YyText ());
+    }
+
+    [Lex (@"[ \n]")]
+    private void L2 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L3 ()
+    {
+        Print ("OTHER", YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L4 ()
+    {
+    }
+}

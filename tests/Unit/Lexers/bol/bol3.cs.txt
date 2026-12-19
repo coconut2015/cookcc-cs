@@ -1,0 +1,18 @@
+using System;
+using CookCC;
+
+[CookCCOption (Bol = true)]
+public partial class Lexer
+{
+    [Lex ("abc")]
+    [Lex (@".|\n")]
+    private void L0 ()
+    {
+        Console.WriteLine ("*" + YyText () + " " + (IsBol () ? "true" : "false") + "*");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L1 ()
+    {
+    }
+}

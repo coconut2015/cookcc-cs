@@ -224,14 +224,15 @@ public class GrammarTablesTest : GrammarBuilderTest
             + "Bol = true, Start = \"t\")] partial class G { [Lex (\"^a\", State = \"INITIAL, B\")] [Lex (\"A\", NoCase = true, State = \"C\")] "
             + "void L () { } [Rule (\"s\", \"'a'\")] void S () { } [Rule (\"t\", \"s\")] void T () { } }");
 
-        Assert.Equal (lexerTable, tables.Lexer!.Table);
+        // "full" is no faster for Unicode, so it means "ecs"
+        Assert.Equal (lexerTable == "full" ? "ecs" : lexerTable, tables.Lexer!.Table);
         Assert.Equal (parserTable, tables.Parser!.Table);
         Assert.True (tables.Lexer.LineMode);
         Assert.True (tables.Lexer.Bol);
         Assert.True (tables.Lexer.BolStates);
         Assert.False (tables.Lexer.Position);
         Assert.Equal (["INITIAL", "B", "C"], tables.Lexer.States.Keys);
-        Assert.Equal (tables.Lexer.Arrays.ContainsKey ("ecs"), lexerTable != "full");
+        Assert.False (tables.Lexer.Eob);
     }
 
     [Fact]

@@ -1,0 +1,78 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("ws", @"[ \t]")]
+[Shortcut ("nonws", @"[^ \t\n]")]
+[Shortcut ("word", "{ws}*{nonws}+")]
+[Shortcut ("words", "{word}{ws}+")]
+public partial class Lexer
+{
+    int cc = 0, wc = 0, lc = 0;
+
+    [Lex ("{word}{ws}*")]
+    private void L0 ()
+    {
+        ++wc; cc += YyLength ();
+    }
+
+    [Lex (@"{word}{ws}*\n")]
+    private void L1 ()
+    {
+        ++wc; cc += YyLength (); ++lc;
+    }
+
+    [Lex ("{words}{word}{ws}*")]
+    private void L2 ()
+    {
+        wc += 2; cc += YyLength ();
+    }
+
+    [Lex (@"{words}{word}{ws}*\n")]
+    private void L3 ()
+    {
+        wc += 2; cc += YyLength (); ++lc;
+    }
+
+    [Lex ("{words}{2}{word}{ws}*")]
+    private void L4 ()
+    {
+        wc += 3; cc += YyLength ();
+    }
+
+    [Lex (@"{words}{2}{word}{ws}*\n")]
+    private void L5 ()
+    {
+        wc += 3; cc += YyLength (); ++lc;
+    }
+
+    [Lex ("{words}{3}{word}{ws}*")]
+    private void L6 ()
+    {
+        wc += 4; cc += YyLength ();
+    }
+
+    [Lex (@"{words}{3}{word}{ws}*\n")]
+    private void L7 ()
+    {
+        wc += 4; cc += YyLength (); ++lc;
+    }
+
+    [Lex ("{ws}+")]
+    private void L8 ()
+    {
+        cc += YyLength ();
+    }
+
+    [Lex (@"\n+")]
+    private void L9 ()
+    {
+        cc += YyLength (); lc += YyLength ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L10 ()
+    {
+        Console.WriteLine (lc + ", " + wc + ", " + cc );
+    }
+}

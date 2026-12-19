@@ -1,0 +1,57 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    private void error (string text)
+    {
+        Console.WriteLine ("ERROR: " + text);
+        throw new InvalidOperationException ();
+    }
+    private void ok (string text)
+    {
+        Console.WriteLine ("OK: " + text);
+    }
+
+    [Lex (@"^""alpha:""[[:alpha:]]+@alpha@\n")]
+    [Lex (@"^""alnum:""[[:alnum:]]+@alnum@\n")]
+    [Lex (@"^""^alpha:""[[:^alpha:]]+@alpha@\n")]
+    [Lex (@"^""^digit:""[[:^digit:]]+@digit@\n")]
+    [Lex (@"^""^alnum:""[[:^alnum:]]+@alnum@\n")]
+    [Lex (@"^""^upper:""[[:^upper:]]+@upper@\n")]
+    [Lex (@"^""^lower:""[[:^lower:]]+@lower@\n")]
+    [Lex (@"^""^space:""[[:^space:]]+@space@\n")]
+    [Lex (@"^""^blank:""[[:^blank:]]+@blank@\n")]
+    [Lex (@"^""^punct:""[[:^punct:]]+@punct@\n")]
+    [Lex (@"^""^cntrl:""[[:^cntrl:]]+@cntrl@\n")]
+    [Lex (@"^""^xdigit:""[[:^xdigit:]]+@xdigit@\n")]
+    [Lex (@"^""^alpha-nl:""[[:^alpha:]]+@alpha-nl@\n")]
+    [Lex (@"^""a-d:""[[:alpha:]]{-}[[:digit:]]+@a-d@\n")]
+    [Lex (@"^""l-xyz:""([[:lower:]]{-}[xyz])+@l-xyz@\n")]
+    [Lex (@"^""ABCd-bc:""([abcd]{-}[bc])+@abcd-bc@\n", NoCase = true)]
+    [Lex (@"^""abcde-b-c:""([abcde]{-}[b]{-}[c])+@abcde-b-c@\n")]
+    [Lex (@"^""^XY-^XYZ:""([^XY]{-}[^XYZ])+@^XY-^XYZ@\n")]
+    [Lex (@"^""a+d:""([[:alpha:]]{+}[[:digit:]])+""@a+d@""\n")]
+    [Lex (@"^""a-u+Q:""([[:alpha:]]{-}[[:upper:]]{+}[Q])+""@a-u+Q@""\n")]
+    [Lex (@"^""sign-last:""[+-]+@sign-last@\n")]
+    [Lex (@"^""sign-first:""[-+]+@sign-first@\n")]
+    [Lex (@"^""range-:""[a-c-]+@range-@\n")]
+    [Lex (@"^""not-:""[^-]+@not-@\n")]
+    private void L0 ()
+    {
+        ok (YyText ());
+    }
+
+    [Lex (@".|\n")]
+    private void L1 ()
+    {
+        error (YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L2 ()
+    {
+        Console.WriteLine ("ALL OK.");
+    }
+}

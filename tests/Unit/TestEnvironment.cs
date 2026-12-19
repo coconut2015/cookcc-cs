@@ -29,6 +29,9 @@ internal static class TestEnvironment
     /// <summary>The folder with the grammars, in the sources, so that a test can update what it expects.</summary>
     public static string Grammars => Path.GetFullPath (Metadata ("Grammars"));
 
+    /// <summary>The folder with CookCC's own lexer tests.</summary>
+    public static string Lexers => Path.GetFullPath (Metadata ("Lexers"));
+
     /// <summary>The assemblies of the running runtime, as references for a compilation.</summary>
     public static IEnumerable<string> RuntimeAssemblies =>
         ((string)AppContext.GetData ("TRUSTED_PLATFORM_ASSEMBLIES")!).Split (Path.PathSeparator)

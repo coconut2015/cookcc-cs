@@ -1,0 +1,75 @@
+using System;
+using System.IO;
+using System.Text;
+using CookCC;
+
+[CookCCOption (Bol = true)]
+public partial class Lexer
+{
+    private static TextReader Open (string name) => File.OpenText (Path.Combine (Folder, name));
+
+    public static string Folder { get; set; } = "";
+
+    private static void Print (string name, string text)
+    {
+        StringBuilder builder = new StringBuilder (name);
+        builder.Append (':');
+        for (int i = 0; i < text.Length; ++i)
+        {
+            builder.Append (' ').Append (((int)text[i]).ToString ("x"));
+        }
+        Console.WriteLine (builder);
+    }
+
+    protected bool YyWrap ()
+    {
+        if (YyInputStackSize () > 0)
+        {
+            YyPopInput ();
+            return false;
+        }
+        return true;
+    }
+
+    [Lex (@"^#include\ [^\n]+")]
+    private void L0 ()
+    {
+        YyPushInput (Open (YyText ()[9..]));
+    }
+
+    [Lex (@"^#tiny\ [^\n]+")]
+    private void L1 ()
+    {
+        YyPushInput (Open (YyText ()[6..]));
+        // a buffer smaller than the characters saved by YyPushInput
+        SetBufferSize (2);
+    }
+
+    [Lex (@"^\u00a7[^\n]*")]
+    private void L2 ()
+    {
+        Print ("SECTION", YyText ());
+    }
+
+    [Lex (@"[\u0400-\u04ff]+")]
+    private void L3 ()
+    {
+        Print ("CYRILLIC", YyText ());
+    }
+
+    [Lex (@"[ \n]")]
+    private void L4 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L5 ()
+    {
+        Print ("OTHER", YyText ());
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L6 ()
+    {
+    }
+}

@@ -1,0 +1,45 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (LineMode = true, Position = true)]
+public partial class Lexer
+{
+    private static TextReader Open (string name) => File.OpenText (Path.Combine (Folder, name));
+
+    public static string Folder { get; set; } = "";
+
+    protected bool YyWrap ()
+    {
+        if (YyInputStackSize () > 0)
+        {
+            YyPopInput ();
+            return false;
+        }
+        return true;
+    }
+
+    [Lex (@"^#include\ [a-z.]+\n")]
+    private void L0 ()
+    {
+        string name = YyText ()[9..(YyLength () - 1)];
+        YyPushInput (Open (name), name);
+    }
+
+    [Lex (@"[^ \n]+")]
+    private void L1 ()
+    {
+        Console.WriteLine ((YyInputName () ?? "null") + ":" + YyLine () + ":" + YyColumn () +
+                            " line " + GetLineNumber () + " " + YyText ());
+    }
+
+    [Lex (@".|\n")]
+    private void L2 ()
+    {
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L3 ()
+    {
+    }
+}

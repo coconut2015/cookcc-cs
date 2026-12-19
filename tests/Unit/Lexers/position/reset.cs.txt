@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (LineMode = true, Position = true)]
+public partial class Lexer
+{
+    private static TextReader Open (string name) => File.OpenText (Path.Combine (Folder, name));
+
+    public static string Folder { get; set; } = "";
+
+    private void Print (string text)
+    {
+        Console.WriteLine ("<" + YyInputName () + ":" + YyLine () + ":" + YyColumn () + "@" + YyOffset () +
+                            " line " + GetLineNumber () + " " + text + ">");
+    }
+
+    protected bool YyWrap ()
+    {
+        if (YyInputStackSize () > 0)
+        {
+            YyPopInput ();
+            return false;
+        }
+        return true;
+    }
+
+    public static void Run (Lexer lexer, TextReader input)
+    {
+        string text = input.ReadToEnd ();
+        lexer.SetInput (text, "reset.input");
+        Console.WriteLine ("== returned " + lexer.YyLex ());
+
+        // everything starts again, on the same lexer
+        lexer.Reset ();
+        lexer.SetBufferSize (16);
+        lexer.SetInput (text, "again");
+        Console.WriteLine ("== returned " + lexer.YyLex ());
+
+        // the buffer size cannot change while there are characters in the buffer
+        try
+        {
+            lexer.SetBufferSize (32);
+        }
+        catch (InvalidOperationException)
+        {
+            Console.WriteLine ("== Cannot change lexer buffer size at this moment.");
+        }
+        Console.WriteLine ("== returned " + lexer.YyLex ());
+    }
+
+    [Lex ("^#")]
+    private void L0 ()
+    {
+        Print ("HASH");
+    }
+
+    [Lex ("(?<key>[a-z]+)=(?<value>[0-9]+)")]
+    private void L1 ()
+    {
+        Print ("SET " + YyText ("key") + " to " + YyText ("value"));
+    }
+
+    [Lex (@"""!include""")]
+    private void L2 ()
+    {
+        Print ("INCLUDE");
+        YyPushInput (Open ("include.txt"));
+    }
+
+    [Lex (@"""!drop""")]
+    private void L3 ()
+    {
+        Print ("DROP");
+        YyResetBuffer ();
+    }
+
+    [Lex (@"""!stop""")]
+    private int L4 ()
+    {
+        Print ("STOP");
+        return 1;
+    }
+}

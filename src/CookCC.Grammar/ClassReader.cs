@@ -346,6 +346,12 @@ internal sealed partial class ClassReader
             // a generic method, or one with ref, is another overload than ours and may be there
             bool plain = method != null && !method.IsGenericMethod && method.Parameters.All (p => p.RefKind == RefKind.None);
             string key = method == null ? member.Name : Signature (method);
+            if (member is INamedTypeSymbol { Name: "YyTables" } tables && tables.DeclaringSyntaxReferences.All (r =>
+                r.GetSyntax (_cancel) is TypeDeclarationSyntax t && t.Modifiers.Any (SyntaxKind.PartialKeyword)))
+            {
+                // the tables in the file of the build step
+                continue;
+            }
             if (plain && IsPartialWithBody (method!))
             {
                 if (generated.Contains (key))

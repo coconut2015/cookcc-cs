@@ -1,0 +1,41 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex (@"[\a\v]+")]
+    private void L0 ()
+    {
+        Console.WriteLine ("bell or vertical tab: " + YyText ().Length);
+    }
+
+    [Lex (@"""\a!""")]
+    private void L1 ()
+    {
+        Console.WriteLine ("quoted bell");
+    }
+
+    [Lex (@"\x4g")]
+    private void L2 ()
+    {
+        Console.WriteLine ("\\x4 then g");
+    }
+
+    [Lex (@"[[:cntrl:]]{-}[\n]")]
+    private void L3 ()
+    {
+        Console.WriteLine ("control: " + (int)YyText ()[0]);
+    }
+
+    [Lex (@".|\n")]
+    private void L4 ()
+    {
+        Console.WriteLine ("*" + (int)YyText ()[0] + "*");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L5 ()
+    {
+    }
+}

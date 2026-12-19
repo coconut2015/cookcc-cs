@@ -26,8 +26,6 @@ internal static class ApiTemplate
         %if lexer
         private global::System.IO.TextReader? _yyInput;
         private char[]? _yyBuffer;
-        // _yyBuffer has two characters more than this. The one at _yyBufferEnd is always 0, so that the loop of the
-        // lexer does not have to compare with the end of the buffer.
         private int _yyBufferSize = 4096;
         private int _yyMatchStart;
         private int _yyBufferEnd;
@@ -43,6 +41,12 @@ internal static class ApiTemplate
         private bool _yyNewLineSaved;
         private bool _yyIsNextBol = true;
         private bool _yyBol = true;
+        // the case of the current token if its pattern has named groups, or 0
+        private int _yyGroupCase;
+        // where the first part of a trailing context can end, for YyTrailSplit ()
+        private bool[]? _yyTrailEnds;
+        // the value of the last token
+        private object? _yyValue;
         %if linemode
         private int _yyLineNumber = 1;
         // the number of '\n' dropped by YyResetBuffer (), counted after the current token
@@ -323,20 +327,19 @@ internal static class ApiTemplate
             _yyInput = saved.Input;
 
             int length = _yyBufferEnd - _yyMatchStart;
-            char[] buffer = _yyBuffer ?? new char[_yyBufferSize + 2];
-            if (length + saved.Text.Length > buffer.Length - 2)
+            char[] buffer = _yyBuffer ?? new char[_yyBufferSize];
+            if (length + saved.Text.Length > buffer.Length)
             {
-                buffer = new char[length + saved.Text.Length + 2];
+                buffer = new char[length + saved.Text.Length];
             }
             if (length > 0)
             {
                 global::System.Array.Copy (_yyBuffer!, _yyMatchStart, buffer, 0, length);
             }
             saved.Text.CopyTo (buffer, length);
+            YyClearBuffer ();
             _yyBuffer = buffer;
-            _yyMatchStart = 0;
             _yyBufferEnd = length + saved.Text.Length;
-            _yyBuffer[_yyBufferEnd] = '\0';
         }
 
         /// <summary>Gets the number of inputs that <see cref="YyPopInput"/> can go back to.</summary>
@@ -591,8 +594,8 @@ internal static class ApiTemplate
             %if lexer
             YyClearBuffer ();
             _yyBaseState = 0;
-            _yyTextStart = 0;
             _yyLength = 0;
+            _yyValue = null;
             _yyLexerStack?.Clear ();
             _yyInputStack?.Clear ();
             _yyTokenUnchecked = false;
@@ -617,14 +620,165 @@ internal static class ApiTemplate
         %end
         %if lexer
 
+        // The tables, which the build step writes.
+        private static partial class YyTables
+        {
+        }
+
+        // Empties the buffer. The text of the current token is gone then.
         private void YyClearBuffer ()
         {
+            _yyTextStart = 0;
             _yyMatchStart = 0;
             _yyBufferEnd = 0;
-            if (_yyBuffer != null)
+            _yyGroupCase = 0;
+        }
+
+        // Reads more characters after those that are not matched yet, which move to the start of the buffer.
+        private bool YyRefreshBuffer ()
+        {
+            %if position
+            YyEndToken ();
+            %end
+            int pending = _yyBufferEnd - _yyMatchStart;
+            while (true)
             {
-                _yyBuffer[0] = '\0';
+                _yyBuffer ??= new char[_yyBufferSize];
+                int length = _yyBufferEnd - _yyMatchStart;
+                if (_yyMatchStart > 0)
+                {
+                    global::System.Array.Copy (_yyBuffer, _yyMatchStart, _yyBuffer, 0, length);
+                }
+                else if (length == _yyBuffer.Length)
+                {
+                    global::System.Array.Resize (ref _yyBuffer, length + global::System.Math.Max (1, length / 2));
+                }
+                YyClearBuffer ();
+                _yyBufferEnd = length;
+
+                int count = GetInput ().Read (_yyBuffer, length, _yyBuffer.Length - length);
+                if (count > 0)
+                {
+                    _yyBufferEnd += count;
+                    return true;
+                }
+                if (YyWrap ())
+                {
+                    // YyWrap () may have brought characters back, and it can do so more than once
+                    return _yyBufferEnd - _yyMatchStart > pending;
+                }
             }
+        }
+
+        // Checks whether the last token ended with a '\n'. This is after its action, which may put the '\n' back.
+        private void YyCheckNewLine ()
+        {
+            if (_yyNewLineSaved || (_yyMatchStart > 0 && _yyBuffer![_yyMatchStart - 1] == '\n'))
+            {
+                _yyIsNextBol = true;
+                %if linemode
+                // if the token is empty, the '\n' is from the token before it
+                if (_yyNewLineSaved || _yyMatchStart != _yyTextStart)
+                {
+                    ++_yyLineNumber;
+                }
+                %end
+            }
+            %if linemode
+            _yyLineNumber += _yyDroppedLines;
+            _yyDroppedLines = 0;
+            %end
+            _yyTokenUnchecked = false;
+            _yyNewLineSaved = false;
+        }
+
+        // Moves a position in the current token by whole characters; a surrogate pair is one.
+        private int YyMoveChars (int position, int count)
+        {
+            for (; count > 0; --count)
+            {
+                position += YyIsPair (position) ? 2 : 1;
+            }
+            for (; count < 0; ++count)
+            {
+                position -= YyIsPair (position - 2) ? 2 : 1;
+            }
+            return position;
+        }
+
+        private bool YyIsPair (int position)
+        {
+            return position >= 0 && position + 1 < _yyLength
+                && char.IsSurrogatePair (_yyBuffer![_yyTextStart + position], _yyBuffer[_yyTextStart + position + 1]);
+        }
+
+        // Finds the first character in some ranges, each given as its first and its last character.
+        private int YyGroupScan (int position, string ranges)
+        {
+            for (; position < _yyLength; ++position)
+            {
+                char c = _yyBuffer![_yyTextStart + position];
+                for (int i = 0; i < ranges.Length; i += 2)
+                {
+                    if (c >= ranges[i] && c <= ranges[i + 1])
+                    {
+                        return position;
+                    }
+                }
+            }
+            return position;
+        }
+
+        private string YyGroupText (int start, int end)
+        {
+            return new string (_yyBuffer!, _yyTextStart + start, end - start);
+        }
+
+        // Finds the end of the text before a trailing context: the last place where the head, which reads forward, and
+        // the tail, which reads backward from the end of the match, both accept.
+        private int YyTrailSplit (global::System.ReadOnlySpan<ushort> head, global::System.ReadOnlySpan<ushort> tail)
+        {
+            int length = _yyLength;
+            if (_yyTrailEnds == null || _yyTrailEnds.Length <= length)
+            {
+                _yyTrailEnds = new bool[length + 1];
+            }
+            int limit = 0;
+            for (int state = 0; ; ++limit)
+            {
+                _yyTrailEnds[limit] = head[state] != 0;
+                if (limit == length || (state = YyTrailMove (head, state, _yyBuffer![_yyTextStart + limit])) < 0)
+                {
+                    break;
+                }
+            }
+            int position = length;
+            for (int state = 0; ; --position)
+            {
+                if (tail[state] != 0 && position <= limit && _yyTrailEnds[position])
+                {
+                    return position;
+                }
+                if (position == 0 || (state = YyTrailMove (tail, state, _yyBuffer![_yyTextStart + position - 1])) < 0)
+                {
+                    return length;
+                }
+            }
+        }
+
+        // A state is whether it accepts, the number of its ranges, and for each the first and last character and the next
+        // state.
+        private static int YyTrailMove (global::System.ReadOnlySpan<ushort> dfa, int state, char c)
+        {
+            int end = state + 2 + 3 * dfa[state + 1];
+            for (int i = state + 2; i < end; i += 3)
+            {
+                if (c >= dfa[i] && c <= dfa[i + 1])
+                {
+                    return dfa[i + 2];
+                }
+            }
+            return -1;
         }
 
         // Remembers that the last token ended with a '\n', before the buffer is replaced.

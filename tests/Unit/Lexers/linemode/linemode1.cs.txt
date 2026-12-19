@@ -1,0 +1,29 @@
+using System;
+using CookCC;
+
+[CookCCOption (LineMode = true)]
+public partial class Lexer
+{
+    [Lex ("a.*b")]
+    private void L0 ()
+    {
+        Console.Write (1);
+    }
+
+    [Lex (@"a(.|\n)*b")]
+    private void L1 ()
+    {
+        Console.Write (2);
+    }
+
+    [Lex (@".|\n")]
+    private void L2 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L3 ()
+    {
+    }
+}

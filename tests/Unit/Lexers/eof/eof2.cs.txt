@@ -1,0 +1,24 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex ("f<<EOF>>")]
+    private void L0 ()
+    {
+        Console.Write ("*" + YyText () + "*");
+    }
+
+    [Lex (@".|\n")]
+    private void L1 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L2 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+}

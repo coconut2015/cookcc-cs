@@ -1,0 +1,41 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("ws", @"[ \t]")]
+[Shortcut ("nonws", @"[^ \t\n]")]
+[Shortcut ("word", "{ws}*{nonws}+")]
+public partial class Lexer
+{
+    int cc = 0, wc = 0, lc = 0;
+
+    [Lex ("{word}{ws}*")]
+    private void L0 ()
+    {
+        cc += YyLength (); ++wc;
+    }
+
+    [Lex (@"{word}{ws}*\n")]
+    private void L1 ()
+    {
+        cc += YyLength (); ++wc; ++lc;
+    }
+
+    [Lex ("{ws}+")]
+    private void L2 ()
+    {
+        cc += YyLength ();
+    }
+
+    [Lex (@"\n+")]
+    private void L3 ()
+    {
+        cc += YyLength (); lc += YyLength ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L4 ()
+    {
+        Console.WriteLine (lc + ", " + wc + ", " + cc );
+    }
+}

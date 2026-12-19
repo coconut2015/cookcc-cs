@@ -175,7 +175,9 @@ internal sealed class XccWriter
     private void WriteLexer ()
     {
         GrammarOptions options = _model.Options;
-        Line ($"\t<lexer table=\"{options.LexerTable}\" linemode=\"{Flag (options.LineMode)}\" "
+        // SPIKES.md, M4: a full table for Unicode is not faster, and it has 65537 numbers for each state
+        string table = options.LexerTable == "full" ? "ecs" : options.LexerTable;
+        Line ($"\t<lexer table=\"{table}\" linemode=\"{Flag (options.LineMode)}\" "
             + $"position=\"{Flag (options.Position)}\" bol=\"{Flag (options.Bol)}\" "
             + $"warnbackup=\"{Flag (options.WarnBackup)}\">");
         for (int i = 0; i < _model.Shortcuts.Count; ++i)

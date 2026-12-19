@@ -1,0 +1,116 @@
+using System;
+using System.IO;
+using CookCC;
+
+[CookCCOption (Bol = true)]
+public partial class Lexer
+{
+    private bool m_checkedLess;
+
+    public static void Run (Lexer lexer, TextReader input)
+    {
+        lexer.SetInput (input);
+        Console.WriteLine ("getInput same: " + (lexer.GetInput () == input ? "true" : "false"));
+        lexer.YyLex ();
+        Console.WriteLine ("== second input ==");
+        lexer.Reset ();
+        lexer.SetInput ("less (* x *) done\n");
+        lexer.YyLex ();
+    }
+
+    [Lex (@"""(*""")]
+    private void L0 ()
+    {
+        YyPushLexerState (COMMENT);
+        Console.Write ("[open]");
+    }
+
+    [Lex ("less")]
+    private void L1 ()
+    {
+        Console.Write ("[" + YyText () + "]");
+        YyLess (2);
+        if (!m_checkedLess)
+        {
+            m_checkedLess = true;
+            try
+            {
+                YyLess (-1);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                Console.Write ("[" + ex.ActualValue + "]");
+            }
+            try
+            {
+                YyLess (100);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                Console.Write ("[" + ex.ActualValue + "]");
+            }
+        }
+    }
+
+    [Lex ("STOP")]
+    private void L2 ()
+    {
+        Console.Write ("[stop]");
+        YyResetBuffer ();
+    }
+
+    [Lex ("^#")]
+    private void L3 ()
+    {
+        Console.Write ("[bol#]");
+    }
+
+    [Lex ("#")]
+    private void L4 ()
+    {
+        Console.Write ("[#]");
+    }
+
+    [Lex (@"\\")]
+    private void L5 ()
+    {
+        SetBol (true);
+    }
+
+    [Lex (@".|\n")]
+    private void L6 ()
+    {
+        Echo ();
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L7 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+
+    [Lex (@"""(*""", State = "COMMENT")]
+    private void L8 ()
+    {
+        YyPushLexerState (COMMENT);
+        Console.Write ("[nest]");
+    }
+
+    [Lex (@"""*)""", State = "COMMENT")]
+    private void L9 ()
+    {
+        YyPopLexerState ();
+        Console.Write ("[close]");
+    }
+
+    [Lex (@".|\n", State = "COMMENT")]
+    private void L10 ()
+    {
+    }
+
+    [Lex ("<<EOF>>", State = "COMMENT", Token = "$")]
+    private void L11 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+}

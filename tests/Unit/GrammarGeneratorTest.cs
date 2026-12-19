@@ -15,6 +15,7 @@
  */
 using System.Reflection;
 using CookCC.Generator;
+using CookCC.Grammar;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -130,7 +131,7 @@ public class GrammarGeneratorTest
     {
         GeneratorRun run = Run (Grammar (Both + " bool YyWrap () => false; private bool YyParseError (int token) => false;"));
         run.AssertNoProblems ();
-        Assert.DoesNotContain ("YyWrap", Assert.Single (run.Files).Value);
+        Assert.DoesNotContain ("bool YyWrap ()", Assert.Single (run.Files).Value);
 
         run = Run (Grammar ("[Rule (\"r\", \"\")] void R () { } public int YyLex () => 0; string? _v = \"\"; object? YyValue () => _v;"));
         run.AssertNoProblems ();
@@ -238,6 +239,30 @@ public class GrammarGeneratorTest
         run.AssertNoProblems ();
         Assert.Equal (["A.G.api.g.cs", "A.G{T}.api.g.cs", "A.g-2.api.g.cs", "B.G.api.g.cs", "B.O.G.api.g.cs", "G.api.g.cs"],
             run.Files.Keys.Order (StringComparer.Ordinal));
+    }
+
+    /// <summary>A name that another machine has for another class would show up as a change in the checked-in files.</summary>
+    [Fact]
+    public void NamesDoNotDependOnTheOrder ()
+    {
+        string[] keys = ["A|class G", "A|class g", "|class _Nul", "|class NUL"];
+
+        Assert.Equal (["A.G", "A.g-2", "_Nul-2", "_NUL"], keys.Select (k => GrammarFiles.Name (k, keys)));
+        Assert.Equal (["A.G", "A.g-2", "_Nul-2", "_NUL"], keys.Select (k => GrammarFiles.Name (k, keys.Reverse ())));
+    }
+
+    /// <summary>Windows cannot create these files.</summary>
+    [Theory]
+    [InlineData ("|class Nul", "_Nul")]
+    [InlineData ("Con|class Com1", "_Con.Com1")]
+    [InlineData ("|class lpt9", "_lpt9")]
+    [InlineData ("|class Aux<T>", "Aux{T}")]
+    [InlineData ("A|class Nul", "A.Nul")]
+    [InlineData ("|class Com", "Com")]
+    [InlineData ("|class Com10", "Com10")]
+    public void NamesOfDevices (string key, string name)
+    {
+        Assert.Equal (name, GrammarFiles.Name (key, [key]));
     }
 
     /// <summary>The compiler reports these; with an exception of the generator, nobody would see that.</summary>

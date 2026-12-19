@@ -1,0 +1,79 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("ws", @"[ \t]")]
+public partial class Lexer
+{
+    [Lex (@"include"" \""""(?<file>[^""\n]+)\""")]
+    private void L0 ()
+    {
+        Console.WriteLine ("include [" + YyText ("file") + "]");
+    }
+
+    [Lex (@"\\x(?<hex>[0-9a-fA-F]{1,2})")]
+    private void L1 ()
+    {
+        Console.WriteLine ("hex [" + YyText ("hex") + "]");
+    }
+
+    [Lex (@"""$""(?<name>[a-z]+)")]
+    [Lex (@"""${""(?<name>[a-z]+)""}""")]
+    private void L2 ()
+    {
+        Console.WriteLine ("variable [" + YyText ("name") + "]");
+    }
+
+    [Lex (@"^(?<label>[a-z]+)/"":""")]
+    private void L3 ()
+    {
+        Console.WriteLine ("label [" + YyText ("label") + "]");
+    }
+
+    [Lex (@"""(""(?<all>(?<sign>[+\-])[0-9]*)"")""")]
+    private void L4 ()
+    {
+        Console.WriteLine ("number [" + YyText ("all") + "] [" + YyText ("sign") + "]");
+    }
+
+    [Lex ("(?<key>[a-z]+){ws}*={ws}*(?<value>[0-9]+)")]
+    private void L5 ()
+    {
+        Console.WriteLine ("set [" + YyText ("key") + "] [" + YyText ("value") + "]");
+    }
+
+    [Lex (@"{ws}+|:|\n")]
+    private void L6 ()
+    {
+    }
+
+    [Lex ("[a-z]+")]
+    private void L7 ()
+    {
+        try
+        {
+            YyText ("name");
+        }
+        catch (ArgumentException ex)
+        {
+            Console.WriteLine (YyText () + ": no " + ex.ParamName?.Replace ("name", "group"));
+        }
+    }
+
+    [Lex (@"""~""(?<last>[a-z]+)/<<EOF>>")]
+    private void L8 ()
+    {
+        Console.WriteLine ("last [" + YyText ("last") + "] " + YyLength ());
+    }
+
+    [Lex (".")]
+    private void L9 ()
+    {
+        Console.WriteLine ("other [" + YyText () + "]");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L10 ()
+    {
+    }
+}

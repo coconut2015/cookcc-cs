@@ -1,0 +1,77 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+[Shortcut ("kw", "select|from")]
+public partial class Lexer
+{
+    [Lex ("0(?i:x[0-9a-f]+)")]
+    private void L0 ()
+    {
+        Console.WriteLine ("hex [" + YyText () + "]");
+    }
+
+    [Lex ("ab(?-i:cd)", NoCase = true)]
+    private void L1 ()
+    {
+        Console.WriteLine ("mixed [" + YyText () + "]");
+    }
+
+    [Lex ("(?i:{kw})")]
+    private void L2 ()
+    {
+        Console.WriteLine ("keyword [" + YyText () + "]");
+    }
+
+    [Lex (@"""<<""..."">>""")]
+    private void L3 ()
+    {
+        Console.WriteLine ("line [" + YyText () + "]");
+    }
+
+    [Lex (@"""<<""(?s:.{3})"">>""")]
+    private void L4 ()
+    {
+        Console.WriteLine ("any [" + YyText ().Replace ("\n", "\\n") + "]");
+    }
+
+    [Lex ("(?:xy)+(?# one or more)z")]
+    private void L5 ()
+    {
+        Console.WriteLine ("repeat [" + YyText () + "]");
+    }
+
+    [Lex (@"(?# at the start of a line)^""#""[a-z]+")]
+    private void L6 ()
+    {
+        Console.WriteLine ("directive [" + YyText () + "]");
+    }
+
+    [Lex ("(?i:e)/(?i:nd)")]
+    private void L7 ()
+    {
+        Console.WriteLine ("trail [" + YyText () + "]");
+    }
+
+    [Lex (@"""@""(?i:(?<name>[a-z]+))1")]
+    private void L8 ()
+    {
+        Console.WriteLine ("name [" + YyText ("name") + "]");
+    }
+
+    [Lex (@"[ \n]+")]
+    private void L9 ()
+    {
+    }
+
+    [Lex (".")]
+    private void L10 ()
+    {
+        Console.WriteLine ("other [" + YyText () + "]");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L11 ()
+    {
+    }
+}

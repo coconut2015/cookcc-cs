@@ -1,0 +1,23 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    [Lex ("a{1,}")]
+    private void L0 ()
+    {
+        Console.WriteLine ("-" + YyText () + "-");
+    }
+
+    [Lex (@".|\n")]
+    private void L1 ()
+    {
+        Console.WriteLine ("*" + YyText () + "*");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L2 ()
+    {
+    }
+}

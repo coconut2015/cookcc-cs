@@ -1,0 +1,42 @@
+using System;
+using CookCC;
+
+[CookCCOption]
+public partial class Lexer
+{
+    public Lexer ()
+    {
+        // a tiny buffer puts \0 right at the end of the buffer many times
+        SetBufferSize (3);
+    }
+
+    [Lex (@"\0+")]
+    private void L0 ()
+    {
+        Console.Write ("[NUL x" + YyLength () + "]");
+    }
+
+    [Lex (@"a\0b")]
+    private void L1 ()
+    {
+        Console.Write ("[A NUL B]");
+    }
+
+    [Lex ("[a-z]+")]
+    private void L2 ()
+    {
+        Console.Write ("[" + YyText () + "]");
+    }
+
+    [Lex (@".|\n")]
+    private void L3 ()
+    {
+        Console.Write ("<" + (int)YyText ()[0] + ">");
+    }
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void L4 ()
+    {
+        Console.WriteLine ("[[EOF]]");
+    }
+}

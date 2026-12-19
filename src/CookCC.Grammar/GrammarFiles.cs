@@ -40,7 +40,8 @@ internal static class GrammarFiles
     public static string Name (string key, IEnumerable<string> keys)
     {
         string name = DisplayName (key);
-        int before = keys.TakeWhile (k => k != key).Select (DisplayName)
+        // the order of the files can be another one on the next machine
+        int before = keys.Where (k => string.CompareOrdinal (k, key) < 0).Select (DisplayName)
             .Count (n => string.Equals (n, name, StringComparison.OrdinalIgnoreCase));
         return name + (before == 0 ? "" : $"-{before + 1}");
     }
@@ -50,10 +51,19 @@ internal static class GrammarFiles
     private static string DisplayName (string key)
     {
         IEnumerable<string> names = key.Split ('|').Select ((p, i) => i == 0 ? p : p.Substring (NameStart (p)));
-        return string.Join (".", names.Where (n => n != "")).Replace ("@", "").Replace ('<', '{').Replace ('>', '}');
+        string name = string.Join (".", names.Where (n => n != "")).Replace ("@", "").Replace ('<', '{').Replace ('>', '}');
+        return IsDevice (name.Split ('.')[0]) ? "_" + name : name;
 
         // the keyword can be two words, and the name can have spaces between its type parameters
         static int NameStart (string type) =>
             type.StartsWith ("record struct ", StringComparison.Ordinal) ? "record struct ".Length : type.IndexOf (' ') + 1;
+    }
+
+    // Windows has no files with these names, nor with one of them before the first dot.
+    private static bool IsDevice (string name)
+    {
+        name = name.ToUpperInvariant ();
+        return name is "CON" or "PRN" or "AUX" or "NUL" || (name.Length == 4 && name[3] is >= '0' and <= '9'
+            && (name.StartsWith ("COM", StringComparison.Ordinal) || name.StartsWith ("LPT", StringComparison.Ordinal)));
     }
 }

@@ -22,7 +22,8 @@ namespace CookCC.Tool;
 
 /// <summary>Runs CookCC for the grammar classes of a project.</summary>
 /// <param name="runner">starts CookCC.</param>
-/// <param name="output">the folder for the files; each grammar class has a folder of its own in it.</param>
+/// <param name="output">the folder for the files: for each grammar class, its C# code and a folder of its own with the
+/// files for and from CookCC.</param>
 internal sealed class GrammarBuilder (CookCCRunner runner, string output)
 {
     // Java 8 on Windows loses letters of an argument that are not in the code page of the system, and a class can have
@@ -100,7 +101,17 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         {
             throw new ToolException (ToolException.CookCCFailed, $"the tables in {folder} do not fit the grammar: {mismatch}");
         }
-        OnFiles (folder, () => File.Move (Path.Combine (folder, NewName), Path.Combine (folder, XtxName), true));
+        string code = CodeWriter.Write (model, tables);
+        string file = folder + ".cookcc.cs";
+        OnFiles (folder, () =>
+        {
+            File.Move (Path.Combine (folder, NewName), Path.Combine (folder, XtxName), true);
+            // the same text keeps its time, so that nothing that depends on it is built again
+            if (!File.Exists (file) || File.ReadAllText (file) != code)
+            {
+                File.WriteAllText (file, code, new UTF8Encoding (false));
+            }
+        });
         return tables;
     }
 
@@ -115,7 +126,7 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
             File.WriteAllText (Path.Combine (folder, XccName), text, new UTF8Encoding (false));
         });
 
-        (int exitCode, string standard, string error) = runner.Run (folder, "-lang", "xtx", "-o", NewName, XccName);
+        (int exitCode, string standard, string error) = runner.Run (folder, "-lang", "xtx", "-eob", "off", "-o", NewName, XccName);
         if (!File.Exists (result))
         {
             // a jar that is something else or too old has a better message
