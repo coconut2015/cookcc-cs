@@ -13,12 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+using System.Text;
+
 namespace CookCC.Tool;
 
 internal static class Program
 {
     private static int Main (string[] args)
     {
+        // A build or a script reads it. The code page that .NET takes otherwise on Windows does not have every letter
+        // that a path or a message can have. A console shows its own one right.
+        UTF8Encoding utf8 = new UTF8Encoding (false);
+        if (Console.IsOutputRedirected)
+        {
+            Console.SetOut (new StreamWriter (Console.OpenStandardOutput (), utf8) { AutoFlush = true });
+        }
+        if (Console.IsErrorRedirected)
+        {
+            Console.SetError (new StreamWriter (Console.OpenStandardError (), utf8) { AutoFlush = true });
+        }
         return new CommandLine (Console.Out, Console.Error, Environment.GetEnvironmentVariable).Run (args);
     }
 }

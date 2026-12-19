@@ -81,7 +81,8 @@ and bodies. These do not depend on the tables, only on the options on the attrib
 or `position`, which the generator reads to pick the right set.
 
 It also declares the methods the build step implements, such as `YyLex ()` and `YyParse ()`, as
-partial methods, so the user's code that calls them compiles and completes. Until the build step has
+partial methods, so the user's code that calls them compiles and completes. They are the ones that need the tables
+or the parser's stack, so most of the parser's API is among them. Until the build step has
 written its part, the generator supplies bodies that throw `InvalidOperationException` ("grammar not
 generated yet"); once the build step's file is in the compilation, it leaves them out.
 
@@ -121,7 +122,10 @@ the declaration from the grammar class. Java does the same with the placeholder'
 - **Nested classes:** if the grammar class is inside another class, every enclosing class must be
   `partial` too, and the generated parts repeat the nesting. The source generator reports an error
   when an enclosing class is not `partial`.
-- **Generic classes:** the generated parts repeat the type parameters (`partial class Calculator<T>`).
+- **Generic classes:** the generated parts repeat the type parameters (`partial class Calculator<T>`). The token
+  enum must be outside, since C# does not allow constants of a type inside a generic class in attributes.
+- **Several files:** the order of patterns and rules matters, and the order of files in a project is that of the file
+  system. So the file with `[CookCCOption]` is read first, and then the others by path.
 - **Full names:** the generated code writes `global::` names, such as `global::System.IO.TextReader`,
   so neither a user type with the same name nor the user's `using` directives change what it means.
 - **Access:** the generated parts leave out `public` or `internal`; C# takes it from the user's part.

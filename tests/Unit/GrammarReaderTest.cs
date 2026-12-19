@@ -43,9 +43,11 @@ public class GrammarReaderTest
             partial class First { }
             class NotAGrammar { [CookCCOption] partial class Nested { } }
             [Other] class Obsolete { }
+            [CookCCOption] partial record Second;
+            [CookCCOption] partial record struct NotAClass;
             """);
 
-        Assert.Equal (["App.First", "App.NotAGrammar.Nested"], grammars);
+        Assert.Equal (["App.First", "App.NotAGrammar.Nested", "App.Second"], grammars);
     }
 
     [Theory]

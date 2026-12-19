@@ -1,6 +1,6 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)).
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 and M2.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -133,6 +133,21 @@ Done when: CI is green with a test that runs the generator on an empty class and
   pattern or rule. Overloads with tags of their own must work.
 
 Done when: golden tests cover each error with its line and column, and `--dump-model` prints the model.
+
+What differs from the Java annotations, for the documentation in M7:
+
+- There is no `Token` string except `"$"` and `"error"`, and a character token is a `char`. A grammar without a token
+  enum has character tokens only.
+- The token enum is the one that `TokenClass` names, or the nested one with `[CookCCToken]`; not the first nested enum.
+  It cannot be inside a generic class, since C# does not allow its constants in attributes there.
+- A lexer state is a constant in the class (`Begin (COMMENT)`), so a wrong name does not compile. The text form exists too.
+- `YyText ()` is an empty string at the end of the input, not null.
+- A lexer action without a `Token` must return `void`, `int` or the token enum.
+- `YyWrap`, `YyParseError`, and in a class without patterns `YyLex` and `YyValue`, are replaced by a method of the same name
+  in the class, not by overriding. They are not virtual.
+- `IsBol ()` and `SetBol ()` need the option `Bol`. `^` in patterns does not.
+- Left out: debug methods, `getStateString`, `yyPeekLookahead` and `yyPopLookahead`, `open` and `main`. The header from a file
+  (DESIGN.md section 3) is not there yet.
 
 ### M3. `.xcc` out, XTX in
 

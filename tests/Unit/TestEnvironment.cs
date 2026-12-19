@@ -15,6 +15,7 @@
  */
 using System.Diagnostics;
 using System.Reflection;
+using System.Text;
 
 namespace CookCC.Tests.Unit;
 
@@ -24,6 +25,9 @@ internal static class TestEnvironment
     public static string SdkDirectory => Metadata ("SdkDirectory");
 
     public static string RoslynDirectory => Path.Combine (SdkDirectory, "Roslyn", "bincore");
+
+    /// <summary>The folder with the grammars, in the sources, so that a test can update what it expects.</summary>
+    public static string Grammars => Path.GetFullPath (Metadata ("Grammars"));
 
     /// <summary>The assemblies of the running runtime, as references for a compilation.</summary>
     public static IEnumerable<string> RuntimeAssemblies =>
@@ -49,6 +53,8 @@ internal static class TestEnvironment
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
         info.ArgumentList.Add (Path.GetFullPath (Metadata ("ToolPath")));
         foreach (string argument in arguments)

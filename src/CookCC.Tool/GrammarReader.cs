@@ -17,15 +17,14 @@ using System.Text;
 using CookCC.Grammar;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CookCC.Tool;
 
-/// <summary>Compiles the sources of a project in memory and finds the grammar classes. The model comes with M2.</summary>
+/// <summary>Compiles the sources of a project in memory and reads the grammar classes.</summary>
 internal static class GrammarReader
 {
-    /// <summary>Prints the versions in use and the grammar classes.</summary>
+    /// <summary>Prints the versions in use and the model of each grammar class.</summary>
     /// <param name="input">the project.</param>
     /// <param name="output">where to print.</param>
     public static void Dump (ProjectInput input, TextWriter output)
@@ -37,7 +36,7 @@ internal static class GrammarReader
         output.WriteLine ($"syntax errors {compilation.SyntaxTrees.Sum (t => t.GetDiagnostics ().Count ())}");
         foreach (INamedTypeSymbol grammar in FindGrammars (compilation))
         {
-            output.WriteLine ("grammar " + grammar.ToDisplayString ());
+            ModelDump.Write ("grammar " + grammar.ToDisplayString (), ClassReader.Read (grammar, default), output);
         }
     }
 
@@ -77,11 +76,10 @@ internal static class GrammarReader
     public static IEnumerable<INamedTypeSymbol> FindGrammars (CSharpCompilation compilation)
     {
         return compilation.SyntaxTrees
-            .SelectMany (tree => tree.GetRoot ().DescendantNodes ().OfType<ClassDeclarationSyntax> ()
+            .SelectMany (tree => tree.GetRoot ().DescendantNodes ().Where (ClassReader.IsClass)
                 .Select (c => compilation.GetSemanticModel (tree).GetDeclaredSymbol (c)))
             .OfType<INamedTypeSymbol> ()
             .Distinct<INamedTypeSymbol> (SymbolEqualityComparer.Default)
-            .Where (c => c.GetAttributes ()
-                .Any (a => a.AttributeClass?.ToDisplayString () == AttributeSource.CookCCOption));
+            .Where (c => ClassReader.Attributes (c, AttributeSource.CookCCOption).Any ());
     }
 }
