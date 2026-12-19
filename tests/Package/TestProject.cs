@@ -62,7 +62,9 @@ internal sealed class TestProject : IDisposable
     /// <param name="frameworks">the target frameworks, or null for the one of the SDK.</param>
     public TestProject (string properties = "", string? frameworks = null)
     {
-        Folder = Directory.CreateTempSubdirectory ("cookcc app \u00e9\u4e2d ").FullName;
+        string folder = Directory.CreateTempSubdirectory ("cookcc app \u00e9\u4e2d ").FullName;
+        // on macOS the folder for temporary files is behind a symbolic link, and a build prints the real name
+        Folder = OperatingSystem.IsMacOS () && folder.StartsWith ("/var/") ? "/private" + folder : folder;
         // the packages are in one folder for all tests, and not in that of the user, where an older one could be
         Write ("nuget.config", $"""
             <configuration>
