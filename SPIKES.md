@@ -143,23 +143,27 @@ the source generator, which knows the model, reports a warning when its own hash
 
 ### To check by a person
 
-Not possible from the command line. Build `spikes/Generator` and `spikes/BuildStep/Tool` first.
+Not possible from the command line, and about ten minutes for each editor. In the folder of the repository:
 
-Visual Studio 2026 (and 2022 17.8, if there is one), with `spikes/BuildStep/App/BuildStepApp.csproj`:
+```
+dotnet pack src/CookCC.Package -o local/packages
+```
 
-1. Open it after deleting `obj/`, and do not build. No errors in the list, `YyText` completes inside
-   `Calculator`, and `obj/cookcc/` does not appear.
-2. Build. F12 on `YyLex` offers `Calculator.cookcc.cs`, and no error about a duplicate or missing `YyLex`
-   stays in the list.
-3. Build again: the output says "up-to-date". Edit an action and build: `obj/cookcc/runs.log` gets one
-   more line. Delete `Calculator.cookcc.cs` and build: it must come back. If Visual Studio says
-   "up-to-date" instead, the package has to add `UpToDateCheckInput` and `UpToDateCheckBuilt` items.
-4. Type in an action for a while: `runs.log` does not grow.
-5. Start with F5, add a `[Lex]` method and apply hot reload: are the old tables used without a message,
-   as with `dotnet watch`?
+Set the environment variable `COOKCC_JAR` to the path of `local/cookcc.jar`, and start the editor after that. Delete
+`examples/Calculator/obj`, and open `examples/Calculator/Calculator.csproj` in Visual Studio 2026 (and 2022 17.8, if there
+is one), or the folder `examples/Calculator` in VS Code with the C# Dev Kit.
 
-VS Code with the C# Dev Kit, or with the C# extension alone: steps 1, 2 and 4, with "Developer: Reload
-Window" if the new file is not seen after the first build.
+1. Do not build. After the packages are restored, the error list is empty, `YyText` completes inside `Calculator`, and
+   `obj/Debug/cookcc` does not exist.
+2. Build. F12 on `YyParse` in `Program.cs` goes to generated code, and the error list is still empty.
+3. Build again: "up-to-date". Then delete `obj/Debug/cookcc/Examples.Calculator.cookcc.cs` and build: it must come back.
+4. Change `"print"` in `[Lex ("print", ...)]` to `"show"`, and do not build: a warning COOKCC080 at the class name says
+   that the generated code is not from this grammar. Build: it goes away.
+5. Change it to `"show("` and build: an error COOKCC120 in the error list, and a double click goes to the pattern. Change
+   it back to `"print"` and build: no errors.
+6. Type in an action for a while: the time of `obj/Debug/cookcc/cookcc.stamp` stays.
+7. Visual Studio only: start with F5, change a pattern as in step 4 and apply hot reload. The old tables stay in use, and
+   COOKCC080 should be in the error list.
 
 ## Spike 5: the tool on newer runtimes
 
@@ -239,3 +243,17 @@ With the usual buffer of 4096 characters, the numbers for `-eob off`, `ecs` and 
   had to be made at startup too, since the source cannot hold it.
 - `ecs` is about twice as fast as `compressed`. For this lexer, the generated file has 260 KB with `ecs` and 192 KB with
   `compressed`; 131 KB of both are the character classes.
+
+## M6: compared with the Java lexers
+
+`JavaCompare/run.sh` makes a lexer in C# and one in Java from the same patterns, those of CookCC's `fastwc` test, both for
+Unicode, and runs them on its 5 million characters of text from a string. Both build the text of no token. The numbers
+are the medians of 15 rounds after a warm-up, in ns per character; three processes each gave nearly the same, except
+for Java 17 with the last lexer.
+
+| Patterns, tables | .NET 11 | Java 8 | Java 17 |
+|---|---|---|---|
+| Words, `compressed` | 3.71-3.73 | 3.70-3.71 | 3.89-3.91 |
+| Words, `ecs` | 2.56-2.58 | 3.63-3.64 | 3.35-3.37 |
+| Up to four words at once, `compressed` | 3.60-3.64 | 3.75-3.76 | 3.74-3.77 |
+| Up to four words at once, `ecs` | 1.55-1.57 | 2.42-2.44 | 1.96-2.54 |

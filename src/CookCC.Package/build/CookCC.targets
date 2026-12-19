@@ -1,0 +1,122 @@
+<!--
+  The build step: runs cookcc-cs, which runs CookCC, before the compiler.
+
+  Properties of a project:
+    CookCCJar         the CookCC jar; otherwise the COOKCC_JAR environment variable
+    CookCCCodeFolder  a folder for the *.cookcc.cs files, for example to check them in; otherwise they are in obj
+    CookCCHeaderFile  a file with comments that go to the top of the generated files
+    CookCCGenerate    false to use the *.cookcc.cs files as they are, without Java
+-->
+<Project>
+  <PropertyGroup>
+    <CookCCGenerate Condition="'$(CookCCGenerate)' == ''">true</CookCCGenerate>
+    <_CookCCTool>$([MSBuild]::NormalizePath ('$(MSBuildThisFileDirectory)', '../tools/net8.0/cookcc-cs.dll'))</_CookCCTool>
+    <!-- One folder for all target frameworks, and one for each configuration: their symbols differ, and they can be
+         built at the same time. NormalizePath: with another form of the name, Compile Remove would miss the files. -->
+    <_CookCCFolder>$([MSBuild]::NormalizeDirectory ('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', 'cookcc'))</_CookCCFolder>
+    <_CookCCCode>$(_CookCCFolder)</_CookCCCode>
+    <_CookCCCode Condition="'$(CookCCCodeFolder)' != ''">$([MSBuild]::NormalizeDirectory ('$(MSBuildProjectDirectory)', '$(CookCCCodeFolder)'))</_CookCCCode>
+    <_CookCCResponse>$(_CookCCFolder)cookcc.rsp</_CookCCResponse>
+    <_CookCCStamp>$(_CookCCFolder)cookcc.stamp</_CookCCStamp>
+    <_CookCCList>$(_CookCCFolder)cookcc.files</_CookCCList>
+
+    <_CookCCJar>$(CookCCJar)</_CookCCJar>
+    <_CookCCJar Condition="'$(_CookCCJar)' == ''">$(COOKCC_JAR)</_CookCCJar>
+    <_CookCCJar Condition="'$(_CookCCJar)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(_CookCCJar)'))</_CookCCJar>
+    <_CookCCHeader Condition="'$(CookCCHeaderFile)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(CookCCHeaderFile)'))</_CookCCHeader>
+
+    <!-- with several target frameworks, the first one does the work for all -->
+    <_CookCCFramework Condition="'$(TargetFrameworks)' != ''">$([System.Text.RegularExpressions.Regex]::Match ('$(TargetFrameworks)', '[^;\s]+'))</_CookCCFramework>
+
+    <!-- the Roslyn of the SDK: SPIKES.md, spike 3 -->
+    <_CookCCRoslyn>$(NetCoreRoot)/sdk/$(NETCoreSdkVersion)/Roslyn/bincore</_CookCCRoslyn>
+    <_CookCCDotnet>$(DOTNET_HOST_PATH)</_CookCCDotnet>
+    <_CookCCDotnet Condition="'$(_CookCCDotnet)' == '' and '$(OS)' == 'Windows_NT'">$(NetCoreRoot)/dotnet.exe</_CookCCDotnet>
+    <_CookCCDotnet Condition="'$(_CookCCDotnet)' == ''">$(NetCoreRoot)/dotnet</_CookCCDotnet>
+
+    <!-- An IDE asks what the compiler would get again and again, and WPF compiles a part of the project on its own
+         first. Both use the files that are there. -->
+    <_CookCCRuns>$(CookCCGenerate)</_CookCCRuns>
+    <_CookCCRuns Condition="'$(DesignTimeBuild)' == 'true' or '$(SkipCompilerExecution)' == 'true' or $(MSBuildProjectName.EndsWith ('_wpftmp'))">false</_CookCCRuns>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- known to an IDE from the project alone -->
+    <Compile Remove="$(_CookCCCode)*.cookcc.cs" />
+    <_CookCCBefore Include="$(_CookCCCode)*.cookcc.cs" />
+    <Compile Include="@(_CookCCBefore)" Visible="false" />
+    <!-- the source generator reads it too -->
+    <AdditionalFiles Include="$(_CookCCHeader)" CookCCHeader="true" Condition="'$(_CookCCHeader)' != ''" Visible="false" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="CookCCHeader" />
+    <!-- for the check of Visual Studio whether a project has to be built; it knows the source files already -->
+    <UpToDateCheckInput Include="$(_CookCCJar);$(_CookCCHeader)" />
+  </ItemGroup>
+
+  <!-- MSBuild runs a target of one project with the same properties only once, also when two target frameworks ask for it
+       at the same time. -->
+  <Target Name="CookCCGenerate" BeforeTargets="CoreCompile">
+    <MSBuild Condition="'$(_CookCCRuns)' == 'true' and '$(_CookCCFramework)' != ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="_CookCCRun" Properties="TargetFramework=$(_CookCCFramework)" />
+    <MSBuild Condition="'$(_CookCCRuns)' == 'true' and '$(_CookCCFramework)' == ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="_CookCCRun" />
+    <ItemGroup>
+      <!-- a name with * finds only the files that are still there -->
+      <Compile Remove="@(_CookCCBefore)" />
+      <Compile Include="$(_CookCCCode)*.cookcc.cs" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_CookCCResponseFile" DependsOnTargets="ResolveReferences;BeforeCompile;FindReferenceAssembliesForReferences">
+    <PropertyGroup>
+      <_CookCCJarTime Condition="'$(_CookCCJar)' != '' and Exists ('$(_CookCCJar)')">$([System.IO.File]::GetLastWriteTime ('$(_CookCCJar)').Ticks)</_CookCCJarTime>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CookCCSource Include="@(Compile->'%(FullPath)')" />
+      <_CookCCSource Remove="@(_CookCCBefore)" />
+      <_CookCCLine Include="roslyn=$(_CookCCRoslyn)" />
+      <!-- another version of the package, or another jar in the same place, can have an older file time than the stamp -->
+      <_CookCCLine Include="tools=$([MSBuild]::Escape ('$(_CookCCTool)')) $(_CookCCJarTime)" />
+      <_CookCCLine Include="langversion=$(LangVersion)" />
+      <_CookCCLine Include="nullable=$(Nullable)" />
+      <_CookCCLine Include="define=$([MSBuild]::Escape ('$(DefineConstants)'))" />
+      <_CookCCLine Include="jar=$([MSBuild]::Escape ('$(_CookCCJar)'))" />
+      <_CookCCLine Include="output=$([MSBuild]::Escape ('$(_CookCCFolder)'))" />
+      <_CookCCLine Include="code=$([MSBuild]::Escape ('$(_CookCCCode)'))" />
+      <_CookCCLine Include="header=$([MSBuild]::Escape ('$(_CookCCHeader)'))" />
+      <_CookCCLine Include="@(ReferencePathWithRefAssemblies->'ref=%(FullPath)')" />
+      <_CookCCLine Include="@(_CookCCSource->'source=%(Identity)')" />
+    </ItemGroup>
+    <!-- also an input of the next target: it changes with every option, and when a file or a reference comes or goes -->
+    <WriteLinesToFile File="$(_CookCCResponse)" Lines="@(_CookCCLine)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+  </Target>
+
+  <!-- A generated file keeps its time when its text does not change, so its age says nothing: only the stamp is in
+       Outputs, and a missing file removes the stamp. -->
+  <Target Name="_CookCCCheckFiles">
+    <ReadLinesFromFile File="$(_CookCCList)">
+      <Output TaskParameter="Lines" ItemName="_CookCCFile" />
+    </ReadLinesFromFile>
+    <Delete Files="$(_CookCCStamp)" Condition="!Exists ('$(_CookCCList)') or ('%(_CookCCFile.Identity)' != '' and !Exists ('%(_CookCCFile.Identity)'))" />
+  </Target>
+
+  <Target Name="_CookCCRun" DependsOnTargets="_CookCCResponseFile;_CookCCCheckFiles"
+          Inputs="@(_CookCCSource);@(ReferencePathWithRefAssemblies);$(_CookCCResponse);$(_CookCCTool);$(_CookCCJar);$(_CookCCHeader)"
+          Outputs="$(_CookCCStamp)">
+    <!-- a run that fails must not look like a good one later -->
+    <Delete Files="$(_CookCCStamp)" />
+    <Message Text="cookcc-cs: $(MSBuildProjectName)" Importance="normal" />
+    <Exec Command="&quot;$(_CookCCDotnet)&quot; &quot;$(_CookCCTool)&quot; --generate &quot;$(_CookCCResponse)&quot;"
+          StandardOutputImportance="normal" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_CookCCExitCode" />
+    </Exec>
+    <!-- MSB3073 of Exec would show the whole command line after every mistake in a grammar -->
+    <Error Text="The lexer or parser was not generated: see the messages of CookCC." Condition="'$(_CookCCExitCode)' == '1'" />
+    <Error Text="cookcc-cs failed with exit code $(_CookCCExitCode)." Condition="'$(_CookCCExitCode)' != '0'" />
+    <Touch Files="$(_CookCCStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- dotnet clean only deletes files in the folder of a target framework. A folder of the user stays as it is. -->
+  <Target Name="_CookCCClean" AfterTargets="Clean">
+    <RemoveDir Directories="$(_CookCCFolder)" />
+  </Target>
+</Project>

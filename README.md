@@ -45,12 +45,62 @@ public partial class Calculator
 
 `new Calculator ()` with `SetInput ("1 + 2 + 39")` and `YyParse ()` prints 42.
 
-The tool reads the attributes with Roslyn, runs CookCC to compute the tables and writes the lexer
-and parser, from MSBuild through a NuGet package.
+A source generator adds the API, such as `YyText ()`, as you type. When the project is built, the package runs
+CookCC to compute the tables and writes the lexer and the parser. The built program needs neither CookCC nor Java.
 
-**Status: in development, not usable yet.** It will support .NET 8 and newer, and needs a CookCC with the
-XML Table Exchange format ([cookcc#93](https://github.com/coconut2015/cookcc/issues/93)), which is not
-in a release yet. See [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md).
+**Status: in development, not released yet.** See [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md).
+
+## Quick start
+
+You need the .NET SDK 8 or newer, Java 8 or newer (`JAVA_HOME`, or `java` on the `PATH`), and a CookCC jar with the
+XML Table Exchange format ([cookcc#93](https://github.com/coconut2015/cookcc/issues/93)), which is on its master branch
+but not in a release yet.
+
+1. Build the package: `dotnet pack src/CookCC.Package -o local/packages`.
+2. Add that folder to the package sources of your project, as [examples/nuget.config](examples/nuget.config) does, and
+   the package:
+
+   ```xml
+   <PackageReference Include="CookCC" Version="0.1.0-dev" PrivateAssets="all" />
+   ```
+3. Set the environment variable `COOKCC_JAR`, or the property `CookCCJar` of the project, to the path of the jar.
+4. Write a grammar class, such as the one above, and build.
+
+[examples/Calculator](examples/Calculator) is a whole project.
+
+## Attributes
+
+They are in the namespace `CookCC`.
+
+| Attribute | On | Meaning |
+|---|---|---|
+| `CookCCOption` | a partial class | makes it a grammar; its properties are the options below |
+| `CookCCToken` | an enum in the class | the tokens |
+| `TokenGroup (type)` | a token | starts a precedence, higher than the one before: `Left`, `Right` or `NonAssoc` |
+| `TokenName (name)` | a token | its name in messages about syntax errors |
+| `Shortcut (name, pattern)` | the class or an action | names a pattern, which others use as `{name}` |
+| `Lex (pattern)` | a method | calls it when the pattern matches. `Token`: the token to return, and then the result is its value; `State`: lexer states; `NoCase` |
+| `Rule (symbol, symbols)` | a method | calls it when the symbols are found, and its result is the value of the first one. `Args`: which symbols to pass; `Precedence`: a token. A result of type `int` ends the parse |
+| `Ignore (tokens)` | the class or an action | tokens that the parser skips. `Capture`: tokens to keep for `GetCapturedTerminals ()` |
+
+| Option | Default | Meaning |
+|---|---|---|
+| `LexerTable`, `ParserTable` | `"compressed"` | `"ecs"` is faster and larger |
+| `Start` | the symbol of the first rule | the start symbol |
+| `TokenClass` | the enum in the class | a token enum outside of the class |
+| `Position` | false | keeps the line, column and offset of each token and symbol |
+| `LineMode` | false | matches line by line and counts the lines |
+| `Bol` | false | adds `IsBol ()` and `SetBol ()` |
+| `WarnBackup` | false | warns about lexer states that need to back up |
+
+## Properties of the project
+
+| Property | Meaning |
+|---|---|
+| `CookCCJar` | the CookCC jar; otherwise the environment variable `COOKCC_JAR` |
+| `CookCCCodeFolder` | a folder for the `*.cookcc.cs` files, for example to check them in; otherwise they are in `obj` |
+| `CookCCGenerate` | `false` uses the files of that folder as they are, without Java. A warning says if they are out of date |
+| `CookCCHeaderFile` | a file with comments for the top of the generated files; otherwise the comments at the top of the grammar |
 
 ## License
 

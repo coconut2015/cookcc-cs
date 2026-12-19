@@ -1,6 +1,6 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M5.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M6, except for the checks in editors.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -146,8 +146,7 @@ What differs from the Java annotations, for the documentation in M7:
   in the class, not by overriding. They are not virtual.
 - A lexer state cannot have the name of a generated method, such as `Echo`, since it is a constant.
 - `IsBol ()` and `SetBol ()` need the option `Bol`. `^` in patterns does not.
-- Left out: debug methods, `getStateString`, `open` and `main`. The header from a file
-  (DESIGN.md section 3) is not there yet.
+- Left out: debug methods, `getStateString`, `open` and `main`.
 
 ### M3. `.xcc` out, XTX in
 
@@ -273,6 +272,19 @@ What differs from Java, for the documentation in M7:
 
 Done when: the example builds from the package alone on Linux, macOS and Windows, with no change in a
 second build. Tagging and publishing are not part of it.
+
+How it was done, where the list above left it open:
+
+- The generated files are in `obj/<configuration>/cookcc`. MSBuild compares with a stamp, and the tool starts Java only
+  if the `.xcc`, the jar or its own version changed; the warnings of CookCC are shown again whenever the tool runs.
+- After a failed run there is no generated file in `obj`. In a `CookCCCodeFolder`, which may be under version control, it
+  stays, and the source generator warns that it is out of date (COOKCC080).
+- `CookCCGenerate=false` builds without Java, from generated files that are checked in.
+- `cookcc.files` lists the generated files, so that those of grammars that are gone can be deleted, and no others.
+- With `#if`, a grammar has to be the same for all target frameworks; COOKCC080 tells if not.
+- A reference without `PrivateAssets="all"` passes the package on to the users of a library. `dotnet add package` writes
+  it, since the package is a development dependency; the README shows it.
+- The package does not have the jar. That is still for the owner to decide.
 
 ### M7. Documentation
 

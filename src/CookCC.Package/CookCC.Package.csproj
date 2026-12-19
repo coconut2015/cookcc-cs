@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only packs the source generator, the tool and the targets; it has no code of its own. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>CookCC</PackageId>
+    <Description>Lexers and LALR(1) parsers for C#, from patterns and grammar rules written as attributes. Needs Java and CookCC to build.</Description>
+    <PackageTags>lexer parser lalr parser-generator lexer-generator source-generator cookcc</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/coconut2015/cookcc-cs</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/coconut2015/cookcc-cs</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- used to build a project, and nothing for those that use its result -->
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- there is no lib folder -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CookCC.Generator/CookCC.Generator.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../CookCC.Tool/CookCC.Tool.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="build/CookCC.targets" Pack="true" PackagePath="build/" />
+    <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../CookCC.Generator/bin/$(Configuration)/netstandard2.0/CookCC.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.runtimeconfig.json;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.deps.json"
+          Pack="true" PackagePath="tools/net8.0/" Visible="false" />
+  </ItemGroup>
+</Project>
