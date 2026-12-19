@@ -21,6 +21,18 @@ namespace CookCC.Tests.Unit;
 /// <summary>The built tool as a program of its own, with the runtime and the Roslyn of the SDK that runs the tests.</summary>
 public class ToolTest
 {
+    /// <summary>
+    /// CI says which .NET it is there to test; a newer runtime on the machine would be used without a word. That the
+    /// tool runs on the same one is in <see cref="ReadsAProjectWithTheRoslynOfTheSdk"/>.
+    /// </summary>
+    [Fact]
+    public void RunsOnTheExpectedRuntime ()
+    {
+        string? expected = Environment.GetEnvironmentVariable ("COOKCC_EXPECTED_RUNTIME");
+
+        Assert.Equal (expected ?? Environment.Version.ToString (2), Environment.Version.ToString (2));
+    }
+
     [Fact]
     public void ReadsAProjectWithTheRoslynOfTheSdk ()
     {

@@ -90,11 +90,22 @@ jobs:
         with:
           dotnet-version: ${{ matrix.sdk }}.x
 
-      - name: Check that it is the only SDK
+      # setup-dotnet adds a newer runtime for itself. The tests and the tool run on the newest one they find, so
+      # with it there, nothing would run on .NET 8.
+      - name: Leave only the .NET to test
         run: |
+          cd "$DOTNET_INSTALL_DIR"
+          for folder in host/fxr/* shared/*/*
+          do
+            case "${folder##*/}" in
+              ${{ matrix.sdk }}.*) ;;
+              *) rm -r "$folder" ;;
+            esac
+          done
           dotnet --list-sdks
           dotnet --list-runtimes
           test "$(dotnet --list-sdks | cut -d. -f1,2)" = "${{ matrix.sdk }}"
+          test "$(dotnet --list-runtimes | cut -d' ' -f2 | cut -d. -f1,2 | sort -u)" = "${{ matrix.sdk }}"
 
       - name: Set up JDK 8
         uses: actions/setup-java@v6
@@ -116,6 +127,8 @@ jobs:
         run: dotnet format cookcc-cs.sln --no-restore --verify-no-changes
 
       - name: Test
+        env:
+          COOKCC_EXPECTED_RUNTIME: ${{ matrix.sdk }}
         run: >
           dotnet test cookcc-cs.sln -c Release --no-build
           --collect "XPlat Code Coverage" --results-directory TestResults
