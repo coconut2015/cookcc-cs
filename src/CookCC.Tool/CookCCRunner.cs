@@ -60,9 +60,10 @@ internal sealed class CookCCRunner
             RedirectStandardError = true,
         };
         info.ArgumentList.Add ("-jar");
-        // A relative name: on Windows, Java 8 loses the letters of an argument that are not in the code page of the
-        // system, so a jar or a project below a folder such as C:\Users\<name> could not be opened.
-        info.ArgumentList.Add (Path.GetRelativePath (directory, Jar));
+        // On Windows, Java 8 loses the letters of an argument that are not in the code page of the system, so a jar
+        // below a folder such as C:\Users\<name> could not be opened by its full name. Elsewhere only the full name is
+        // right: ".." goes to the parent of the folder that a symbolic link points to, not of the link.
+        info.ArgumentList.Add (OperatingSystem.IsWindows () ? Path.GetRelativePath (directory, Jar) : Jar);
         foreach (string argument in arguments)
         {
             info.ArgumentList.Add (argument);

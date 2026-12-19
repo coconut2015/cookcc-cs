@@ -137,8 +137,11 @@ Done when: golden tests cover each error with its line and column, and `--dump-m
 ### M3. `.xcc` out, XTX in
 
 - Write `.xcc` with ids, run CookCC with `-lang xtx`, read XTX (refuse a newer version), check the array
-  sizes. Java must run without a shell: `ProcessStartInfo.ArgumentList`. It runs in the folder of the `.xcc`
-  with relative names, because Java 8 on Windows loses letters of an argument that are not in the code page.
+  sizes. Java must run without a shell: `ProcessStartInfo.ArgumentList`. It runs in the folder of the `.xcc`,
+  and files in that folder are given by name alone. Java 8 on Windows loses letters of an argument that are
+  not in the code page, so there, and only there, the jar is given by a relative path too.
+- XTX is read from a file (`-o`), never from stdout: Java writes its output in an encoding of its own. Test an
+  error message with a letter outside ASCII on Windows.
 - Map messages back by `id`. A pattern `offset` becomes a column in the C# string: verbatim `@""`, raw
   `"""`, ordinary strings with escapes, and constants, where the attribute argument is the best place.
 - Characters outside ASCII in patterns work here, because the lexer is Unicode.
