@@ -53,6 +53,26 @@ public class CookCCRunnerTest
     }
 
     [Fact]
+    public void RunsInAFolderBehindASymbolicLink ()
+    {
+        if (OperatingSystem.IsWindows ())
+        {
+            return;     // links need a special right there, and ".." is resolved before them
+        }
+        using TempDirectory temp = new TempDirectory ();
+        string jar = Path.Combine (temp.Path, "jars", "cookcc.jar");
+        Directory.CreateDirectory (Path.GetDirectoryName (jar)!);
+        File.Copy (TestEnvironment.Jar, jar);
+        Directory.CreateDirectory (Path.Combine (temp.Path, "real", "deep", "er", "proj"));
+        Directory.CreateSymbolicLink (Path.Combine (temp.Path, "short"), Path.Combine (temp.Path, "real", "deep", "er"));
+
+        (int exitCode, string output, string error) = Find (jar, RealJava).Run (Path.Combine (temp.Path, "short", "proj"), "-help");
+
+        Assert.Equal (0, exitCode);
+        Assert.StartsWith ("CookCC version ", output + error);
+    }
+
+    [Fact]
     public void JavaHomeComesBeforeThePath ()
     {
         using TempDirectory temp = new TempDirectory ();
