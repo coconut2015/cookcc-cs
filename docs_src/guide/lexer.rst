@@ -98,8 +98,8 @@ gives
 .. literalinclude:: ../examples/Comments.out.txt
    :language: text
 
-``Begin (COMMENT)`` changes the state too, without keeping the current one. Every state needs a pattern ``<<EOF>>`` for an
-input that ends there.
+``Begin (COMMENT)`` changes the state too, without keeping the current one. Every state should have a
+pattern ``<<EOF>>`` for an input that ends there. Without one, the lexer returns 0, and the build warns (COOKCC101).
 
 Named groups
 ------------
