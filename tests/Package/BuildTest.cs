@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 
 namespace CookCC.Tests.Package;
 
@@ -163,7 +164,9 @@ public class BuildTest
 
             Assert.All (builds, b => Assert.True (b.ExitCode == 0 && project.Problems (b.Output).Length == 0, b.Output));
         }
-        Assert.Equal ("1 22 = 0", project.Run ("exec", $"bin/Debug/{TestProject.Framework}/win-x64/App.dll"));
+        // the system does not matter for a program without native code, but the processor does
+        string runtime = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
+        Assert.Equal ("1 22 = 0", project.Run ("exec", $"bin/Debug/{TestProject.Framework}/{runtime}/App.dll"));
     }
 
     /// <summary>One build after the other uses the folder for a grammar that is not the same.</summary>

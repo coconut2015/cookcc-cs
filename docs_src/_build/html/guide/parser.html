@@ -1,0 +1,437 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parsers &mdash; CookCC for C# documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/theme_overrides.css?v=0432390c" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=7f41d439"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Syntax Errors" href="errors.html" />
+    <link rel="prev" title="Lexers" href="lexer.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            CookCC for C#
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/quick-start.html">Quick Start</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quick-start.html#the-class">The class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quick-start.html#the-lexer">The lexer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quick-start.html#the-parser">The parser</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quick-start.html#run-it">Run it</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="lexer.html">Lexers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#how-matching-works">How matching works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#actions">Actions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#states">States</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#named-groups">Named groups</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#other-inputs">Other inputs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#lines-and-positions">Lines and positions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lexer.html#speed">Speed</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Parsers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#rules">Rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#values">Values</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#results-of-type-int">Results of type int</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#optional-parts-and-lists">Optional parts and lists</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#precedence">Precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#tokens-to-skip">Tokens to skip</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#positions">Positions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#your-own-lexer">Your own lexer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#another-parse">Another parse</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">Syntax Errors</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#going-on-after-an-error">Going on after an error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#what-the-parser-does">What the parser does</a></li>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#errors-in-the-lexer">Errors in the lexer</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/attributes.html">Attributes</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#cookccoption">CookCCOption</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#cookcctoken">CookCCToken</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#tokentype">TokenType</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#tokengroup">TokenGroup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#tokenname">TokenName</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#shortcut">Shortcut</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#lex">Lex</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#rule">Rule</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/attributes.html#ignore">Ignore</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/api.html">Generated Methods</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#the-lexer">The lexer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#a-lexer-without-a-parser">A lexer without a parser</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#the-parser">The parser</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#option-position">Option Position</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#option-linemode">Option LineMode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#option-bol">Option Bol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#a-parser-without-a-lexer">A parser without a lexer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api.html#yynode">YyNode</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/build.html">The Build</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/build.html#properties">Properties</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/build.html#building-without-java">Building without Java</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/build.html#types-from-other-source-generators">Types from other source generators</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/messages.html">Messages</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/messages.html#the-grammar">The grammar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/messages.html#warnings-of-cookcc">Warnings of CookCC</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/messages.html#errors-of-cookcc">Errors of CookCC</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/messages.html#errors-of-the-build-step">Errors of the build step</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/java.html">Differences from CookCC for Java</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/java.html#the-class">The class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/java.html#tokens">Tokens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/java.html#the-lexer">The lexer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/java.html#the-parser">The parser</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/coconut2015/cookcc-cs">GitHub repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://coconut2015.github.io/cookcc/dev/">CookCC</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">CookCC for C#</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Parsers</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/coconut2015/cookcc-cs/blob/master/docs_src/guide/parser.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="parsers">
+<h1>Parsers<a class="headerlink" href="#parsers" title="Link to this heading"></a></h1>
+<p>A class with <code class="docutils literal notranslate"><span class="pre">[Rule]</span></code> on its methods is a parser. <code class="docutils literal notranslate"><span class="pre">YyParse</span> <span class="pre">()</span></code> reads the input and calls the method of each rule that
+it finds. The <a class="reference internal" href="../getting-started/quick-start.html"><span class="doc">Quick Start</span></a> has a whole one.</p>
+<section id="rules">
+<h2>Rules<a class="headerlink" href="#rules" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">[Rule</span> <span class="pre">(&quot;expr&quot;,</span> <span class="pre">&quot;expr</span> <span class="pre">PLUS</span> <span class="pre">expr&quot;)]</span></code> has the symbol on the left and the symbols on the right, separated by spaces:</p>
+<ul class="simple">
+<li><p>a name of the token enum, or a character in single quotes, such as <code class="docutils literal notranslate"><span class="pre">';'</span></code>;</p></li>
+<li><p>the symbol of another rule;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">error</span></code>, for <a class="reference internal" href="errors.html"><span class="doc">syntax errors</span></a>.</p></li>
+</ul>
+<p>An empty string is a rule that matches nothing. Several rules for one symbol are alternatives, on one method or on
+several; <code class="docutils literal notranslate"><span class="pre">|</span></code> in a rule does the same. The start symbol is that of the first rule, unless the option <code class="docutils literal notranslate"><span class="pre">Start</span></code> names
+another one.</p>
+</section>
+<section id="values">
+<h2>Values<a class="headerlink" href="#values" title="Link to this heading"></a></h2>
+<p>What the method returns is the value of the symbol on the left, with its own type: <code class="docutils literal notranslate"><span class="pre">long</span></code> is not boxed. A method that
+returns <code class="docutils literal notranslate"><span class="pre">void</span></code> can give the value with <code class="docutils literal notranslate"><span class="pre">YySetValue</span> <span class="pre">()</span></code>, and has none otherwise.</p>
+<p>Each parameter gets the value of a symbol. Without <code class="docutils literal notranslate"><span class="pre">Args</span></code> these are the first ones, in order, and there can be fewer
+parameters than symbols. The build checks that each value fits (COOKCC070):</p>
+<ul class="simple">
+<li><p>A value has to convert to the type of the parameter as a reference does, such as <code class="docutils literal notranslate"><span class="pre">string</span></code> to <code class="docutils literal notranslate"><span class="pre">object</span></code>, or from
+<code class="docutils literal notranslate"><span class="pre">long</span></code> to <code class="docutils literal notranslate"><span class="pre">long?</span></code>. <code class="docutils literal notranslate"><span class="pre">long</span></code> to <code class="docutils literal notranslate"><span class="pre">double</span></code> is an error, since it changes the value.</p></li>
+<li><p>A symbol without a value is null: a character, a token whose action returns <code class="docutils literal notranslate"><span class="pre">void</span></code>, or an optional part that is
+missing. Its parameter has to take null, such as <code class="docutils literal notranslate"><span class="pre">long?</span></code> or <code class="docutils literal notranslate"><span class="pre">string?</span></code>.</p></li>
+<li><p>A method that returns <code class="docutils literal notranslate"><span class="pre">string?</span></code> for a parameter of type <code class="docutils literal notranslate"><span class="pre">string</span></code> is a warning (COOKCC074). In code without nullable
+annotations, every reference type can be null.</p></li>
+</ul>
+<section id="results-of-type-int">
+<span id="parser-int"></span><h3>Results of type int<a class="headerlink" href="#results-of-type-int" title="Link to this heading"></a></h3>
+<p>As in CookCC for Java, a rule whose method returns <code class="docutils literal notranslate"><span class="pre">int</span></code> <strong>ends the parse</strong>, and <code class="docutils literal notranslate"><span class="pre">YyParse</span> <span class="pre">()</span></code> returns that number:</p>
+<div class="highlight-csharp notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"command"</span><span class="p">,</span><span class="w"> </span><span class="s">"EXIT NUMBER '\\n'"</span><span class="p">,</span><span class="w"> </span><span class="n">Args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">})]</span>
+<span class="k">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Exit</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">code</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>In an example that also prints numbers, the input</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>1
+exit 5
+2
+</pre></div>
+</div>
+<p>gives this, and the last line is never read:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>1
+the parse returned 5
+</pre></div>
+</div>
+<p>Use another type for a number that is a value, such as <code class="docutils literal notranslate"><span class="pre">long</span></code>. If you forget, the parameter that should get the value is
+an error (COOKCC071) that says this.</p>
+</section>
+</section>
+<section id="optional-parts-and-lists">
+<h2>Optional parts and lists<a class="headerlink" href="#optional-parts-and-lists" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 40.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Operator</p></th>
+<th class="head"><p>Meaning</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x?</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">x</span></code> or nothing</p></td>
+<td><p>that of <code class="docutils literal notranslate"><span class="pre">x</span></code>, or null</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x*</span></code></p></td>
+<td><p>any number of <code class="docutils literal notranslate"><span class="pre">x</span></code></p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">YyNode</span></code> with all values</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x+</span></code></p></td>
+<td><p>one or more <code class="docutils literal notranslate"><span class="pre">x</span></code></p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">YyNode</span></code> with all values</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">(x</span> <span class="pre">|</span> <span class="pre">y)</span></code></p></td>
+<td><p>either one</p></td>
+<td><p>that of the one that matched</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">(x</span> <span class="pre">y)</span></code></p></td>
+<td><p>a group, usually with <code class="docutils literal notranslate"><span class="pre">?</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">+</span></code> after it</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">YyNode</span></code> with the values of its symbols</p></td>
+</tr>
+</tbody>
+</table>
+<p>A <code class="docutils literal notranslate"><span class="pre">YyNode</span></code> is a list of <code class="docutils literal notranslate"><span class="pre">object?</span></code>, and <code class="docutils literal notranslate"><span class="pre">Get&lt;T&gt;</span> <span class="pre">(i)</span></code> gets a value with its type. A list of groups has the values of all
+groups in one node:</p>
+<div class="highlight-csharp notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"statement"</span><span class="p">,</span><span class="w"> </span><span class="s">"(NAME '=')? list ';'"</span><span class="p">)]</span>
+<span class="k">private</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="nf">Statement</span><span class="w"> </span><span class="p">(</span><span class="n">YyNode</span><span class="o">?</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="p">[]</span><span class="w"> </span><span class="n">values</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$"{name?.Get&lt;string&gt; (0) ?? "</span><span class="n">nothing</span><span class="s">"} = {string.Join ("</span><span class="w"> </span><span class="s">", values)}"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"list"</span><span class="p">,</span><span class="w"> </span><span class="s">"NUMBER (',' NUMBER)*"</span><span class="p">)]</span>
+<span class="k">private</span><span class="w"> </span><span class="kt">long</span><span class="p">[]</span><span class="w"> </span><span class="nf">List</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">YyNode</span><span class="w"> </span><span class="n">rest</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// the values of all groups: that of ',', which is null, and that of NUMBER, again and again</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="p">..</span><span class="w"> </span><span class="n">rest</span><span class="p">.</span><span class="n">OfType</span><span class="o">&lt;</span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">()];</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>a = 1, 2, 3;
+4;
+</pre></div>
+</div>
+<p>gives</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>a = 1 2 3
+nothing = 4
+2 statements
+</pre></div>
+</div>
+</section>
+<section id="precedence">
+<h2>Precedence<a class="headerlink" href="#precedence" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">2</span> <span class="pre">-</span> <span class="pre">3</span></code> and <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">2</span> <span class="pre">*</span> <span class="pre">3</span></code> can be read in two ways. The order of the token enum decides: <code class="docutils literal notranslate"><span class="pre">[TokenGroup]</span></code> starts a
+precedence, which goes on to the next <code class="docutils literal notranslate"><span class="pre">[TokenGroup]</span></code> and is higher than the ones before. <code class="docutils literal notranslate"><span class="pre">TokenType</span></code> says what happens
+between tokens of the same one.</p>
+<p>A rule has the precedence of its last token, or that of <code class="docutils literal notranslate"><span class="pre">Precedence</span></code>. The calculator has <code class="docutils literal notranslate"><span class="pre">NEGATE</span></code>, which no pattern
+returns, for the minus in front of a number. Only tokens of the enum can have a precedence, not characters.</p>
+<p>The build warns about what is still ambiguous (COOKCC110 and COOKCC111), with an example of an input that can be read in
+two ways if CookCC finds one. <a class="extlink-cookcc reference external" href="https://coconut2015.github.io/cookcc/dev/parser/overview.html">https://coconut2015.github.io/cookcc/dev/parser/overview.html</a> explains these messages.</p>
+</section>
+<section id="tokens-to-skip">
+<h2>Tokens to skip<a class="headerlink" href="#tokens-to-skip" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">[Ignore]</span></code> names tokens that the parser skips wherever they are, so that the rules do not need them. Those in <code class="docutils literal notranslate"><span class="pre">Capture</span></code>
+are skipped too, but kept for the symbol after them:</p>
+<div class="highlight-csharp notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="nn">System</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">System.Linq</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">CookCC</span><span class="p">;</span>
+
+<span class="p">[</span><span class="na">CookCCOption</span><span class="p">]</span>
+<span class="p">[</span><span class="na">Ignore</span><span class="w"> </span><span class="p">(</span><span class="n">Token</span><span class="p">.</span><span class="n">SPACE</span><span class="p">,</span><span class="w"> </span><span class="n">Capture</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Token</span><span class="p">.</span><span class="n">COMMENT</span><span class="w"> </span><span class="p">})]</span>
+<span class="k">public</span><span class="w"> </span><span class="k">partial</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Remarks</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">[</span><span class="na">CookCCToken</span><span class="p">]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">Token</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">NAME</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span>
+<span class="w">        </span><span class="n">SPACE</span><span class="p">,</span>
+<span class="w">        </span><span class="n">COMMENT</span><span class="p">,</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">"[a-z]+"</span><span class="p">,</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Token</span><span class="p">.</span><span class="n">NAME</span><span class="p">)]</span>
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">"#.*"</span><span class="p">,</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Token</span><span class="p">.</span><span class="n">COMMENT</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="nf">Text</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">YyText</span><span class="w"> </span><span class="p">();</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">@"\s+"</span><span class="p">,</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Token</span><span class="p">.</span><span class="n">SPACE</span><span class="p">)]</span>
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">";"</span><span class="p">,</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">';'</span><span class="p">)]</span>
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">"&lt;&lt;EOF&gt;&gt;"</span><span class="p">,</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"$"</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Symbol</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Lex</span><span class="w"> </span><span class="p">(</span><span class="s">"."</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Unknown</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="w"> </span><span class="p">(</span><span class="s">$"unknown: {YyText ()}"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"file"</span><span class="p">,</span><span class="w"> </span><span class="s">"name*"</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">File</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"name"</span><span class="p">,</span><span class="w"> </span><span class="s">"NAME ';'"</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Name</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="w"> </span><span class="p">(</span><span class="s">", "</span><span class="p">,</span><span class="w"> </span><span class="n">GetCapturedTerminals</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">Select</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">Value</span><span class="p">));</span>
+<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="w"> </span><span class="p">(</span><span class="s">$"{name}: {comments}"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># the first
+# one
+a;
+b ;
+</pre></div>
+</div>
+<p>gives</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>a: # the first, # one
+b: 
+</pre></div>
+</div>
+<p>Text that nobody needs is simpler to skip in the lexer, with an action that returns no token.</p>
+</section>
+<section id="positions">
+<h2>Positions<a class="headerlink" href="#positions" title="Link to this heading"></a></h2>
+<p>With the option <code class="docutils literal notranslate"><span class="pre">Position</span></code>, <code class="docutils literal notranslate"><span class="pre">YyGetLine</span> <span class="pre">(n)</span></code>, <code class="docutils literal notranslate"><span class="pre">YyGetColumn</span> <span class="pre">(n)</span></code> and the others give the place of a symbol of the rule,
+counted from 1, or that of the whole rule for 0. Do not use <code class="docutils literal notranslate"><span class="pre">YyLine</span> <span class="pre">()</span></code> in a rule: it belongs to the last token that was
+read, which is often the one after the rule.</p>
+</section>
+<section id="your-own-lexer">
+<h2>Your own lexer<a class="headerlink" href="#your-own-lexer" title="Link to this heading"></a></h2>
+<p>A class with rules and no patterns gets its tokens from a method <code class="docutils literal notranslate"><span class="pre">YyLex</span> <span class="pre">()</span></code> that you write, and their values from
+<code class="docutils literal notranslate"><span class="pre">YyValue</span> <span class="pre">()</span></code>. The values of the token enum have to be 256 or more:</p>
+<div class="highlight-csharp notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="nn">System</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">System.IO</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">CookCC</span><span class="p">;</span>
+
+<span class="p">[</span><span class="na">CookCCOption</span><span class="p">]</span>
+<span class="k">public</span><span class="w"> </span><span class="k">partial</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">OwnLexer</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">[</span><span class="na">CookCCToken</span><span class="p">]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">Token</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">WORD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">_words</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">_next</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">YyLex</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">_next</span><span class="o">++</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">_words</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">Token</span><span class="p">.</span><span class="n">WORD</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="kt">object?</span><span class="w"> </span><span class="n">YyValue</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">_next</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">_words</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">_words</span><span class="p">[</span><span class="n">_next</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">null</span><span class="p">;</span>
+
+<span class="w">    </span><span class="p">[</span><span class="na">Rule</span><span class="w"> </span><span class="p">(</span><span class="s">"words"</span><span class="p">,</span><span class="w"> </span><span class="s">"WORD+"</span><span class="p">)]</span>
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Words</span><span class="w"> </span><span class="p">(</span><span class="n">YyNode</span><span class="w"> </span><span class="n">words</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="w"> </span><span class="p">(</span><span class="s">$"{words.Count} words, the last is {words[^1]}"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// begin run</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Run</span><span class="w"> </span><span class="p">(</span><span class="n">OwnLexer</span><span class="w"> </span><span class="n">parser</span><span class="p">,</span><span class="w"> </span><span class="n">TextReader</span><span class="w"> </span><span class="n">input</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">parser</span><span class="p">.</span><span class="n">_words</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">ReadToEnd</span><span class="w"> </span><span class="p">().</span><span class="n">Split</span><span class="w"> </span><span class="p">((</span><span class="kt">char</span><span class="p">[]</span><span class="o">?</span><span class="p">)</span><span class="k">null</span><span class="p">,</span><span class="w"> </span><span class="n">StringSplitOptions</span><span class="p">.</span><span class="n">RemoveEmptyEntries</span><span class="p">);</span>
+<span class="w">        </span><span class="n">parser</span><span class="p">.</span><span class="n">YyParse</span><span class="w"> </span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// end run</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The build cannot know the types of these values. One that does not fit throws an exception in the parse.</p>
+</section>
+<section id="another-parse">
+<h2>Another parse<a class="headerlink" href="#another-parse" title="Link to this heading"></a></h2>
+<p>After <code class="docutils literal notranslate"><span class="pre">YyParse</span> <span class="pre">()</span></code> has returned, it throws until <code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">()</span></code> is called. <code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">()</span></code> is <code class="docutils literal notranslate"><span class="pre">protected</span></code>; a public method
+of your own can call it and <code class="docutils literal notranslate"><span class="pre">SetInput</span> <span class="pre">()</span></code>. An action can call neither <code class="docutils literal notranslate"><span class="pre">YyParse</span> <span class="pre">()</span></code> nor <code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">()</span></code>: use another object for
+a parse inside of a parse.</p>
+<p>An exception from an action or the lexer leaves <code class="docutils literal notranslate"><span class="pre">YyParse</span> <span class="pre">()</span></code> as it is, and does not count as the end of the parse. Call
+<code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">()</span></code> before the next input.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="lexer.html" class="btn btn-neutral float-left" title="Lexers" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="errors.html" class="btn btn-neutral float-right" title="Syntax Errors" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Heng Yuan.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
