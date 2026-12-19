@@ -107,8 +107,6 @@ Every class with a rule has these methods.
      - Ends the error recovery, so that the next syntax error is reported again at once.
    * - ``bool YyParseError (int token)``
      - Called for a syntax error. This one prints ``YyGetErrorMessage`` to the standard error output; a method with this name in the grammar replaces it. ``token``: the token that the parser cannot go on with. Returns true to end the parse, false to go on with the rules that have ``error``.
-   * - ``class YyNode``
-     - The value of a part of a rule with ``*``, ``+`` or ``( )``: the values of its symbols in their order. A list of groups, such as ``(A B)*``, has them all in one node. A symbol without a value is null.
 
 Option Position
 ---------------
@@ -204,10 +202,14 @@ A class with rules and no patterns has these, and has to replace the first one.
    * - ``object? YyValue ()``
      - Gets the value of the last token. This grammar has no patterns, so a method with this name in the class replaces this one. Returns the value, or null if there is none.
 
-YyNode
-------
+ASTNode and ASTListNode
+-----------------------
 
-The value of a part of a rule with ``*``, ``+`` or ``( )``. It is an ``IReadOnlyList<object?>``.
+``ASTNode``: The value of a group in a rule, such as ``(A B)``: the values of its symbols in their order. A symbol without a value is null.
+
+``ASTListNode``, its subclass: The value of a list in a rule, ``A*`` or ``A+``: the values of all its symbols in their order. A list of groups, such as ``(A B)*``, has them all in one node. An empty list has no values.
+
+They are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. All grammars of a project share them.
 
 .. list-table::
    :header-rows: 1

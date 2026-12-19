@@ -74,19 +74,20 @@ Optional parts and lists
      - that of ``x``, or null
    * - ``x*``
      - any number of ``x``
-     - a ``YyNode`` with all values
+     - an ``ASTListNode`` with all values
    * - ``x+``
      - one or more ``x``
-     - a ``YyNode`` with all values
+     - an ``ASTListNode`` with all values
    * - ``(x | y)``
      - either one
      - that of the one that matched
    * - ``(x y)``
      - a group, usually with ``?``, ``*`` or ``+`` after it
-     - a ``YyNode`` with the values of its symbols
+     - an ``ASTNode`` with the values of its symbols
 
-A ``YyNode`` is a list of ``object?``, and ``Get<T> (i)`` gets a value with its type. A list of groups has the values of all
-groups in one node:
+Both are an ``IReadOnlyList<object?>``, and ``Get<T> (i)`` gets a value with its type. ``ASTListNode`` is a subclass, which says
+that the value is a list, so a parameter of type ``ASTNode`` takes both. A list of groups has the values of all groups in one
+node:
 
 .. literalinclude:: ../examples/Lists.cs
    :language: csharp
@@ -101,6 +102,9 @@ gives
 
 .. literalinclude:: ../examples/Lists.out.txt
    :language: text
+
+The two classes are ``internal``. So in a ``public`` class, a method that takes one cannot be ``public`` or ``protected`` (the
+compiler says CS0051): make the action ``private``.
 
 Precedence
 ----------
