@@ -16,8 +16,6 @@
     <_CookCCFolder>$([MSBuild]::NormalizeDirectory ('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', 'cookcc'))</_CookCCFolder>
     <_CookCCCode>$(_CookCCFolder)</_CookCCCode>
     <_CookCCCode Condition="'$(CookCCCodeFolder)' != ''">$([MSBuild]::NormalizeDirectory ('$(MSBuildProjectDirectory)', '$(CookCCCodeFolder)'))</_CookCCCode>
-    <_CookCCResponse>$(_CookCCFolder)cookcc.rsp</_CookCCResponse>
-    <_CookCCStamp>$(_CookCCFolder)cookcc.stamp</_CookCCStamp>
     <_CookCCList>$(_CookCCFolder)cookcc.files</_CookCCList>
 
     <_CookCCJar>$(CookCCJar)</_CookCCJar>
@@ -68,6 +66,9 @@
 
   <Target Name="_CookCCResponseFile" DependsOnTargets="ResolveReferences;BeforeCompile;FindReferenceAssembliesForReferences">
     <PropertyGroup>
+      <!-- In the folder of the compiler, which each build has for itself. The other one is for all, so a build for two
+           runtimes at the same time uses it twice: the tool lets one in after the other. -->
+      <_CookCCResponse>$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'cookcc.rsp'))</_CookCCResponse>
       <_CookCCJarTime Condition="'$(_CookCCJar)' != '' and Exists ('$(_CookCCJar)')">$([System.IO.File]::GetLastWriteTime ('$(_CookCCJar)').Ticks)</_CookCCJarTime>
     </PropertyGroup>
     <ItemGroup>
@@ -86,37 +87,57 @@
       <_CookCCLine Include="@(ReferencePathWithRefAssemblies->'ref=%(FullPath)')" />
       <_CookCCLine Include="@(_CookCCSource->'source=%(Identity)')" />
     </ItemGroup>
+    <!-- The tool writes a file with this name after a good run, and deletes the one of the last run. Another build with other
+         options may use the same folder at any time, so the name of that file says whose the generated files are, and only
+         the tool writes there. -->
+    <PropertyGroup>
+      <_CookCCAllLines>@(_CookCCLine)</_CookCCAllLines>
+      <_CookCCDone>cookcc.$([MSBuild]::StableStringHash ($(_CookCCAllLines))).done</_CookCCDone>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CookCCLine Include="done=$(_CookCCDone)" />
+    </ItemGroup>
     <!-- also an input of the next target: it changes with every option, and when a file or a reference comes or goes -->
     <WriteLinesToFile File="$(_CookCCResponse)" Lines="@(_CookCCLine)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
   </Target>
 
-  <!-- A generated file keeps its time when its text does not change, so its age says nothing: only the stamp is in
-       Outputs, and a missing file removes the stamp. -->
+  <!-- A generated file keeps its time when its text does not change, so its age says nothing: only $(_CookCCDone) is
+       in Outputs. It does not count if a file is missing.
+       After a run with warnings there is no $(_CookCCDone), so the next build has them again. It has to: with -warnaserror the
+       build failed, and MSBuild does not tell a target that. -->
   <Target Name="_CookCCCheckFiles">
     <ReadLinesFromFile File="$(_CookCCList)">
       <Output TaskParameter="Lines" ItemName="_CookCCFile" />
     </ReadLinesFromFile>
-    <Delete Files="$(_CookCCStamp)" Condition="!Exists ('$(_CookCCList)') or ('%(_CookCCFile.Identity)' != '' and !Exists ('%(_CookCCFile.Identity)'))" />
+    <PropertyGroup>
+      <_CookCCOutput>$(_CookCCFolder)$(_CookCCDone)</_CookCCOutput>
+      <_CookCCOutput Condition="!Exists ('$(_CookCCList)')">$(_CookCCOutput).none</_CookCCOutput>
+      <_CookCCOutput Condition="'%(_CookCCFile.Identity)' != '' and !Exists ('%(_CookCCFile.Identity)')">$(_CookCCOutput).none</_CookCCOutput>
+    </PropertyGroup>
   </Target>
 
   <Target Name="_CookCCRun" DependsOnTargets="_CookCCResponseFile;_CookCCCheckFiles"
           Inputs="@(_CookCCSource);@(ReferencePathWithRefAssemblies);$(_CookCCResponse);$(_CookCCTool);$(_CookCCJar);$(_CookCCHeader)"
-          Outputs="$(_CookCCStamp)">
-    <!-- a run that fails must not look like a good one later -->
-    <Delete Files="$(_CookCCStamp)" />
+          Outputs="$(_CookCCOutput)">
+    <!-- The names go to the shell as variables, where it and MSBuild leave a % in them as it is. -->
+    <PropertyGroup>
+      <_CookCCCommand>"$COOKCC_DOTNET" "$COOKCC_TOOL" --generate "$COOKCC_RESPONSE"</_CookCCCommand>
+      <_CookCCCommand Condition="'$(OS)' == 'Windows_NT'">"%25COOKCC_DOTNET%25" "%25COOKCC_TOOL%25" --generate "%25COOKCC_RESPONSE%25"</_CookCCCommand>
+    </PropertyGroup>
     <Message Text="cookcc-cs: $(MSBuildProjectName)" Importance="normal" />
-    <Exec Command="&quot;$(_CookCCDotnet)&quot; &quot;$(_CookCCTool)&quot; --generate &quot;$(_CookCCResponse)&quot;"
+    <Exec Command="$(_CookCCCommand)"
+          EnvironmentVariables="COOKCC_DOTNET=$([MSBuild]::Escape ('$(_CookCCDotnet)'));COOKCC_TOOL=$([MSBuild]::Escape ('$(_CookCCTool)'));COOKCC_RESPONSE=$([MSBuild]::Escape ('$(_CookCCResponse)'))"
           StandardOutputImportance="normal" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_CookCCExitCode" />
     </Exec>
     <!-- MSB3073 of Exec would show the whole command line after every mistake in a grammar -->
     <Error Text="The lexer or parser was not generated: see the messages of CookCC." Condition="'$(_CookCCExitCode)' == '1'" />
     <Error Text="cookcc-cs failed with exit code $(_CookCCExitCode)." Condition="'$(_CookCCExitCode)' != '0'" />
-    <Touch Files="$(_CookCCStamp)" AlwaysCreate="true" />
   </Target>
 
   <!-- dotnet clean only deletes files in the folder of a target framework. A folder of the user stays as it is. -->
   <Target Name="_CookCCClean" AfterTargets="Clean">
     <RemoveDir Directories="$(_CookCCFolder)" />
+    <Delete Files="$(IntermediateOutputPath)cookcc.rsp" />
   </Target>
 </Project>

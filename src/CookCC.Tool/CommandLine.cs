@@ -27,6 +27,9 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
     public const int Failure = 1;
     public const int Usage = 2;
 
+    // much longer than a run takes, and shorter than the patience of somebody who waits for a build
+    private static readonly TimeSpan _waitLimit = TimeSpan.FromMinutes (2);
+
     private const string HelpText = """
         Usage: cookcc-cs [options] <command>
 
@@ -149,9 +152,18 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
 
     private bool Generate (ProjectInput input, string? jarOption, string folder)
     {
+        using FolderLock held = new FolderLock (folder, _waitLimit);
         RoslynLoader.Load (input.RoslynDirectory);
         // a class of its own, as in DumpModel
-        return new GrammarBuilder (() => CookCCRunner.Find (jarOption, environment), folder, input.Code).Build (input, error);
+        GrammarBuilder builder = new GrammarBuilder (() => CookCCRunner.Find (jarOption, environment), folder, input.Code);
+        // a run that fails must not look like a good one later
+        builder.Forget ();
+        bool good = builder.Build (input, error);
+        if (good && !builder.HasWarnings && input.Done != null)
+        {
+            builder.Remember (input.Done);
+        }
+        return good;
     }
 
     private void DumpModel (string response)

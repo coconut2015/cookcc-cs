@@ -161,7 +161,7 @@ is one), or the folder `examples/Calculator` in VS Code with the C# Dev Kit.
    that the generated code is not from this grammar. Build: it goes away.
 5. Change it to `"show("` and build: an error COOKCC120 in the error list, and a double click goes to the pattern. Change
    it back to `"print"` and build: no errors.
-6. Type in an action for a while: the time of `obj/Debug/cookcc/cookcc.stamp` stays.
+6. Type in an action for a while: the files in `obj/Debug/cookcc` keep their times.
 7. Visual Studio only: start with F5, change a pattern as in step 4 and apply hot reload. The old tables stay in use, and
    COOKCC080 should be in the error list.
 

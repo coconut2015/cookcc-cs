@@ -55,16 +55,20 @@ internal sealed class TestProject : IDisposable
         System.Console.WriteLine ("= " + numbers.YyParse ());
         """;
 
+    private readonly string _root;
+
     private static readonly Lazy<string> _shared = new Lazy<string> (Pack);
 
     /// <summary>Makes the project, with the files Grammar.cs and Program.cs.</summary>
     /// <param name="properties">more properties, as XML.</param>
     /// <param name="frameworks">the target frameworks, or null for the one of the SDK.</param>
-    public TestProject (string properties = "", string? frameworks = null)
+    /// <param name="folder">the name of a folder for it in the usual one.</param>
+    public TestProject (string properties = "", string? frameworks = null, string folder = ".")
     {
-        string folder = Directory.CreateTempSubdirectory ("cookcc app \u00e9\u4e2d ").FullName;
+        string root = Directory.CreateTempSubdirectory ("cookcc app \u00e9\u4e2d ").FullName;
         // on macOS the folder for temporary files is behind a symbolic link, and a build prints the real name
-        Folder = OperatingSystem.IsMacOS () && folder.StartsWith ("/var/") ? "/private" + folder : folder;
+        _root = OperatingSystem.IsMacOS () && root.StartsWith ("/var/") ? "/private" + root : root;
+        Folder = Path.GetFullPath (Path.Combine (_root, folder));
         // the packages are in one folder for all tests, and not in that of the user, where an older one could be
         Write ("nuget.config", $"""
             <configuration>
@@ -110,6 +114,9 @@ internal sealed class TestProject : IDisposable
         ? jar : Path.Combine (Repository, "local", "cookcc.jar");
 
     public string Folder { get; }
+
+    /// <summary>The packed package.</summary>
+    public static string PackageFile => Directory.GetFiles (_shared.Value, "CookCC.*.nupkg").Single ();
 
     public string this[string name] => Path.Combine (Folder, name);
 
@@ -190,7 +197,7 @@ internal sealed class TestProject : IDisposable
 
     public void Dispose ()
     {
-        Directory.Delete (Folder, true);
+        Directory.Delete (_root, true);
     }
 
     private static (int ExitCode, string Output) Dotnet (string folder, string? jar, params string[] arguments)
@@ -222,7 +229,7 @@ internal sealed class TestProject : IDisposable
     // Packs cookcc-cs into a folder that stays until the tests end.
     private static string Pack ()
     {
-        string folder = Directory.CreateTempSubdirectory ("cookcc packages ").FullName;
+        string folder = Directory.CreateTempSubdirectory ("cookcc packages 5% ").FullName;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Directory.Delete (folder, true);
         (int exitCode, string output) = Dotnet (Repository, null, "pack", "src/CookCC.Package", "--no-build", "-c", Metadata ("Configuration"), "-o", folder);
         Assert.True (exitCode == 0, output);

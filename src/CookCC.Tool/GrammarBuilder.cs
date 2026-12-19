@@ -50,6 +50,30 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
     private readonly Lazy<CookCCRunner> _runner = new Lazy<CookCCRunner> (findRunner);
     private readonly string _code = Path.GetFullPath (codeFolder ?? output);
 
+    /// <summary>Whether the run had a warning. Such a run is not kept, or the next build would be silent about it, also
+    /// when the warning is an error for that build.</summary>
+    public bool HasWarnings { get; private set; }
+
+    /// <summary>Forgets the last good run, so that the targets start the next one in any case.</summary>
+    public void Forget ()
+    {
+        OnFiles (output, () =>
+        {
+            foreach (string file in Directory.GetFiles (output, "cookcc.*.done"))
+            {
+                File.Delete (file);
+            }
+        });
+    }
+
+    /// <summary>Writes the file that the targets take for the result of a good run. Its name depends on the options, so a
+    /// build with others that uses the same folder knows that the files are not its own.</summary>
+    /// <param name="name">the name of the file that says so, such as <c>cookcc.1234.done</c>.</param>
+    public void Remember (string name)
+    {
+        OnFiles (output, () => File.WriteAllText (Path.Combine (output, Path.GetFileName (name)), ""));
+    }
+
     /// <summary>Builds all grammar classes of a project, and prints the messages about them.</summary>
     /// <param name="input">the project.</param>
     /// <param name="messages">where the messages go.</param>
@@ -90,6 +114,7 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
                 }
             }
             good &= built;
+            HasWarnings |= found.Any (m => !m.IsError);
             foreach (ToolMessage message in found)
             {
                 messages.WriteLine (message);
@@ -287,6 +312,19 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
     {
         try
         {
+            // a build at the same time, or a virus scanner, has a file open for a moment
+            for (int i = 0; i < 10; ++i)
+            {
+                try
+                {
+                    action ();
+                    return;
+                }
+                catch (IOException)
+                {
+                    Thread.Sleep (50);
+                }
+            }
             action ();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

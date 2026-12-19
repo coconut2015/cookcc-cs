@@ -24,7 +24,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="build/CookCC.targets" Pack="true" PackagePath="build/" />
-    <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    <!-- a README of its own: the links of the other one only work in the repository -->
+    <None Include="README.md;../../LICENSE" Pack="true" PackagePath="/" />
     <None Include="../CookCC.Generator/bin/$(Configuration)/netstandard2.0/CookCC.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.runtimeconfig.json;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.deps.json"
           Pack="true" PackagePath="tools/net8.0/" Visible="false" />

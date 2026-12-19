@@ -36,17 +36,17 @@ public class BuildTest
         // the tool runs, but neither Java nor the compiler has something new
         string java = project.Times ("grammar.*");
         string code = project.Times ("*.cs");
-        string stamp = project.Times ("*.stamp");
+        string stamp = project.Times ("*.done");
         project.Edit ("Grammar.cs", "number + \" \"", "\"<\" + number + \"> \"");
         Assert.Equal ("<1> <22> = 0", project.Run ("run"));
         Assert.Equal (java, project.Times ("grammar.*"));
         Assert.Equal (code, project.Times ("*.cs"));
-        Assert.NotEqual (stamp, project.Times ("*.stamp"));
+        Assert.NotEqual (stamp, project.Times ("*.done"));
 
-        stamp = project.Times ("*.stamp");
+        stamp = project.Times ("*.done");
         project.Write ("Other.cs", "class Other { }");
         project.Run ("build");
-        Assert.NotEqual (stamp, project.Times ("*.stamp"));
+        Assert.NotEqual (stamp, project.Times ("*.done"));
 
         project.Edit ("Grammar.cs", "[0-9]+", "[0-9]");
         Assert.Equal ("<1> <2> <2> = 0", project.Run ("run"));
@@ -56,15 +56,15 @@ public class BuildTest
         Assert.Equal ("<1> <2> <2> = 0", project.Run ("run"));
 
         // a jar with an older time than the last run
-        stamp = project.Times ("*.stamp");
+        stamp = project.Times ("*.done");
         File.Copy (TestProject.Jar, project["old.jar"]);
         project.Edit ("App.csproj", "<Nullable>", "<CookCCJar>old.jar</CookCCJar><Nullable>");
         project.Run ("build");
-        string first = project.Times ("*.stamp");
+        string first = project.Times ("*.done");
         Assert.NotEqual (stamp, first);
         File.SetLastWriteTimeUtc (project["old.jar"], new DateTime (2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         project.Run ("build");
-        Assert.NotEqual (first, project.Times ("*.stamp"));
+        Assert.NotEqual (first, project.Times ("*.done"));
 
         // another name, and then no grammar any more
         project.Edit ("Grammar.cs", "class Numbers", "class Digits");
@@ -109,6 +109,91 @@ public class BuildTest
         // one that the source generator has too
         project.Edit ("Grammar.cs", "Args = new[] { 2 }", "Args = new[] { 3 }");
         Assert.Equal (["COOKCC052"], project.Fail (TestProject.Jar).Where (e => e.Contains ("COOKCC")).Select (e => e.Split (": error ")[1][..9]).Where (e => e[^1] != ' '));
+    }
+
+    /// <summary>The second build must not look like a good one: the first one failed because of the warning.</summary>
+    [Fact]
+    public void WarningsStay ()
+    {
+        using TestProject project = new TestProject ();
+        project.Run ("build");
+        project.Edit ("App.csproj", "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "");
+        project.Edit ("Grammar.cs", "[Lex (\".|\\n\")]", "[Lex (\".\")]");
+        (int exitCode, string output) = project.Start (TestProject.Jar, "build");
+        Assert.True (exitCode == 0, output);
+        string java = project.Times ("grammar.*");
+
+        for (int i = 0; i < 2; ++i)
+        {
+            Assert.StartsWith ("Grammar.cs(4,22,4,29): error COOKCC101: ", Assert.Single (project.Fail (TestProject.Jar, "-warnaserror")));
+        }
+        (exitCode, output) = project.Start (TestProject.Jar, "build");
+        Assert.True (exitCode == 0, output);
+        Assert.Contains (": warning COOKCC101: ", Assert.Single (project.Problems (output)));
+        Assert.Equal (java, project.Times ("grammar.*"));
+    }
+
+    /// <summary>The shell and MSBuild would both change a name with a %.</summary>
+    [Theory]
+    [InlineData ("p 100%")]
+    [InlineData ("q %PATH% $HOME z")]
+    [InlineData ("r a&b (c)' 5% ~")]
+    public void NamesOfFolders (string name)
+    {
+        using TestProject project = new TestProject (folder: name);
+        Assert.Equal ("1 22 = 0", project.Run ("run"));
+        string times = project.Times ();
+        project.Run ("build");
+        Assert.Equal (times, project.Times ());
+    }
+
+    /// <summary>They share the folder of the generated files, as any two builds with the same configuration do.</summary>
+    [Fact]
+    public async Task SeveralRuntimesAtOnce ()
+    {
+        using TestProject project = new TestProject ("<UseAppHost>false</UseAppHost><SelfContained>false</SelfContained>"
+            + "<RuntimeIdentifiers>win-x64;linux-x64;linux-arm64</RuntimeIdentifiers>");
+        project.Run ("restore");
+        for (int round = 0; round < 3; ++round)
+        {
+            project.Edit ("Grammar.cs", "class Numbers\n{", "class Numbers\n{\n    // " + round);
+            project.Edit ("Grammar.cs", "[0-9]", "[0-9]?[0-9]");
+            (int ExitCode, string Output)[] builds = await Task.WhenAll (new[] { "win-x64", "linux-x64", "linux-arm64" }
+                .Select (r => Task.Run (() => project.Start (TestProject.Jar, "build", "--no-restore", "-r", r))));
+
+            Assert.All (builds, b => Assert.True (b.ExitCode == 0 && project.Problems (b.Output).Length == 0, b.Output));
+        }
+        Assert.Equal ("1 22 = 0", project.Run ("exec", $"bin/Debug/{TestProject.Framework}/win-x64/App.dll"));
+    }
+
+    /// <summary>One build after the other uses the folder for a grammar that is not the same.</summary>
+    [Fact]
+    public void OtherSymbolsWithTheSameConfiguration ()
+    {
+        using TestProject project = new TestProject ("<DefineConstants>$(DefineConstants);$(Extra)</DefineConstants>");
+        project.Edit ("Grammar.cs", "[Lex (\"[0-9]+\", Token = Token.NUMBER)]", "#if ONE\n    [Lex (\"[0-9]\", Token = Token.NUMBER)]\n#else\n    [Lex (\"[0-9]+\", Token = Token.NUMBER)]\n#endif");
+        string program = $"bin/Debug/{TestProject.Framework}/App.dll";
+        string[][] builds = [["build"], ["build", "-p:Extra=ONE", "-p:IntermediateOutputPath=obj/one/", "-p:OutDir=bin/one/"]];
+
+        for (int i = 0; i < 2; ++i)
+        {
+            project.Run (builds[0]);
+            project.Run (builds[1]);
+            Assert.Equal ("1 22 = 0", project.Run ("exec", program));
+            Assert.Equal ("1 2 2 = 0", project.Run ("exec", "bin/one/App.dll"));
+        }
+    }
+
+    /// <summary>The page of a package shows its README, where links to files of the repository do not work.</summary>
+    [Fact]
+    public void ReadmeOfThePackage ()
+    {
+        using ZipArchive package = ZipFile.OpenRead (TestProject.PackageFile);
+        using StreamReader reader = new StreamReader (package.GetEntry ("README.md")!.Open ());
+        string text = reader.ReadToEnd ();
+
+        Assert.Contains ("](https://", text);
+        Assert.DoesNotMatch (@"\]\((?!https://)", text);
     }
 
     [Fact]

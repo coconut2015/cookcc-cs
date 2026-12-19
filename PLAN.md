@@ -275,8 +275,12 @@ second build. Tagging and publishing are not part of it.
 
 How it was done, where the list above left it open:
 
-- The generated files are in `obj/<configuration>/cookcc`. MSBuild compares with a stamp, and the tool starts Java only
-  if the `.xcc`, the jar or its own version changed; the warnings of CookCC are shown again whenever the tool runs.
+- The generated files are in `obj/<configuration>/cookcc`. Builds that differ in something else, such as the runtime, share
+  that folder: the tool lets one in after the other, and the name of `cookcc.<hash>.done` has a hash of the options of the
+  last good run.
+- A run with a warning is not kept as a good one, so each build has the warning again, without starting Java. Otherwise
+  `-warnaserror` would fail only once.
+- MSBuild compares the times with that file, and the tool starts Java only if the `.xcc`, the jar or its own version changed.
 - After a failed run there is no generated file in `obj`. In a `CookCCCodeFolder`, which may be under version control, it
   stays, and the source generator warns that it is out of date (COOKCC080).
 - `CookCCGenerate=false` builds without Java, from generated files that are checked in.

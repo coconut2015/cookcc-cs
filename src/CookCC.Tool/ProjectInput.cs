@@ -17,7 +17,8 @@ namespace CookCC.Tool;
 
 /// <summary>
 /// What the build knows about a project, from a response file with one <c>key=value</c> on each line: <c>roslyn</c>,
-/// <c>langversion</c>, <c>nullable</c>, <c>jar</c>, <c>output</c>, <c>code</c>, <c>header</c>, <c>tools</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
+/// <c>langversion</c>, <c>nullable</c>, <c>jar</c>, <c>output</c>, <c>code</c>, <c>header</c>, <c>done</c>,
+/// <c>tools</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
 /// </summary>
 internal sealed class ProjectInput
 {
@@ -41,6 +42,9 @@ internal sealed class ProjectInput
 
     /// <summary>A file with the header of the generated files, or null.</summary>
     public string? HeaderFile { get; private set; }
+
+    /// <summary>The name of a file to write into the output folder after a good run, or null.</summary>
+    public string? Done { get; private set; }
 
     /// <summary>The symbols for <c>#if</c>.</summary>
     public List<string> Symbols { get; } = [];
@@ -102,6 +106,9 @@ internal sealed class ProjectInput
                     break;
                 case "header":
                     input.HeaderFile = value == "" ? null : value;
+                    break;
+                case "done":
+                    input.Done = value == "" ? null : value;
                     break;
                 case "define":
                     // DefineConstants as it is in MSBuild
