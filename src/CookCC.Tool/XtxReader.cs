@@ -133,7 +133,8 @@ internal sealed class XtxReader
         {
             "full" => ["accept", "next"],
             "ecs" => ["accept", "ecs", "next"],
-            // the state after the end of the input has no way on, and CookCC gives such a state a default
+            // CookCC can leave out "default", but only lexers for bytes have been seen without it, and the tool always
+            // asks for Unicode
             "compressed" => ["accept", "ecs", "base", "next", "check", "default"],
             _ => throw Wrong (element, $"unknown table \"{table}\""),
         });
@@ -339,6 +340,7 @@ internal sealed class XtxReader
     private ToolException Wrong (XElement element, string message)
     {
         return new ToolException (ToolException.CookCCFailed,
-            $"{_file}, line {((IXmlLineInfo)element).LineNumber}: <{element.Name.LocalName}>: {message}");
+            $"cannot use CookCC's tables, which is not a mistake in the grammar: {_file}, line {((IXmlLineInfo)element).LineNumber}: "
+                + $"<{element.Name.LocalName}>: {message}");
     }
 }
