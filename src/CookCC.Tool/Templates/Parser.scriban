@@ -1,0 +1,411 @@
+{{~ ## YyParse (), the calls of the rule actions, the values of the symbols and the tables of the parser, after the Java
+template of CookCC. ApiWriter has the other part of a parser. The data is in ParserWriter and SymbolValues. ## ~}}
+private partial int YyRunParser ()
+{
+    if (_yyStackSize == 0)
+    {
+        YySymbol bottom = default;
+        {{~ if position ~}}
+        YyFindEnd ();
+        bottom.Start = _yyEnd.Copy ();
+        bottom.End = bottom.Start;
+        {{~ end ~}}
+        YyPush (ref _yyStack, ref _yyStackSize, bottom);
+    }
+    {{~ if capture ~}}
+    global::System.Collections.Generic.List<(int Token, object? Value)>? captured = null;
+    {{~ end ~}}
+    while (true)
+    {
+        if (_yyLookaheadCount == 0)
+        {
+            YySymbol next = default;
+            _yyValue = default;
+            next.Token = YyLex ();
+            {{~ if !has_lexer ~}}
+            _yyValue.SetObject (YyValue ());
+            {{~ end ~}}
+            {{~ if ignore ~}}
+            int kind = YyTables.Column (next.Token);
+            if (kind == 3)
+            {
+                continue;
+            }
+            {{~ end ~}}
+            {{~ if capture ~}}
+            if (kind == 4)
+            {
+                (captured ??= []).Add ((next.Token, _yyValue.Get ()));
+                continue;
+            }
+            next.Captured = captured;
+            captured = null;
+            {{~ end ~}}
+            next.Value = _yyValue;
+            {{~ if position ~}}
+            YyFindEnd ();
+            next.Start = _yyStart.Copy ();
+            next.End = _yyEnd.Copy ();
+            {{~ end ~}}
+            YyPush (ref _yyLookaheads, ref _yyLookaheadCount, next);
+            _yyErrorPrinted = false;
+        }
+
+        ref YySymbol lookahead = ref _yyLookaheads[_yyLookaheadCount - 1];
+        int column = YyTables.Column (lookahead.Token);
+        int state = YyTables.Action (_yyStack[_yyStackSize - 1].State, column);
+        if (state > 0)
+        {
+            // shift
+            lookahead.State = state;
+            YyPush (ref _yyStack, ref _yyStackSize, lookahead);
+            YyPopLookahead ();
+            continue;
+        }
+        if (state == 0)
+        {
+            if (!_yyInError)
+            {
+                YySymbol error = default;
+                error.Token = 1;
+                {{~ if position ~}}
+                // it covers nothing yet
+                error.Start = lookahead.Start;
+                error.End = lookahead.Start;
+                {{~ end ~}}
+                if (YyParseError (lookahead.Token))
+                {
+                    return YyEndParse (1);
+                }
+                YyPush (ref _yyLookaheads, ref _yyLookaheadCount, error);
+                _yyInError = true;
+            }
+            else if (column == 1)
+            {
+                // look for a state that takes the error token
+                if (_yyStackSize == 1)
+                {
+                    return YyEndParse (1);
+                }
+                {{~ if position ~}}
+                YyCover (ref lookahead, _yyStack[_yyStackSize - 1], true);
+                {{~ end ~}}
+                _yyStack[--_yyStackSize] = default;
+            }
+            else
+            {
+                // skip the token, unless it is the end of the input
+                if (column == 0)
+                {
+                    return YyEndParse (1);
+                }
+                {{~ if position ~}}
+                if (_yyStack[_yyStackSize - 1].Token == 1)
+                {
+                    YyCover (ref _yyStack[_yyStackSize - 1], lookahead, false);
+                }
+                {{~ end ~}}
+                YyPopLookahead ();
+            }
+            continue;
+        }
+
+        // reduce
+        _yyInError = false;
+        int rule = -state;
+        if (rule == 1)
+        {
+            return YyEndParse (0);
+        }
+        _yyRuleBase = _yyStackSize - YyTables.ParserLengths[rule] - 1;
+        YySymbol reduced = default;
+        reduced.Token = state;
+        reduced.State = YyTables.Goto (_yyStack[_yyRuleBase].State, rule);
+        {{~ if position ~}}
+        YyFindRule ();
+        reduced.Start = _yyRuleStart;
+        reduced.End = _yyRuleEnd;
+        {{~ end ~}}
+        _yyValue = default;
+        if (YyReduce (rule) is int result)
+        {
+            return YyEndParse (result);
+        }
+        reduced.Value = _yyValue;
+        // cleared, so that the stack does not keep the values alive
+        global::System.Array.Clear (_yyStack, _yyRuleBase + 1, _yyStackSize - _yyRuleBase - 1);
+        _yyStackSize = _yyRuleBase + 1;
+        YyPush (ref _yyStack, ref _yyStackSize, reduced);
+    }
+}
+
+protected partial object? YyGetValue (int arg)
+{
+    return YyArgument (arg).Value.Get ();
+}
+
+protected partial void YySetValue (object? value)
+{
+    _yyValue.SetObject (value);
+}
+
+protected partial string GetSymbolName (int symbol)
+{
+    switch (symbol)
+    {
+        case 0:
+            return "$";
+        case 1:
+            return "error";
+        case '\n':
+            return "'\\n'";
+        case '\r':
+            return "'\\r'";
+        case '\t':
+            return "'\\t'";
+        case '\\':
+            return "'\\\\'";
+        case > 1 and < ' ':
+        case >= 127 and < 256:
+            return "'\\x" + symbol.ToString ("x") + "'";
+        case >= ' ' and < 127:
+            return "'" + (char)symbol + "'";
+        default:
+            return YyTables.TokenName (symbol) ?? "token " + symbol;
+    }
+}
+
+protected partial string YyGetTokenName (int token)
+{
+    return token == 0 ? "end of input" : YyTables.ReadableName (token) ?? GetSymbolName (token);
+}
+
+protected partial bool IsUnhandledTerminal (int token)
+{
+    return YyTables.Column (token) == 2;
+}
+
+protected partial int[] YyGetExpectedTokens ()
+{
+    global::System.Collections.Generic.List<int> tokens = [];
+    if (_yyStackSize > 0)
+    {
+        foreach (int token in YyTables.ParserTokens)
+        {
+            if (YyIsExpected (YyTables.Column (token)))
+            {
+                tokens.Add (token);
+            }
+        }
+    }
+    return tokens.ToArray ();
+}
+
+private partial bool YyIsExpected (int column)
+{
+    int size = _yyStackSize;
+    int[] states = new int[size + 16];
+    for (int i = 0; i < size; ++i)
+    {
+        states[i] = _yyStack[i].State;
+    }
+    // the limit is for ambiguous grammars that can reduce for ever
+    for (int steps = size + 10000; steps > 0; --steps)
+    {
+        int state = YyTables.Action (states[size - 1], column);
+        if (state >= 0)
+        {
+            return state > 0;
+        }
+        if (state == -1)
+        {
+            return column == 0;
+        }
+        size -= YyTables.ParserLengths[-state];
+        if (size == states.Length)
+        {
+            global::System.Array.Resize (ref states, 2 * size);
+        }
+        states[size] = YyTables.Goto (states[size - 1], -state);
+        ++size;
+    }
+    return false;
+}
+
+private partial int? YyReduce (int rule)
+{
+    switch (rule)
+    {
+        {{~ for r in rules ~}}
+        case {{ r.value }}: // {{ r.comment }}
+            {{~ if r.statement ~}}
+            {{ r.statement }}
+            {{~ end ~}}
+            return {{ r.result }};
+        {{~ end ~}}
+        default:
+            throw new global::System.InvalidOperationException ("The tables of the parser are wrong.");
+    }
+}
+
+private partial struct YySymbolValue
+{
+    // 0 for no value, 1 for an object, or the number of the field
+    private int _field;
+    private object? _object;
+    {{~ for f in fields ~}}
+    private {{ f.type }} _value{{ f.number }};
+    {{~ end ~}}
+
+    public object? Get ()
+    {
+        {{~ if fields.size > 0 ~}}
+        switch (_field)
+        {
+            {{~ for f in fields ~}}
+            case {{ f.number }}:
+                return _value{{ f.number }};
+            {{~ end ~}}
+            default:
+                return _object;
+        }
+        {{~ else ~}}
+        return _object;
+        {{~ end ~}}
+    }
+
+    public object? GetObject ()
+    {
+        return _field == 1 ? _object : throw NoValue ();
+    }
+
+    public void SetObject (object? value)
+    {
+        _field = 1;
+        _object = value;
+    }
+    {{~ # YySetValue () gives an object, also for a value type ~}}
+    {{~ for f in fields ~}}
+
+    public {{ f.type }} Get{{ f.number }} ()
+    {
+        return _field == {{ f.number }} ? _value{{ f.number }} : _field == 1 ? ({{ f.type }})_object! : throw NoValue ();
+    }
+
+    public void Set{{ f.number }} ({{ f.type }} value)
+    {
+        _field = {{ f.number }};
+        _value{{ f.number }} = value;
+    }
+    {{~ end ~}}
+
+    private static global::System.InvalidOperationException NoValue ()
+    {
+        return new global::System.InvalidOperationException (
+            "A token has no value: the action that returned it as a result did not call YySetValue ().");
+    }
+}
+
+private static partial class YyTables
+{
+    // The column of a token in the tables.
+    public static int Column (int token)
+    {
+        {{~ if columns_of_tokens ~}}
+        if ((uint)token < 256)
+        {
+            return ParserClasses[token];
+        }
+        switch (token)
+        {
+            {{~ for t in columns_of_tokens ~}}
+            case {{ t.number }}:
+                return {{ t.column }};
+            {{~ end ~}}
+            default:
+                return {{ unhandled }};
+        }
+        {{~ else ~}}
+        return (uint)token < {{ token_count }} ? ParserClasses[token] : {{ unhandled }};
+        {{~ end ~}}
+    }
+
+    // What to do in a state: a state to shift to, the negative number of a rule to reduce, or 0 for an error.
+    public static int Action (int state, int symbol)
+    {
+        {{~ if !compressed ~}}
+        return ParserNext[state * {{ columns }} + symbol];
+        {{~ else ~}}
+        {{~ if !has_default ~}}
+        int place = symbol + ParserBase[state];
+        return ParserCheck[place] == state ? ParserNext[place] : 0;
+        {{~ else ~}}
+        while (ParserCheck[symbol + ParserBase[state]] != state)
+        {
+            state = ParserDefault[state];
+            if (state >= {{ table_states }})
+            {
+                symbol = {{ has_meta ? "ParserMeta[symbol]" : "0" }};
+            }
+        }
+        return ParserNext[symbol + ParserBase[state]];
+        {{~ end ~}}
+        {{~ end ~}}
+    }
+
+    // The state after the symbol that a rule defines.
+    public static int Goto (int state, int rule)
+    {
+        {{~ if !compressed ~}}
+        return ParserNext[state * {{ columns }} + ParserLeft[rule]];
+        {{~ else ~}}
+        int symbol = ParserLeft[rule] - {{ used_terminals }};
+        int row = state + {{ base_add }};
+        {{~ if !has_goto_default ~}}
+        int place = symbol + ParserBase[row];
+        return ParserCheck[place] == row ? ParserNext[place] : 0;
+        {{~ else ~}}
+        while (ParserCheck[symbol + ParserBase[row]] != row)
+        {
+            row = ParserGotoDefault[row - {{ base_add }}];
+        }
+        return ParserNext[symbol + ParserBase[row]];
+        {{~ end ~}}
+        {{~ end ~}}
+    }
+
+    // The name of a token in the grammar, or null.
+    public static string? TokenName (int token)
+    {
+        switch (token)
+        {
+            {{~ for t in token_names ~}}
+            case {{ t.number }}:
+                return {{ t.name }};
+            {{~ end ~}}
+            default:
+                return null;
+        }
+    }
+
+    // The name of a token from [TokenName], or null.
+    public static string? ReadableName (int token)
+    {
+        switch (token)
+        {
+            {{~ for t in readable_names ~}}
+            case {{ t.number }}:
+                return {{ t.name }};
+            {{~ end ~}}
+            default:
+                return null;
+        }
+    }
+
+    {{~ for table in tables ~}}
+    {{~ if !for.first ~}}
+
+    {{~ end ~}}
+    {{ include "Table" | string.rstrip }}
+    {{~ end ~}}
+}
