@@ -138,7 +138,7 @@ public partial class DocumentationTest
             Api ("", Rule).Where (m => !both.ContainsKey (m.Key) || Summary (m.Value) != Summary (both[m.Key])));
         Dictionary<string, BaseTypeDeclarationSyntax> shared = SharedTypes ().ToDictionary (t => t.Identifier.Text);
         Section ("ASTNode and ASTListNode", $"``ASTNode``: {Summary (shared["ASTNode"])}\n\n``ASTListNode``, its subclass: {Summary (shared["ASTListNode"])}\n\n"
-            + "They are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. "
+            + "Both are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. "
             + "All grammars of a project share them.",
             ((ClassDeclarationSyntax)shared["ASTNode"]).Members.Where (m => m.Modifiers.Any (SyntaxKind.PublicKeyword))
                 .Where (m => m.GetLeadingTrivia ().ToFullString ().Contains ("<summary>")).ToDictionary (Declaration));

@@ -169,6 +169,22 @@ public class ParserTest
         Assert.Equal ("null []=0", Run (parser, ";"));
     }
 
+    /// <summary>The class of the value says whether it is a list.</summary>
+    [Theory]
+    [InlineData ("(NUMBER ',')+", "1,2,", "ASTListNode 4")]
+    [InlineData ("(NUMBER ',')*", "", "ASTListNode 0")]
+    [InlineData ("(',' | NUMBER '-')+", ",1-", "ASTListNode 2")]
+    [InlineData ("(NUMBER*)?", "1 2", "ASTListNode 2")]
+    [InlineData ("(NUMBER ',')?", "1,", "ASTNode 2")]
+    public void ClassOfANode (string rhs, string input, string expected)
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + $$"""
+            [Rule ("s", "'*' {{rhs}} ';'")] void S (object? start, object? value) => Console.Write (value!.GetType ().Name + " " + ((ASTNode)value).Count);
+            """);
+
+        Assert.Equal (expected + "=0", Run (parser, "*" + input + ";"));
+    }
+
     /// <summary>The generated code must not take a class of the user for the one of CookCC.</summary>
     [Fact]
     public void OwnClassNamedASTNode ()
