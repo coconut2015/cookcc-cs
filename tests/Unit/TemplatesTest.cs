@@ -56,7 +56,7 @@ public class TemplatesTest
         ScriptRuntimeException ex = Assert.Throws<ScriptRuntimeException> (() => Templates.Write ("Lexer", new { Compressed = true }));
 
         Assert.Contains ("Lexer(", ex.Message);
-        Assert.Contains ("has_default", ex.Message);
+        Assert.Contains ("table_states", ex.Message);
         Assert.Throws<InvalidOperationException> (() => Templates.Write ("None", new { }));
     }
 }

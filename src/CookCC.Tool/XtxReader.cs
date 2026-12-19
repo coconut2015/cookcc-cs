@@ -133,7 +133,8 @@ internal sealed class XtxReader
         {
             "full" => ["accept", "next"],
             "ecs" => ["accept", "ecs", "next"],
-            "compressed" => ["accept", "ecs", "base", "next", "check"],
+            // the state after the end of the input has no way on, and CookCC gives such a state a default
+            "compressed" => ["accept", "ecs", "base", "next", "check", "default"],
             _ => throw Wrong (element, $"unknown table \"{table}\""),
         });
         bool eob = Flag (element, "eob");

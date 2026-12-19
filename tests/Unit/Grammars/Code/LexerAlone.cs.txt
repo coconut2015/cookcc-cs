@@ -1,0 +1,31 @@
+using CookCC;
+
+[CookCCOption (Bol = true, LineMode = true, Position = true)]
+public partial class LexerAlone
+{
+    // numbers of its own
+    [CookCCToken]
+    private enum Token { WORD = 500, NUMBER = 300, KEY }
+
+    [Lex ("^#.*")]
+    private void Comment () { }
+
+    [Lex ("[0-9]+", Token = Token.NUMBER)]
+    private long Number () => long.Parse (YyText ());
+
+    [Lex ("for/[ ]", Token = Token.KEY)]
+    private void Key () { }
+
+    // the lexer has to go back to "a" after "ab" and "abc"
+    [Lex ("a|abcd")]
+    private Token Word () => Token.WORD;
+
+    [Lex ("(?<name>[a-z]+)=")]
+    private void Assign () => Begin (VALUE);
+
+    [Lex ("x+/y*z", State = "VALUE")]
+    private void Value () => Begin (INITIAL);
+
+    [Lex (".|\\n", State = "INITIAL, VALUE")]
+    private void Other () { }
+}

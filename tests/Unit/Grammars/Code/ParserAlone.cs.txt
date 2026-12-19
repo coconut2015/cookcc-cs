@@ -1,0 +1,16 @@
+using CookCC;
+
+[CookCCOption]
+public partial class ParserAlone
+{
+    [CookCCToken]
+    private enum Token { WORD = 300, END = 400 }
+
+    private int YyLex () => 0;
+
+    [Rule ("text", "")]
+    private void Start () { }
+
+    [Rule ("text", "text WORD END", Args = new[] { 2 })]
+    private void Word (string word) { }
+}

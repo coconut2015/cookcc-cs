@@ -7,9 +7,6 @@ number of the row is the accept value. ## ~}}
 {{~ accept = compressed ? "accept[state]" : "next[state]" ~}}
 {{~ ## from "state" to "to", which is 0 if there is no next state ## ~}}
 {{~ capture transition ~}}
-{{~ if !has_default ~}}
-to = check[symbol + bases[state]] == state ? next[symbol + bases[state]] : 0;
-{{~ else ~}}
 to = state;
 while (check[symbol + bases[to]] != to)
 {
@@ -20,7 +17,6 @@ while (check[symbol + bases[to]] != to)
     }
 }
 to = next[symbol + bases[to]];
-{{~ end ~}}
 {{~ end ~}}
 {{~ transition = transition | string.rstrip ~}}
 public partial int YyLex ()
@@ -41,9 +37,7 @@ public partial int YyLex ()
     var bases = YyTables.Base;
     var next = YyTables.Next;
     var check = YyTables.Check;
-    {{~ if has_default ~}}
     var defaults = YyTables.Default;
-    {{~ end ~}}
     {{~ if has_meta ~}}
     var meta = YyTables.Meta;
     {{~ end ~}}

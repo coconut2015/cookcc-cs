@@ -56,7 +56,6 @@ internal sealed class LexerWriter
         return Templates.Write ("Lexer", new
         {
             Compressed = _compressed,
-            HasDefault = Has ("Default"),
             HasMeta = Has ("Meta"),
             // the number of states in the tables
             TableStates = _compressed ? _lexer.Stats["states"] : 0,
