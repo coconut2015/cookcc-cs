@@ -1,8 +1,8 @@
 # CookCC C# front end: grammar on the code
 
-Status: design draft, 2026-12-17. Nothing is implemented; [PLAN.md](PLAN.md) says in what order it
-will be. It uses the XML Table Exchange (XTX) format of CookCC, which is on cookcc master but not in
-a release yet: https://github.com/coconut2015/cookcc/issues/93.
+Status: design draft, 2026-12-17, with the findings of [SPIKES.md](SPIKES.md). Only the spikes exist;
+[PLAN.md](PLAN.md) says in what order it will be. It uses the XML Table Exchange (XTX) format of CookCC,
+which is on cookcc master but not in a release yet: https://github.com/coconut2015/cookcc/issues/93.
 
 ## 1. Summary
 
@@ -92,8 +92,8 @@ found by CookCC in the build step, which reports them at the attribute through t
 
 ### The build step part
 
-The MSBuild step from the NuGet package runs before the compiler. It reads the grammar with Roslyn,
-writes `.xcc` with an `id` for each pattern and rule, runs CookCC (`-lang xtx`) and writes
+The MSBuild step from the NuGet package runs before the compiler. It reads the grammar with the Roslyn of
+the SDK, writes `.xcc` with an `id` for each pattern and rule, runs CookCC (`-lang xtx`) and writes
 `Calculator.cookcc.cs`: the tables, `YyLex ()`, `YyParse ()` and the switch that calls the user's
 actions. It uses only the API from the generator's part, and both come from the same package version.
 
@@ -102,7 +102,10 @@ When it writes the file:
 - The step declares its inputs (the grammar source, the tool and CookCC versions) and its output, so
   MSBuild skips it, and starts no JVM, when nothing has changed.
 - When the step does run, the tool writes the file only if its content changed, so an edit to an
-  action alone leaves the file and its timestamp as they were.
+  action alone leaves the file and its timestamp as they were. MSBuild compares times, so the output it
+  watches is a separate stamp file (SPIKES.md, spike 4).
+- With several target frameworks the step runs once, for the first one, and all of them use the file.
+- Hot reload does not run the step: a changed grammar needs a build.
 - The automatic step is optional: a user can run the tool by hand and check the generated file in,
   as many Java users do with the generated parent class.
 

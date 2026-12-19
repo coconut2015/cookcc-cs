@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <DefineConstants Condition="'$(NoEmbed)' == 'true'">$(DefineConstants);COOKCC_NO_EMBED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Generator/Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- the compiler of the first .NET 8 SDK, with -p:OldCompiler=true -->
+    <PackageReference Condition="'$(OldCompiler)' == 'true'" Include="Microsoft.Net.Compilers.Toolset" Version="4.8.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

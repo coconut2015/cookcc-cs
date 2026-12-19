@@ -1,7 +1,7 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19; nothing is implemented. [DESIGN.md](DESIGN.md) says what the tool is
-and why; this file says in what order to build it and how to tell each step is done.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)). [DESIGN.md](DESIGN.md) says what
+the tool is and why; this file says in what order to build it and how to tell each step is done.
 
 ## 1. Where things stand
 
@@ -22,13 +22,13 @@ and why; this file says in what order to build it and how to tell each step is d
 | 1 | .NET versions | **.NET 8 and newer**, for the tool and for the generated code. No .NET Framework, no .NET Standard, except that the source generator itself has to be built for `netstandard2.0`, since it runs in the compiler. | owner, 2026-12-19 |
 | 2 | Java | The JDK from `JAVA_HOME`, else `java` on the `PATH`. No bundled runtime. | owner |
 | 3 | Shape | A partial class: API from a source generator, tables and drivers from the build step (DESIGN.md section 3). | owner, design |
-| 4 | Language level of the generated code | **C# 12**, the default of .NET 8, so no `LangVersion` is needed. The generated code has no NuGet dependency. | proposed |
-| 5 | Roslyn version | **4.8**, which comes with the first .NET 8 SDK and Visual Studio 2022 17.8. A newer one would not load there. | proposed |
-| 6 | Attribute names | `Lex`, `Rule`, `Shortcut`, ... as in Java, without a prefix, in the namespace **`CookCC`**. A clash is solved with `using` or a full name. | proposed |
-| 7 | Where the attributes are defined | The source generator adds them to the project as `internal` types, so a built program needs no CookCC assembly. | proposed |
-| 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` and `full` use pre-multiplied rows, as in Java and C++. | proposed, M0 measures it |
-| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. `YyGetValue (n)` still returns `object?`. | proposed, M0 measures it |
-| 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). Anything else is an error at the rule. | proposed |
+| 4 | Language level of the generated code | **C# 12**, the default of .NET 8, so no `LangVersion` is needed. The generated code has no NuGet dependency. | confirmed, M0 |
+| 5 | Roslyn version | The source generator: **4.8**, which comes with the first .NET 8 SDK and Visual Studio 2022 17.8. A newer one would not load there. The tool: compiled against 4.8, but it **loads the Roslyn of the SDK** that builds the project, since 4.8 cannot read newer C#. It runs with `RollForward` `LatestMajor`. | changed, M0 |
+| 6 | Attribute names | `Lex`, `Rule`, `Shortcut`, ... as in Java, without a prefix, in the namespace **`CookCC`**. A clash is solved with `using` or a full name. | confirmed: M0 found nothing against it |
+| 7 | Where the attributes are defined | The source generator adds them to the project as `internal` types **marked `[Embedded]`**, so a built program needs no CookCC assembly and `InternalsVisibleTo` causes no warnings. | changed, M0 |
+| 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` and `full` use pre-multiplied rows, as in Java and C++. The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
+| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types uses plain `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
+| 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0; the conversions themselves are tested in M5 |
 | 11 | Rules that return `int` | `int` ends the parse **only in a rule of the start symbol**; in other rules it is an ordinary value. See below. | proposed, **needs the owner's answer before M5** |
 | 12 | Test library | xUnit. | proposed |
 
@@ -40,6 +40,9 @@ difference from Java and C++. The alternative is the Java rule, with an error or
 outside the start symbol.
 
 ## 3. Scope of the first version (0.1)
+
+This is the minimum to be done. There is no 0.1 release: no tag, no GitHub release and nothing on nuget.org.
+What comes after the minimum is decided then (owner, 2026-12-19).
 
 In:
 
@@ -53,6 +56,7 @@ In:
 - `Position`: lines, columns and offsets in the lexer and the parser.
 - Messages from cookcc-cs and from CookCC at the place in the C# source, in the IDE and in builds.
 - A NuGet package with the source generator, the build step and the command line tool.
+- Documentation, built from `docs_src/` (owner, 2026-12-19).
 
 Later: byte lexers, `-eob`, debug output, `TreeRule` and AST classes, one grammar split into separate
 lexer and parser classes, writing `.xcc` for other uses.
@@ -73,6 +77,7 @@ tests/
     Run/                   generate, compile, run on inputs and compare the output
     Package/               projects that use the .nupkg
 examples/Calculator/
+docs_src/                  the documentation, built with Sphinx as in cookcc
 ```
 
 ## 5. Milestones
@@ -167,20 +172,39 @@ Done when: the ported tests pass in every table format on .NET 8 and the newest 
 
 Done when: the ported tests pass in both table formats, and README's example compiles and runs.
 
-### M6. The NuGet package and the first release
+### M6. The NuGet package
 
 - The package: the generator under `analyzers/`, the tool under `tools/`, `.props` and `.targets`. It
   is a development dependency, so it does not reach the users of a library. Options as MSBuild
   properties, such as `CookCCJar`.
-- The build step: inputs and outputs so that MSBuild skips it, `dotnet clean`, the file in `obj/` by
-  default or next to the grammar to be checked in, and projects with several target frameworks.
+- The build step, after the targets of spike 4: a stamp file so that MSBuild skips it, `dotnet clean`,
+  the file in `obj/` by default or next to the grammar to be checked in, and projects with several target
+  frameworks. It starts Java only when the `.xcc` changed, and deletes the files of grammars that are
+  gone.
+- A warning from the source generator when the generated file does not fit the grammar, through a hash of
+  the model in the file: hot reload, a file checked in too early, a rule inside `#if` for another target
+  framework.
+- The checks in Visual Studio and VS Code that SPIKES.md lists, by a person.
 - The jar: `CookCCJar`, else the `COOKCC_JAR` environment variable. Whether the package carries the jar is for
   the owner to decide once CookCC 1.0 is out.
 - `examples/Calculator`, a README with quick start and tables of attributes and options, macOS in CI.
 - A benchmark against CookCC's Java lexers on the same text.
 
 Done when: the example builds from the package alone on Linux, macOS and Windows, with no change in a
-second build, and the owner says to tag 0.1. Publishing to nuget.org also needs the owner's word.
+second build. Tagging and publishing are not part of it.
+
+### M7. Documentation
+
+- `docs_src/` in reStructuredText with Sphinx, as in cookcc: getting started, each attribute and option,
+  the generated API, the build step and its MSBuild properties, messages (`COOKCC001`, ...), and what
+  differs from Java.
+- The tables of attributes, options and messages are written from the source by a script, so they cannot
+  go out of date.
+- The examples in the text are compiled and run by the tests.
+- CI builds the documentation with warnings as errors. Where it is published is for the owner to decide.
+
+Done when: the documentation builds in CI without warnings, and a test fails when an attribute, option or
+message has no entry.
 
 ## 6. Testing rules
 
@@ -193,6 +217,7 @@ second build, and the owner says to tag 0.1. Publishing to nuget.org also needs 
 
 ## 7. Working rules
 
+- Work is committed locally, reported to the CookCC session for review, and pushed to master once approved.
 - Code style follows cookcc's CODE_STYLE.md where it fits C#: 4 spaces, braces on their own line and
   always there, a space before `(`, C# casing, and the Apache 2.0 header on new files. An
   `.editorconfig` carries it and `dotnet format` checks it in CI.

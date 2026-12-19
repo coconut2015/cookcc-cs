@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward Condition="'$(RollForward)' == ''">LatestMajor</RollForward>
+    <NoWarn>$(NoWarn);RS1035;RS1036;RS1041</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- compile against 4.8 and load the one of the SDK: an assembly next to the tool would win -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" ExcludeAssets="runtime" />
+    <Compile Include="../../Generator/ApiGenerator.cs" />
+  </ItemGroup>
+</Project>

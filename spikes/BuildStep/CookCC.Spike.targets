@@ -1,0 +1,68 @@
+<Project>
+  <PropertyGroup>
+    <CookCCTool>$(MSBuildThisFileDirectory)Tool/bin/Debug/net8.0/Tool.dll</CookCCTool>
+    <!-- one folder for all target frameworks -->
+    <CookCCOutputDir Condition="'$(CookCCOutputDir)' == ''">$(MSBuildProjectDirectory)/obj/cookcc/</CookCCOutputDir>
+    <!-- normalized, or Compile Remove misses it and the tool reads its own output -->
+    <CookCCOutput>$([MSBuild]::NormalizePath ('$(CookCCOutputDir)', 'Calculator.cookcc.cs'))</CookCCOutput>
+    <CookCCResponse>$(MSBuildProjectDirectory)/obj/cookcc/cookcc.rsp</CookCCResponse>
+    <CookCCStamp>$(MSBuildProjectDirectory)/obj/cookcc/cookcc.stamp</CookCCStamp>
+    <!-- several target frameworks: the first one does the work for all -->
+    <CookCCFramework Condition="'$(TargetFrameworks)' != ''">$([System.String]::Copy ('$(TargetFrameworks)').Split (';')[0])</CookCCFramework>
+    <CookCCRoslyn Condition="'$(CookCCRoslyn)' == ''">$(NetCoreRoot)/sdk/$(NETCoreSdkVersion)/Roslyn/bincore</CookCCRoslyn>
+    <CookCCDotnet>$(DOTNET_HOST_PATH)</CookCCDotnet>
+    <CookCCDotnet Condition="'$(CookCCDotnet)' == ''">$(NetCoreRoot)/dotnet.exe</CookCCDotnet>
+  </PropertyGroup>
+
+  <!-- Known to the IDE from the project file alone, once the file exists -->
+  <ItemGroup>
+    <Compile Include="$(CookCCOutput)" Condition="Exists ('$(CookCCOutput)') and '$(CookCCNoStaticItem)' != 'true'" />
+  </ItemGroup>
+
+  <!-- In every compile. The MSBuild task runs a target of one project with one set of properties only once,
+       also when two target frameworks ask for it at the same time. -->
+  <Target Name="CookCCGenerate" BeforeTargets="CoreCompile">
+    <MSBuild Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true' and '$(CookCCFramework)' != ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="CookCCRun" Properties="TargetFramework=$(CookCCFramework)" />
+    <MSBuild Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true' and '$(CookCCFramework)' == ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="CookCCRun" />
+    <ItemGroup>
+      <Compile Remove="$(CookCCOutput)" />
+      <Compile Include="$(CookCCOutput)" Condition="Exists ('$(CookCCOutput)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- FileWrites does not do it: dotnet clean takes only files in the folder of its own target framework.
+       A generated file outside obj is checked in, so it stays. -->
+  <Target Name="CookCCClean" AfterTargets="Clean">
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/obj/cookcc" />
+  </Target>
+
+  <Target Name="CookCCResponseFile" DependsOnTargets="ResolveReferences;BeforeCompile;FindReferenceAssembliesForReferences">
+    <ItemGroup>
+      <CookCCSource Include="@(Compile->'%(FullPath)')" />
+      <CookCCSource Remove="$(CookCCOutput)" />
+      <CookCCLine Include="roslyn=$(CookCCRoslyn)" />
+      <CookCCLine Include="langversion=$(LangVersion)" />
+      <CookCCLine Include="define=$([MSBuild]::Escape ('$(DefineConstants)'))" />
+      <CookCCLine Include="output=$(CookCCOutput)" />
+      <CookCCLine Include="@(ReferencePathWithRefAssemblies->'ref=%(FullPath)')" />
+      <CookCCLine Include="@(CookCCSource->'source=%(Identity)')" />
+    </ItemGroup>
+    <!-- also an input of the next target: it changes when a file or a reference is added or removed, or an option changes -->
+    <WriteLinesToFile File="$(CookCCResponse)" Lines="@(CookCCLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!-- The output keeps its time when its content does not change, so its age says nothing: only the stamp is in
+       Outputs, and a missing output removes the stamp. -->
+  <Target Name="CookCCCheckOutput">
+    <Delete Files="$(CookCCStamp)" Condition="!Exists ('$(CookCCOutput)')" />
+  </Target>
+
+  <Target Name="CookCCRun" DependsOnTargets="CookCCResponseFile;CookCCCheckOutput"
+          Inputs="@(CookCCSource);@(ReferencePathWithRefAssemblies);$(CookCCResponse);$(CookCCTool)" Outputs="$(CookCCStamp)">
+    <MakeDir Directories="$(CookCCOutputDir)" />
+    <Exec Command="&quot;$(CookCCDotnet)&quot; &quot;$(CookCCTool)&quot; &quot;$(CookCCResponse)&quot;" StandardOutputImportance="high" />
+    <Touch Files="$(CookCCStamp)" AlwaysCreate="true" />
+  </Target>
+</Project>
