@@ -145,6 +145,7 @@ What differs from the Java annotations, for the documentation in M7:
 - A lexer action without a `Token` must return `void`, `int` or the token enum.
 - `YyWrap`, `YyParseError`, and in a class without patterns `YyLex` and `YyValue`, are replaced by a method of the same name
   in the class, not by overriding. They are not virtual.
+- A lexer state cannot have the name of a generated method, such as `Echo`, since it is a constant.
 - `IsBol ()` and `SetBol ()` need the option `Bol`. `^` in patterns does not.
 - Left out: debug methods, `getStateString`, `yyPeekLookahead` and `yyPopLookahead`, `open` and `main`. The header from a file
   (DESIGN.md section 3) is not there yet.
@@ -219,6 +220,7 @@ Done when: the ported tests pass in both table formats, and README's example com
 - The jar: `CookCCJar`, else the `COOKCC_JAR` environment variable. Whether the package carries the jar is for
   the owner to decide once CookCC 1.0 is out.
 - `examples/Calculator`, a README with quick start and tables of attributes and options, macOS in CI.
+- The option for a file whose content is the header of the generated files (DESIGN.md, "File header").
 - A benchmark against CookCC's Java lexers on the same text.
 
 Done when: the example builds from the package alone on Linux, macOS and Windows, with no change in a
@@ -248,7 +250,8 @@ message has no entry.
 
 ## 7. Working rules
 
-- Work is committed locally, reported to the CookCC session for review, and pushed to master once approved.
+- Until M6 is done, work is pushed directly to master once its tests pass, and then reported to the CookCC session for
+  review (owner, 2026-12-19).
 - Code style follows cookcc's CODE_STYLE.md where it fits C#: 4 spaces, braces on their own line and
   always there, a space before `(`, C# casing, and the Apache 2.0 header on new files. An
   `.editorconfig` carries it and `dotnet format` checks it in CI.

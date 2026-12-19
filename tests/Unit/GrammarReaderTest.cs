@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+using CookCC.Grammar;
 using CookCC.Tool;
 using Microsoft.CodeAnalysis;
 
@@ -73,6 +74,25 @@ public class GrammarReaderTest
         Assert.Equal (["App"], Grammars (temp, "[CookCC.CookCCOption] class App (int primaryConstructor) { }", line));
     }
 
+    /// <summary>The compiler gives the generator full paths, so the tool has to sort the same ones.</summary>
+    [Fact]
+    public void RelativePathsAreSortedAsFullPaths ()
+    {
+        using TempDirectory temp = new TempDirectory ();
+        string folder = Path.GetDirectoryName (temp.Write ("Main.cs", "[CookCC.CookCCOption] partial class G { }"))!;
+        temp.Write ("a.cs", "partial class G { [CookCC.Lex (\"a\")] void A () { } }");
+        temp.Write ("b.cs", "partial class G { [CookCC.Lex (\"b\")] void B () { } }");
+        string relative = Path.GetRelativePath (Directory.GetCurrentDirectory (), folder);
+        string response = temp.Write ("cookcc.rsp", string.Join ("\n",
+            [.. new[] { "b.cs", "z/../a.cs", "Main.cs" }.Select (f => $"source={relative}/{f}"),
+            .. TestEnvironment.RuntimeAssemblies.Select (r => "ref=" + r)]));
+
+        INamedTypeSymbol grammar = Assert.Single (GrammarReader.FindGrammars (
+            GrammarReader.Compile (ProjectInput.Read (response))));
+
+        Assert.Equal (["a", "b"], ClassReader.Read (grammar, default).Model!.Lexes.Select (l => l.Pattern));
+    }
+
     [Fact]
     public void EmptyFileHasNoGrammar ()
     {
@@ -84,6 +104,7 @@ public class GrammarReaderTest
     [Theory]
     [InlineData ("langversion=99", "does not know C# 99")]
     [InlineData ("source=missing.cs", "missing.cs")]
+    [InlineData ("source=", "line 1: cannot read \"source=\"")]
     [InlineData ("ref=missing.dll", "missing.dll")]
     [InlineData ("unknown=1", "line 1: cannot read \"unknown=1\"")]
     [InlineData ("no equals sign", "line 1: cannot read \"no equals sign\"")]
