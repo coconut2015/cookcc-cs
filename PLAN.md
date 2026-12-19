@@ -1,7 +1,8 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)). [DESIGN.md](DESIGN.md) says what
-the tool is and why; this file says in what order to build it and how to tell each step is done.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)).
+[DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
+tell each step is done.
 
 ## 1. Where things stand
 
@@ -111,7 +112,8 @@ Done when: `SPIKES.md` answers all six, and decisions 4 to 10 are confirmed or c
 
 - The solution, an empty generator and `cookcc-cs --version` and `--help`.
 - GitHub Actions: build the CookCC jar at a pinned commit (cached), then build and test on Linux and
-  Windows, with the .NET 8 SDK and the newest one. macOS joins in M6.
+  Windows, with the .NET 8 SDK and the newest one, each the only SDK on the machine. macOS joins in M6.
+- The tool loads the Roslyn of that SDK and reads a small project (decision 5), as a test in each of those jobs.
 - Coverage with coverlet, uploaded to Codecov as in cookcc. Needs the `CODECOV_TOKEN` secret.
 
 Done when: CI is green with a test that runs the generator on an empty class and one that runs the jar.
@@ -135,7 +137,8 @@ Done when: golden tests cover each error with its line and column, and `--dump-m
 ### M3. `.xcc` out, XTX in
 
 - Write `.xcc` with ids, run CookCC with `-lang xtx`, read XTX (refuse a newer version), check the array
-  sizes. Java must run without a shell: `ProcessStartInfo.ArgumentList`.
+  sizes. Java must run without a shell: `ProcessStartInfo.ArgumentList`. It runs in the folder of the `.xcc`
+  with relative names, because Java 8 on Windows loses letters of an argument that are not in the code page.
 - Map messages back by `id`. A pattern `offset` becomes a column in the C# string: verbatim `@""`, raw
   `"""`, ordinary strings with escapes, and constants, where the attribute argument is the best place.
 - Characters outside ASCII in patterns work here, because the lexer is Unicode.
@@ -167,6 +170,8 @@ Done when: the ported tests pass in every table format on .NET 8 and the newest 
   shape against cookcc's `ASTListNode` and cookcc-cpp's `YYNode`.
 - `Position` in the lexer and the parser, with error messages that start with the line and column.
 - Port CookCC's Java parser tests.
+- Decide whether the parser clears a popped stack slot. With values in a struct, the slot keeps its object reference
+  until it is overwritten, so the garbage collector cannot take the object. Java's behavior is the reference.
 - Negative tests: each type error of decision 10, a symbol whose value can never be made, syntax errors with
   and without recovery, dropping the lookahead twice, a second `YyParse ()`.
 
@@ -181,6 +186,14 @@ Done when: the ported tests pass in both table formats, and README's example com
   the file in `obj/` by default or next to the grammar to be checked in, and projects with several target
   frameworks. It starts Java only when the `.xcc` changed, and deletes the files of grammars that are
   gone.
+- Debug and Release share `obj/cookcc` in the spike, and their symbols differ, so each switch runs the tool
+  again, and two builds at once write the same files. Use a folder for each configuration, or write to a
+  temporary file and rename it. Test both at once, and `dotnet publish -r`.
+- The CookCC jar is an input of the target too, and so is the path that `CookCCJar` or `COOKCC_JAR` gives.
+- The fallback for `DOTNET_HOST_PATH` must also work on Linux and macOS, where the program is not `dotnet.exe`.
+- "Only when the `.xcc` changed" also covers a changed jar, changed options and a last run that failed. A
+  failed run must not leave a stamp, a new `.xcc` or an old generated file that later builds take as good.
+  Test: an error, then a build without a change, which must show the error again.
 - A warning from the source generator when the generated file does not fit the grammar, through a hash of
   the model in the file: hot reload, a file checked in too early, a rule inside `#if` for another target
   framework.

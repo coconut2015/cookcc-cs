@@ -1,0 +1,131 @@
+# Builds the CookCC jar at a pinned commit, then builds and tests cookcc-cs on Linux and Windows, with the
+# oldest and the newest .NET SDK.
+#
+# To move to a newer CookCC, change COOKCC_COMMIT; the jar is cached per commit.
+# Coverage goes to Codecov if the repository has the CODECOV_TOKEN secret.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COOKCC_COMMIT: 49cff66f95a8d6dd4065ed9354f6cccd4d26792b
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  cookcc:
+    name: CookCC jar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore the jar
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: cookcc-jar
+          key: cookcc-jar-${{ env.COOKCC_COMMIT }}
+
+      - name: Check out CookCC
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: coconut2015/cookcc
+          ref: ${{ env.COOKCC_COMMIT }}
+          path: cookcc
+
+      - name: Set up JDK 8
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+          cache-dependency-path: cookcc/**/pom.xml
+
+      - name: Build the jar
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash cookcc/make.sh package --skip-tests -B
+          mkdir -p cookcc-jar
+          cp cookcc/dist/cookcc-1.0.0-SNAPSHOT.jar cookcc-jar/cookcc.jar
+
+      - name: Upload the jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: cookcc-jar
+          path: cookcc-jar/cookcc.jar
+          if-no-files-found: error
+
+  build:
+    name: Build and test (${{ matrix.os }}, .NET SDK ${{ matrix.sdk }})
+    needs: cookcc
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        sdk: ['8.0', '11.0']
+    defaults:
+      run:
+        shell: bash
+    env:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # The machines come with several SDKs. A folder of our own has only the one to test.
+      - name: Choose a folder for .NET
+        run: echo "DOTNET_INSTALL_DIR=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.sdk }}.x
+
+      - name: Check that it is the only SDK
+        run: |
+          dotnet --list-sdks
+          dotnet --list-runtimes
+          test "$(dotnet --list-sdks | cut -d. -f1,2)" = "${{ matrix.sdk }}"
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Download the CookCC jar
+        uses: actions/download-artifact@v8
+        with:
+          name: cookcc-jar
+          path: local
+
+      - name: Build
+        run: dotnet build cookcc-cs.sln -c Release
+
+      - name: Check the format
+        if: matrix.os == 'ubuntu-latest' && matrix.sdk == '11.0'
+        run: dotnet format cookcc-cs.sln --no-restore --verify-no-changes
+
+      - name: Test
+        run: >
+          dotnet test cookcc-cs.sln -c Release --no-build
+          --collect "XPlat Code Coverage" --results-directory TestResults
+
+      - name: Upload coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.sdk == '11.0' && env.CODECOV_TOKEN != ''
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./TestResults/*/coverage.cobertura.xml
+          disable_search: true
+          flags: unit
+          fail_ci_if_error: false

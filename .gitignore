@@ -1,4 +1,8 @@
 bin/
 obj/
+TestResults/
+.vs/
 *.binlog
+*.user
+# the CookCC jar for local work, and anything else that stays here
 /local/

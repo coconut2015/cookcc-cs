@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>cookcc-cs</AssemblyName>
+    <RootNamespace>CookCC.Tool</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The Roslyn of the SDK needs the runtime of the SDK: SPIKES.md, spike 5 -->
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only to compile. RoslynLoader loads the one of the SDK, and a copy next to the tool would win. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <Compile Include="../CookCC.Grammar/**/*.cs" LinkBase="Grammar" />
+    <InternalsVisibleTo Include="CookCC.Tests.Unit" />
+  </ItemGroup>
+</Project>
