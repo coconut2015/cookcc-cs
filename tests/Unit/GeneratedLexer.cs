@@ -49,7 +49,7 @@ internal sealed class GeneratedLexer
             ["langversion=12", "nullable=enable", "source=" + file, .. _references.Select (r => "ref=" + r)]));
         CSharpCompilation compilation = GrammarReader.Compile (ProjectInput.Read (response));
         GrammarBuilder builder = new GrammarBuilder (
-            CookCCRunner.Find (TestEnvironment.Jar, Environment.GetEnvironmentVariable), temp.Path);
+            () => CookCCRunner.Find (TestEnvironment.Jar, Environment.GetEnvironmentVariable), temp.Path);
         GrammarResult grammar = ClassReader.Read (GrammarReader.FindGrammars (compilation).Single (), default);
         XtxFile? tables = builder.Build (compilation, grammar, "out", out IReadOnlyList<ToolMessage> messages);
         Assert.True (tables != null, string.Join ("\n", messages));

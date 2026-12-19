@@ -33,7 +33,7 @@ public abstract class GrammarBuilderTest
         string response = temp.Write ("cookcc.rsp", string.Join ("\n",
             ["langversion=preview", "source=" + source, .. TestEnvironment.RuntimeAssemblies.Select (r => "ref=" + r)]));
         CSharpCompilation compilation = GrammarReader.Compile (ProjectInput.Read (response));
-        XtxFile? tables = new GrammarBuilder (Runner, temp.Path).Build (compilation,
+        XtxFile? tables = new GrammarBuilder (() => Runner, temp.Path).Build (compilation,
             ClassReader.Read (GrammarReader.FindGrammars (compilation).Single (), default), "out", out IReadOnlyList<ToolMessage> messages);
         return (tables, messages.Select (m => m.ToString ().Replace (source, "Grammar.cs")).ToArray ());
     }

@@ -132,7 +132,7 @@ public class CookCCRunnerTest
             () => Find (null, [.. RealJava, ("COOKCC_JAR", "missing.jar")]));
 
         Assert.All ([none, option, variable], ex => Assert.Equal (ToolException.NoJar, ex.Id));
-        Assert.Contains ("missing.jar (from --jar)", option.Message);
+        Assert.Contains ("no CookCC jar at missing.jar", option.Message);
         Assert.Contains ("missing.jar (from COOKCC_JAR)", variable.Message);
     }
 

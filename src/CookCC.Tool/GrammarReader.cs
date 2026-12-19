@@ -17,6 +17,7 @@ using System.Text;
 using CookCC.Grammar;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CookCC.Tool;
@@ -38,6 +39,30 @@ internal static class GrammarReader
         {
             ModelDump.Write ("grammar " + grammar.ToDisplayString (), ClassReader.Read (grammar, default), output);
         }
+    }
+
+    /// <summary>Reads the file with the header of the generated files.</summary>
+    /// <param name="input">the project.</param>
+    /// <returns>the header, or null if the project names no file.</returns>
+    /// <exception cref="ToolException">if the file cannot be read, or has something else than comments.</exception>
+    public static string? ReadHeader (ProjectInput input)
+    {
+        if (input.HeaderFile == null)
+        {
+            return null;
+        }
+        string header;
+        try
+        {
+            header = HeaderFile.Header (File.ReadAllText (input.HeaderFile));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ToolException (ToolException.BadInput, $"cannot read the header: {ex.Message}");
+        }
+        CompilationUnitSyntax root = SyntaxFactory.ParseCompilationUnit (header);
+        bool comments = root.EndOfFileToken.FullSpan.Length == root.FullSpan.Length && !root.ContainsDiagnostics && !root.ContainsDirectives;
+        return comments ? header : throw new ToolException (ToolException.BadInput, $"{input.HeaderFile} must have only comments");
     }
 
     /// <summary>Makes a compilation of a project.</summary>

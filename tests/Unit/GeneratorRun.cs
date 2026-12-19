@@ -17,6 +17,7 @@ using System.Collections.Immutable;
 using CookCC.Generator;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CookCC.Tests.Unit;
@@ -74,6 +75,16 @@ internal sealed class GeneratorRun
         Assert.True (all.Length == 0, string.Join ("\n", all));
     }
 
+    /// <summary>Runs the generator again with a file that the project names as the header.</summary>
+    /// <param name="text">the text of the file.</param>
+    public void SetHeader (string text)
+    {
+        HeaderText file = new HeaderText (text);
+        _driver = _driver.AddAdditionalTexts ([file, new HeaderText ("// another file")])
+            .WithUpdatedAnalyzerConfigOptions (new HeaderOptions (file));
+        Output = Run ();
+    }
+
     /// <summary>What a step of the generator gave, for each grammar.</summary>
     public IEnumerable<(object Value, IncrementalStepRunReason Reason)> Step (string name) =>
         Result.TrackedSteps.TryGetValue (name, out ImmutableArray<IncrementalGeneratorRunStep> steps) ? steps.SelectMany (s => s.Outputs) : [];
@@ -109,4 +120,29 @@ internal sealed class GeneratorRun
     }
 
     private static SyntaxTree Parse (string path, string text) => CSharpSyntaxTree.ParseText (text, path: path);
+
+    private sealed class HeaderText (string text) : AdditionalText
+    {
+        public override string Path => "Header.txt";
+
+        public override SourceText GetText (CancellationToken cancellationToken = default) => SourceText.From (text);
+    }
+
+    private sealed class HeaderOptions (AdditionalText? file) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions => new Options (false);
+
+        public override AnalyzerConfigOptions GetOptions (SyntaxTree tree) => new Options (false);
+
+        public override AnalyzerConfigOptions GetOptions (AdditionalText textFile) => new Options (textFile == file);
+
+        private sealed class Options (bool isHeader) : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue (string key, out string value)
+            {
+                value = "true";
+                return isHeader && key == "build_metadata.AdditionalFiles.CookCCHeader";
+            }
+        }
+    }
 }

@@ -329,6 +329,34 @@ public class ParserTest
             .Replace ("ENDED", "The parse has ended. Call Reset () before another one."), Run (parser, "1;|2|13;|3;"));
     }
 
+    /// <summary>Everything that the parser calls would change the stacks under it.</summary>
+    [Theory]
+    [InlineData ("YyParse ()", "1;")]
+    [InlineData ("Reset ()", "1;")]
+    [InlineData ("YyParse ()", "1 -")]
+    [InlineData ("Reset ()", "1 -")]
+    [InlineData ("YyParse ()", "1*")]
+    [InlineData ("Reset ()", "1*")]
+    public void CallsFromAnAction (string call, string input)
+    {
+        GeneratedLexer parser = Parser (Numbers + "[Lex (\"\\\\*\")] void Star () => Call (); void Call () { if (Calls) " + call + "; } public bool Calls = true; " + Rest + """
+            [Rule ("s", "NUMBER ';'")] void S (long n) => Call ();
+            bool YyParseError (int token) { Call (); return true; }
+            [Rule ("s", "'*' '-'")] void Other () { }
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                parser.SetInput (input);
+                try { parser.YyParse (); } catch (InvalidOperationException ex) { Console.Write (ex.Message); }
+                parser.Calls = false;
+                parser.Reset ();
+                parser.SetInput ("2;");
+                Console.Write (" " + parser.YyParse ());
+            }
+            """);
+
+        Assert.Equal ($"The parser is running, so an action cannot call {call}. 0", Run (parser, input));
+    }
+
     [Theory]
     [InlineData ("YyGetValue (0)")]
     [InlineData ("YyGetValue (3)")]

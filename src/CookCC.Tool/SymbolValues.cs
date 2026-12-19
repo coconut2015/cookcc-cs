@@ -15,6 +15,7 @@
  */
 using System.Globalization;
 using CookCC.Grammar;
+using Microsoft.CodeAnalysis;
 
 namespace CookCC.Tool;
 
@@ -68,7 +69,7 @@ internal sealed class SymbolValues
 
     /// <summary>Checks that each parameter of a rule action takes the values of its symbol.</summary>
     /// <param name="positions">where the parts of the grammar are.</param>
-    /// <returns>the errors.</returns>
+    /// <returns>the errors and warnings.</returns>
     public IReadOnlyList<ToolMessage> Check (IEnumerable<PositionOf> positions)
     {
         if (_parser == null)
@@ -91,7 +92,8 @@ internal sealed class SymbolValues
         }
         // a rule with several alternatives can have the same error in each
         return messages.Distinct ().Select (m => new ToolMessage (
-            true, m.Id, m.Range, m.ToDiagnostic ().GetMessage (CultureInfo.InvariantCulture))).ToList ();
+            Messages.Get (m.Id).DefaultSeverity == DiagnosticSeverity.Error, m.Id, m.Range,
+            m.ToDiagnostic ().GetMessage (CultureInfo.InvariantCulture))).ToList ();
     }
 
     private void CheckArgument (
@@ -125,6 +127,12 @@ internal sealed class SymbolValues
                 : sources.Count > 1 ? ". A parameter of type object? takes any value" : "";
             messages.Add (Message (Messages.ArgumentType, place, parameter.Name, method.Name, parameter.Type.Name, Number (arg),
                 Name (symbol), has + from + hint));
+        }
+        else if (!parameter.Type.CanBeNull && sources.FirstOrDefault (s => s.IsChecked && s.Type!.EndsWith ('?')) is Source missing)
+        {
+            // as the compiler does for a call
+            messages.Add (Message (Messages.ArgumentNull, place, parameter.Name, method.Name, parameter.Type.Name, Number (arg),
+                Name (symbol), missing.Type!, missing.Method!));
         }
     }
 

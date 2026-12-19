@@ -228,7 +228,7 @@ What differs from Java, for the documentation in M7:
 - **Types are checked.** A value that does not fit its parameter is an error in the build (COOKCC070), not a
   `ClassCastException`. A token without a value, a `void` action, `error` and a missing `x?` have no value, so they need
   a parameter that can be null. In code without nullable annotations every reference type can be.
-  Whether a result such as `string?` goes to a `string` parameter is not checked.
+  A result such as `string?` for a `string` parameter is a warning (COOKCC074).
 - Two things can only be checked when the parser runs: the values of a parser without a lexer, and a token that an action
   returned as a number and gave no value.
 - `*`, `+` and groups give a `YyNode`, a read-only list of `object?` with `Get<T> (i)`. It has no name or rule number,
@@ -237,7 +237,7 @@ What differs from Java, for the documentation in M7:
 - `Args` with a symbol that not every alternative of a rule has is an error (COOKCC072), and so is a symbol that no input
   can match (COOKCC073).
 - All tokens that the API gives or takes are the numbers of `YyLex ()`, so values of the enum if those are 256 or more.
-- After the parse has ended, `YyParse ()` throws until `Reset ()` is called. An action or lexer that throws does not end
+- An action cannot call `YyParse ()` or `Reset ()`. After the parse has ended, `YyParse ()` throws until `Reset ()` is called. An action or lexer that throws does not end
   the parse.
 - `GetCapturedTerminals` gives an empty list if there are none, not null.
 - `GetSymbolName` is for tokens only.

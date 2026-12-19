@@ -17,7 +17,7 @@ namespace CookCC.Tool;
 
 /// <summary>
 /// What the build knows about a project, from a response file with one <c>key=value</c> on each line: <c>roslyn</c>,
-/// <c>langversion</c>, <c>nullable</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
+/// <c>langversion</c>, <c>nullable</c>, <c>jar</c>, <c>output</c>, <c>code</c>, <c>header</c>, and any number of <c>define</c>, <c>ref</c> and <c>source</c>.
 /// </summary>
 internal sealed class ProjectInput
 {
@@ -29,6 +29,18 @@ internal sealed class ProjectInput
 
     /// <summary>The Nullable property.</summary>
     public string Nullable { get; private set; } = "disable";
+
+    /// <summary>The CookCC jar, or null.</summary>
+    public string? Jar { get; private set; }
+
+    /// <summary>The folder for what the tool writes, or null.</summary>
+    public string? Output { get; private set; }
+
+    /// <summary>The folder for the C# code, or null if it is the same one.</summary>
+    public string? Code { get; private set; }
+
+    /// <summary>A file with the header of the generated files, or null.</summary>
+    public string? HeaderFile { get; private set; }
 
     /// <summary>The symbols for <c>#if</c>.</summary>
     public List<string> Symbols { get; } = [];
@@ -75,6 +87,18 @@ internal sealed class ProjectInput
                     break;
                 case "nullable":
                     input.Nullable = value == "" ? "disable" : value;
+                    break;
+                case "jar":
+                    input.Jar = value == "" ? null : value;
+                    break;
+                case "output":
+                    input.Output = value == "" ? null : value;
+                    break;
+                case "code":
+                    input.Code = value == "" ? null : value;
+                    break;
+                case "header":
+                    input.HeaderFile = value == "" ? null : value;
                     break;
                 case "define":
                     // DefineConstants as it is in MSBuild

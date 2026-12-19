@@ -192,12 +192,13 @@ internal sealed partial class ClassReader
         }
         List<string> hooks = [];
         List<string> implemented = [];
-        CheckMembers (model, hooks, implemented);
+        CheckMembers (model, hooks, implemented, out string? builtFrom);
         return new GrammarResult (
             extendable ? model with { Hooks = new EquatableArray<string> (hooks) } : null,
             new EquatableArray<GrammarMessage> (_messages),
             new EquatableArray<PositionOf> (_positions),
-            new EquatableArray<string> (implemented));
+            new EquatableArray<string> (implemented),
+            builtFrom);
     }
 
     // ---- the class ----
@@ -323,8 +324,9 @@ internal sealed partial class ClassReader
 
     // Finds members of the user that have a name of ours: the methods that replace a default one, the ones that the
     // build step wrote, and mistakes.
-    private void CheckMembers (GrammarModel model, List<string> hooks, List<string> implemented)
+    private void CheckMembers (GrammarModel model, List<string> hooks, List<string> implemented, out string? builtFrom)
     {
+        builtFrom = null;
         HashSet<string> members = ApiWriter.Members (model);
         CheckStates (members);
         HashSet<string> generated = new HashSet<string> (model.HasLexer ? members.Concat (model.States) : members);
@@ -350,6 +352,7 @@ internal sealed partial class ClassReader
                 r.GetSyntax (_cancel) is TypeDeclarationSyntax t && t.Modifiers.Any (SyntaxKind.PartialKeyword)))
             {
                 // a type that the file of the build step adds to
+                builtFrom ??= built.GetMembers (ApiWriter.HashName).OfType<IFieldSymbol> ().FirstOrDefault ()?.ConstantValue as string;
                 continue;
             }
             if (plain && IsPartialWithBody (method!))

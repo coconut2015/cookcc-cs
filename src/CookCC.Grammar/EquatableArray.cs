@@ -41,6 +41,10 @@ internal readonly struct EquatableArray<T> (IEnumerable<T> items) : IEquatable<E
 
     public override int GetHashCode () => Items.Aggregate (17, (hash, item) => unchecked(hash * 31 + item.GetHashCode ()));
 
+    /// <summary>Writes the elements, so that the text of a record has them.</summary>
+    /// <returns>the text.</returns>
+    public override string ToString () => "[" + string.Join (", ", Items) + "]";
+
     public IEnumerator<T> GetEnumerator () => ((IEnumerable<T>)Items).GetEnumerator ();
 
     IEnumerator IEnumerable.GetEnumerator () => GetEnumerator ();

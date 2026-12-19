@@ -85,15 +85,19 @@ internal static class Messages
     public static readonly string ArgumentInt = Add (71, "The parameter '{0}' of '{1}' gets no value: all rules of {2} return int, which ends the parse. Return another type there, such as long");
     public static readonly string ArgumentMissing = Add (72, "The parameter '{0}' of '{1}' takes symbol {2}, but an alternative of the rule has only {3}");
     public static readonly string EndlessSymbol = Add (73, "No input can match '{0}': every one of its rules leads back to it");
+    public static readonly string ArgumentNull = Add (74, "The parameter '{0}' of '{1}' is '{2}', but symbol {3} of the rule, {4}, can be null: it is '{5}' from '{6}'", DiagnosticSeverity.Warning);
+
+    // the two generated parts
+    public static readonly string OutOfDate = Add (80, "The generated parser or lexer of '{0}' is not from this grammar. Build the project to update it. A grammar with #if has to be the same for all target frameworks", DiagnosticSeverity.Warning);
 
     public static IReadOnlyList<DiagnosticDescriptor> All => _all;
 
     public static DiagnosticDescriptor Get (string id) => _all.Single (d => d.Id == id);
 
-    private static string Add (int number, string text)
+    private static string Add (int number, string text, DiagnosticSeverity severity = DiagnosticSeverity.Error)
     {
         string id = $"COOKCC{number:000}";
-        _all.Add (new DiagnosticDescriptor (id, "CookCC grammar", text, "CookCC", DiagnosticSeverity.Error, true));
+        _all.Add (new DiagnosticDescriptor (id, "CookCC grammar", text, "CookCC", severity, true));
         return id;
     }
 }

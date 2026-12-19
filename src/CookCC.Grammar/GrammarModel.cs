@@ -13,8 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace CookCC.Grammar;
 
@@ -44,7 +46,23 @@ internal sealed record GrammarModel (
     public bool HasParser => Rules.Count > 0 || Lexes.Count == 0;
 
     /// <summary>The lexer states. The index of a state is the value of its constant.</summary>
-    public IEnumerable<string> States => new[] { "INITIAL" }.Concat (Lexes.SelectMany (l => l.States)).Distinct ();
+    public EquatableArray<string> States =>
+        new EquatableArray<string> (new[] { "INITIAL" }.Concat (Lexes.SelectMany (l => l.States)).Distinct ());
+
+    /// <summary>
+    /// Gets a number for the grammar and the version of cookcc-cs, which the build step writes into its file. With it, the
+    /// source generator finds out whether that file is still right.
+    /// </summary>
+    /// <returns>16 hexadecimal digits, the same on every machine.</returns>
+    public string GetHash ()
+    {
+        string version = typeof (GrammarModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute> ()!
+            .InformationalVersion;
+        // the line ends of a file can be others on the next machine
+        string text = (version + " " + this).Replace ("\r\n", "\n");
+        using SHA256 sha = SHA256.Create ();
+        return string.Concat (sha.ComputeHash (Encoding.UTF8.GetBytes (text)).Take (8).Select (b => b.ToString ("x2")));
+    }
 }
 
 /// <summary>The grammar class or a type around it, outermost first.</summary>

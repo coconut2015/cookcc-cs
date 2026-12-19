@@ -87,6 +87,8 @@ internal static class ApiTemplate
         // the value of the last token, and then that of the current rule
         private YySymbolValue _yyValue;
         private bool _yyParseEnded;
+        // whether YyParse () is running; everything that it calls can throw
+        private bool _yyParsing;
         private bool _yyInError;
         // whether YyParseError (int) has already printed a message for the token
         private bool _yyErrorPrinted;
@@ -489,7 +491,27 @@ internal static class ApiTemplate
 
         /// <summary>Parses the input. Call <see cref="Reset"/> before another parse.</summary>
         /// <returns>0 if it is correct, 1 after a syntax error, or what an action returned to end the parse.</returns>
-        %build public int YyParse ()
+        /// <exception cref="global::System.InvalidOperationException">if the parse has ended, or an action calls this.</exception>
+        public int YyParse ()
+        {
+            if (_yyParsing)
+            {
+                throw new global::System.InvalidOperationException ("The parser is running, so an action cannot call YyParse ().");
+            }
+            if (_yyParseEnded)
+            {
+                throw new global::System.InvalidOperationException ("The parse has ended. Call Reset () before another one.");
+            }
+            _yyParsing = true;
+            try
+            {
+                return YyRunParser ();
+            }
+            finally
+            {
+                _yyParsing = false;
+            }
+        }
 
         /// <summary>Gets the value of a symbol of the current rule.</summary>
         /// <param name="arg">the position of the symbol, from 1.</param>
@@ -675,6 +697,10 @@ internal static class ApiTemplate
         protected void Reset ()
         {
             %if parser
+            if (_yyParsing)
+            {
+                throw new global::System.InvalidOperationException ("The parser is running, so an action cannot call Reset ().");
+            }
             YyClearParser ();
             _yyParseEnded = false;
             _yyInError = false;
@@ -780,6 +806,9 @@ internal static class ApiTemplate
             public YyPosition End;
             %end
         }
+
+        // Parses until the end, or until an action or the lexer throws.
+        %build private int YyRunParser ()
 
         // Calls the action of a rule. The result is null, or the number that ends the parse.
         %build private int? YyReduce (int rule)

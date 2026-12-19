@@ -96,6 +96,28 @@ public class ValueTypesTest : GrammarBuilderTest
         Assert.Equal (reason == null ? [] : [$"error COOKCC070: The parameter 'p' of 'Y' is '{parameter}', but symbol 1 of the rule, {symbol}, {reason}"], errors);
     }
 
+    /// <summary>A value that is declared as one that can be null is a warning, as it is for the compiler.</summary>
+    [Theory]
+    [InlineData ("string?", "string", true)]
+    [InlineData ("object?", "object", true)]
+    [InlineData ("TYPE?", "TYPE", true)]
+    [InlineData ("string?", "string?", false)]
+    [InlineData ("string?", "object?", false)]
+    [InlineData ("string", "string", false)]
+    [InlineData ("long?", "long?", false)]
+    [InlineData ("\n#nullable disable\nstring\n#nullable enable\n", "string", false)]
+    [InlineData ("string?", "\n#nullable disable\nstring\n#nullable enable\n", false)]
+    public void ValueThatCanBeNull (string value, string parameter, bool warns)
+    {
+        using TempDirectory temp = new TempDirectory ();
+        (XtxFile? tables, string[] messages) = Build (temp, Grammar (
+            $"[Rule (\"x\", \"'x'\")] {value} X () => default; [Rule (\"s\", \"x\")] void Y ({parameter} p) {{ }}"));
+
+        Assert.NotNull (tables);
+        IEnumerable<string> found = messages.Where (m => !m.Contains ("warning COOKCC1")).Select (m => m[(m.IndexOf (' ') + 1)..]);
+        Assert.Equal (warns ? [$"warning COOKCC074: The parameter 'p' of 'Y' is '{parameter}', but symbol 1 of the rule, x, can be null: it is '{value}' from 'X'"] : [], found);
+    }
+
     [Fact]
     public void Tokens ()
     {

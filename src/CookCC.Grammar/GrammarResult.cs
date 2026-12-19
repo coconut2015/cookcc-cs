@@ -22,11 +22,13 @@ namespace CookCC.Grammar;
 /// <param name="Messages">what is wrong with it.</param>
 /// <param name="Positions">where the parts of the model are.</param>
 /// <param name="Implemented">the methods that the file of the build step has bodies for, with their parameter types.</param>
+/// <param name="BuiltFrom">the hash of the grammar that this file was made from, or null if there is none.</param>
 internal sealed record GrammarResult (
     GrammarModel? Model,
     EquatableArray<GrammarMessage> Messages,
     EquatableArray<PositionOf> Positions,
-    EquatableArray<string> Implemented);
+    EquatableArray<string> Implemented,
+    string? BuiltFrom);
 
 /// <summary>Where a part of the model is.</summary>
 /// <param name="Part">such as <c>l0</c> for the first [Lex], <c>l0.pattern</c> for its pattern, or

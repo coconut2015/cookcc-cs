@@ -46,7 +46,7 @@ public class GrammarFilesTest : GrammarBuilderTest
             File.WriteAllText (Path.Combine (temp.Path, "broken.jar"), "no jar");
             string response = Path.Combine (temp.Path, "cookcc.rsp");
             GrammarBuilder builder = new GrammarBuilder (
-                CookCCRunner.Find (Path.Combine (temp.Path, "broken.jar"), Environment.GetEnvironmentVariable), temp.Path);
+                () => CookCCRunner.Find (Path.Combine (temp.Path, "broken.jar"), Environment.GetEnvironmentVariable), temp.Path);
             Directory.Move (Path.Combine (temp.Path, "out"), Path.Combine (temp.Path, "G"));
             tables = Path.Combine (temp.Path, "G", "grammar.xtx");
 
@@ -86,7 +86,7 @@ public class GrammarFilesTest : GrammarBuilderTest
             ["source=" + source, .. TestEnvironment.RuntimeAssemblies.Select (r => "ref=" + r)]));
         StringWriter messages = new StringWriter ();
 
-        Assert.True (new GrammarBuilder (CookCCRunner.Find (TestEnvironment.Jar, Environment.GetEnvironmentVariable), temp.Path)
+        Assert.True (new GrammarBuilder (() => CookCCRunner.Find (TestEnvironment.Jar, Environment.GetEnvironmentVariable), temp.Path)
             .Build (ProjectInput.Read (response), messages), messages.ToString ());
 
         Assert.True (File.Exists (Path.Combine (temp.Path, "_Nul.cookcc.cs")));

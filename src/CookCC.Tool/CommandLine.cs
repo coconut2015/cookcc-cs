@@ -39,7 +39,7 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
 
         Options:
           --jar <file>          the CookCC jar; otherwise the COOKCC_JAR environment variable
-          --output <folder>     where --generate writes its files
+          --output <folder>     where --generate writes its files; otherwise the output= line of the response file
 
         Java is taken from JAVA_HOME, otherwise from the PATH.
         """;
@@ -108,10 +108,11 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
                 case "--dump-model":
                     DumpModel (response!);
                     return Success;
-                case "--generate" when folder == null:
-                    return UsageError ("--generate needs --output");
                 case "--generate":
-                    return Generate (response!, jar, Path.GetFullPath (folder)) ? Success : Failure;
+                    ProjectInput input = ProjectInput.Read (response!);
+                    folder ??= input.Output;
+                    return folder == null ? UsageError ("--generate needs --output")
+                        : Generate (input, jar ?? input.Jar, Path.GetFullPath (folder)) ? Success : Failure;
                 default:
                     return UsageError ("nothing to do");
             }
@@ -146,13 +147,11 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
         output.WriteLine (runner.CheckVersion ());
     }
 
-    private bool Generate (string response, string? jarOption, string folder)
+    private bool Generate (ProjectInput input, string? jarOption, string folder)
     {
-        CookCCRunner runner = CookCCRunner.Find (jarOption, environment);
-        ProjectInput input = ProjectInput.Read (response);
         RoslynLoader.Load (input.RoslynDirectory);
         // a class of its own, as in DumpModel
-        return new GrammarBuilder (runner, folder).Build (input, error);
+        return new GrammarBuilder (() => CookCCRunner.Find (jarOption, environment), folder, input.Code).Build (input, error);
     }
 
     private void DumpModel (string response)

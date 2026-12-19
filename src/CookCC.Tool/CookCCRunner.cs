@@ -140,11 +140,11 @@ internal sealed class CookCCRunner
         if (string.IsNullOrEmpty (jar))
         {
             throw new ToolException (ToolException.NoJar,
-                "the CookCC jar was not given. Use --jar, or set the COOKCC_JAR environment variable.");
+                "the CookCC jar was not given. Set the CookCCJar property of the project, the COOKCC_JAR environment variable, or use --jar.");
         }
         return File.Exists (jar)
             ? Path.GetFullPath (jar)
             : throw new ToolException (ToolException.NoJar,
-                $"there is no CookCC jar at {jar} (from {(option != null ? "--jar" : "COOKCC_JAR")})");
+                $"there is no CookCC jar at {jar}{(option == null ? " (from COOKCC_JAR)" : "")}");
     }
 }

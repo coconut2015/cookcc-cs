@@ -40,6 +40,9 @@ internal static class ApiWriter
     private static readonly ConcurrentDictionary<string, HashSet<string>> _members =
         new ConcurrentDictionary<string, HashSet<string>> ();
 
+    /// <summary>The name of the constant of YyTables with the hash of the grammar.</summary>
+    public const string HashName = "GrammarHash";
+
     /// <summary>Writes the file.</summary>
     /// <param name="model">the grammar.</param>
     /// <param name="implemented">the methods that the file of the build step has.</param>

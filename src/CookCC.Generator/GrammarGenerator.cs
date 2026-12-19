@@ -35,6 +35,9 @@ public sealed class GrammarGenerator : IIncrementalGenerator
     /// <summary>The name of the step whose result the generated code is made from, for tests.</summary>
     public const string WriteStep = "Write";
 
+    // the metadata that the targets of the package put on the file that CookCCHeaderFile names
+    private const string HeaderOption = "build_metadata.AdditionalFiles.CookCCHeader";
+
     /// <inheritdoc/>
     public void Initialize (IncrementalGeneratorInitializationContext context)
     {
@@ -48,6 +51,15 @@ public sealed class GrammarGenerator : IIncrementalGenerator
             .Where (static g => g != null)
             .Select (static (g, _) => g!)
             .WithTrackingName (ReadStep);
+        IncrementalValueProvider<string?> header = context.AdditionalTextsProvider
+            .Combine (context.AnalyzerConfigOptionsProvider)
+            .Where (static p => p.Right.GetOptions (p.Left).TryGetValue (HeaderOption, out string? value) && value == "true")
+            .Select (static (p, cancel) => p.Left.GetText (cancel)?.ToString ())
+            .Collect ()
+            .Select (static (texts, _) => texts.FirstOrDefault () is string text ? HeaderFile.Header (text) : null);
+        grammars = grammars.Combine (header)
+            .Select (static (p, _) => p.Right == null || p.Left.Model == null ? p.Left
+                : p.Left with { Model = p.Left.Model with { FileHeader = p.Right } });
 
         // Only what the code is made from, without the positions: they change with every line that the user adds.
         IncrementalValuesProvider<ApiInput> inputs = grammars
@@ -64,6 +76,14 @@ public sealed class GrammarGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput (grammars.SelectMany (static (g, _) => g.Messages),
             static (c, message) => c.ReportDiagnostic (message.ToDiagnostic ()));
+        context.RegisterSourceOutput (grammars.Where (static g => g.Messages.Count == 0 && g.BuiltFrom != null), static (c, grammar) =>
+        {
+            if (grammar.Model!.GetHash () != grammar.BuiltFrom)
+            {
+                c.ReportDiagnostic (new GrammarMessage (Messages.OutOfDate, grammar.Positions.First (p => p.Part == "class").Range,
+                    new EquatableArray<string> ([grammar.Model.Types.Last ().Name])).ToDiagnostic ());
+            }
+        });
         foreach (string attribute in new[]
         {
             AttributeSource.Lex, AttributeSource.Rule, AttributeSource.Shortcut, AttributeSource.Ignore,

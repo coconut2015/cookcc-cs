@@ -22,12 +22,8 @@ namespace CookCC.Tool;
 internal static class ParserTemplate
 {
     public const string Text = """
-        public partial int YyParse ()
+        private partial int YyRunParser ()
         {
-            if (_yyParseEnded)
-            {
-                throw new global::System.InvalidOperationException ("The parse has ended. Call Reset () before another one.");
-            }
             if (_yyStackSize == 0)
             {
                 YySymbol bottom = default;

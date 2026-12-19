@@ -30,7 +30,15 @@ internal static class CodeWriter
     /// <returns>the C# code.</returns>
     public static string Write (GrammarModel model, XtxFile tables, SymbolValues values)
     {
-        List<string> body = [];
+        List<string> body =
+        [
+            "private static partial class YyTables",
+            "{",
+            "    // The source generator compares it with the grammar.",
+            $"    public const string {ApiWriter.HashName} = \"{model.GetHash ()}\";",
+            "}",
+            "",
+        ];
         TokenNumbers tokens = new TokenNumbers (model, tables);
         if (tables.Lexer != null)
         {
@@ -38,7 +46,7 @@ internal static class CodeWriter
         }
         if (tables.Parser != null)
         {
-            body.AddRange (body.Count > 0 ? [""] : []);
+            body.AddRange (tables.Lexer != null ? [""] : []);
             body.AddRange (new ParserWriter (model, tables.Parser, tokens, values).Write ());
         }
         return ApiWriter.Part (model, body);

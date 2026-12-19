@@ -59,7 +59,6 @@ public class CommandLineTest
     [InlineData ("--jar needs a file", "--jar", "--check")]
     [InlineData ("--dump-model needs a file", "--dump-model")]
     [InlineData ("--generate needs a file", "--generate")]
-    [InlineData ("--generate needs --output", "--generate", "a.rsp", "--jar", "a.jar")]
     [InlineData ("--output needs a folder", "--generate", "a.rsp", "--output")]
     [InlineData ("--dump-model cannot be used together with --check", "--check", "--dump-model", "a.rsp")]
     public void WrongCommandLine (string message, params string[] args)
@@ -69,6 +68,18 @@ public class CommandLineTest
         Assert.Equal (CommandLine.Usage, exitCode);
         Assert.Equal ("", output);
         Assert.StartsWith ("cookcc-cs: " + message + Environment.NewLine, error);
+    }
+
+    /// <summary>The response file can have the folder too.</summary>
+    [Fact]
+    public void GenerateWithoutAFolder ()
+    {
+        using TempDirectory temp = new TempDirectory ();
+
+        (int exitCode, _, string error) = Run ("--generate", temp.Write ("a.rsp", "output=\n"));
+
+        Assert.Equal (CommandLine.Usage, exitCode);
+        Assert.StartsWith ("cookcc-cs: --generate needs --output" + Environment.NewLine, error);
     }
 
     [Theory]

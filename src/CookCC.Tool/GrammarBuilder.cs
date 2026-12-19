@@ -21,18 +21,34 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace CookCC.Tool;
 
 /// <summary>Runs CookCC for the grammar classes of a project.</summary>
-/// <param name="runner">starts CookCC.</param>
-/// <param name="output">the folder for the files: for each grammar class, its C# code and a folder of its own with the
-/// files for and from CookCC.</param>
-internal sealed class GrammarBuilder (CookCCRunner runner, string output)
+/// <param name="findRunner">finds what starts CookCC; only called if there is something to do for it.</param>
+/// <param name="output">the folder for the files: for each grammar class, a folder of its own with the files for and from
+/// CookCC, and its C# code.</param>
+/// <param name="codeFolder">another folder for the C# code, or null.</param>
+internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string output, string? codeFolder = null)
 {
+    /// <summary>The name of the file with the names of all files with C# code, which the targets of the package read.</summary>
+    public const string ListName = "cookcc.files";
+
     // Java 8 on Windows loses letters of an argument that are not in the code page of the system, and a class can have
     // any letter in its name. So the name of the class is that of the folder.
     private const string XccName = "grammar.xcc";
     private const string XtxName = "grammar.xtx";
 
+    private const string Extension = ".cookcc.cs";
+
     // the tables until everything is checked, so that a grammar.xtx is always a good one
     private const string NewName = "grammar.xtx.tmp";
+
+    // which versions of cookcc-cs and CookCC made the tables
+    private const string ToolsName = "grammar.tools";
+
+    // whether two names are one file
+    private static readonly StringComparer _fileNames =
+        OperatingSystem.IsWindows () || OperatingSystem.IsMacOS () ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    private readonly Lazy<CookCCRunner> _runner = new Lazy<CookCCRunner> (findRunner);
+    private readonly string _code = Path.GetFullPath (codeFolder ?? output);
 
     /// <summary>Builds all grammar classes of a project, and prints the messages about them.</summary>
     /// <param name="input">the project.</param>
@@ -44,16 +60,50 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         CSharpCompilation compilation = GrammarReader.Compile (input);
         List<GrammarResult> grammars = GrammarReader.FindGrammars (compilation)
             .Select (g => ClassReader.Read (g, default)).ToList ();
+        if (GrammarReader.ReadHeader (input) is string header)
+        {
+            grammars = grammars.Select (g => g with { Model = g.Model == null ? null : g.Model with { FileHeader = header } }).ToList ();
+        }
         List<string> keys = grammars.Where (g => g.Model != null).Select (g => GrammarFiles.Key (g.Model!)).ToList ();
+        string[] files = grammars.Where (g => g.Model != null && !IsEmpty (g.Model))
+            .Select (g => CodeFile (GrammarFiles.Name (GrammarFiles.Key (g.Model!), keys))).ToArray ();
+        string[] before = ReadList ();
+        // if the run is stopped, the next one knows both
+        WriteList (before.Union (files));
         bool good = true;
         foreach (GrammarResult grammar in grammars)
         {
             string name = grammar.Model == null ? "" : GrammarFiles.Name (GrammarFiles.Key (grammar.Model), keys);
-            good &= Build (compilation, grammar, name, out IReadOnlyList<ToolMessage> found) != null;
+            bool built = false;
+            IReadOnlyList<ToolMessage> found;
+            try
+            {
+                built = Build (compilation, grammar, name, out found) != null;
+            }
+            finally
+            {
+                // The code of an older grammar must not stay. In a folder of the user it may be under version control,
+                // and there the source generator warns about it.
+                if (!built && name != "" && _code == Path.GetFullPath (output))
+                {
+                    OnFiles (_code, () => File.Delete (CodeFile (name)));
+                }
+            }
+            good &= built;
             foreach (ToolMessage message in found)
             {
                 messages.WriteLine (message);
             }
+        }
+        if (good)
+        {
+            foreach (string file in before.Except (files, _fileNames))
+            {
+                // the grammar is still there if only the folder for the code changed
+                string name = Path.GetFileName (file);
+                Remove (file, !files.Select (Path.GetFileName).Contains (name, _fileNames));
+            }
+            WriteList (files);
         }
         return good;
     }
@@ -81,7 +131,7 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
             return null;
         }
         GrammarModel model = grammar.Model!;
-        if (model.Lexes.Count == 0 && model.Rules.Count == 0)
+        if (IsEmpty (model))
         {
             // a class that was just started; there is nothing to do for CookCC
             messages = [];
@@ -90,7 +140,8 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
 
         string folder = Path.Combine (output, name);
         (string text, IReadOnlyDictionary<int, string> lines) = XccWriter.Write (model);
-        XtxFile tables = Run (folder, text);
+        XtxFile? old = ReadOld (folder, text);
+        XtxFile tables = old ?? Run (folder, text);
         MessageMapper mapper = new MessageMapper (compilation, grammar, lines);
         messages = tables.Messages.Select (mapper.Map).ToList ();
         if (tables.Messages.Any (m => m.IsError))
@@ -104,22 +155,104 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         SymbolValues symbols = new SymbolValues (model, tables, new TypeConversions (compilation, model));
         IReadOnlyList<ToolMessage> found = symbols.Check (grammar.Positions);
         messages = [.. messages, .. found];
-        if (found.Count > 0)
+        if (found.Any (m => m.IsError))
         {
             return null;
         }
         string code = CodeWriter.Write (model, tables, symbols);
-        string file = folder + ".cookcc.cs";
-        OnFiles (folder, () =>
+        OnFiles (_code, () => WriteIfChanged (CodeFile (name), code));
+        if (old == null)
         {
-            File.Move (Path.Combine (folder, NewName), Path.Combine (folder, XtxName), true);
-            // the same text keeps its time, so that nothing that depends on it is built again
-            if (!File.Exists (file) || File.ReadAllText (file) != code)
+            OnFiles (folder, () => File.Move (Path.Combine (folder, NewName), Path.Combine (folder, XtxName), true));
+        }
+        return tables;
+    }
+
+    // a class that was just started
+    private static bool IsEmpty (GrammarModel model) => model.Lexes.Count == 0 && model.Rules.Count == 0;
+
+    private string CodeFile (string name) => Path.Combine (_code, name + Extension);
+
+    // The same text keeps its time, so that nothing that depends on it is built again. A build at the same time that
+    // reads the file gets the old text or the new one, but never a part.
+    private static void WriteIfChanged (string file, string text)
+    {
+        if (!File.Exists (file) || File.ReadAllText (file) != text)
+        {
+            string part = $"{file}.{Environment.ProcessId}.tmp";
+            Directory.CreateDirectory (Path.GetDirectoryName (file)!);
+            File.WriteAllText (part, text, new UTF8Encoding (false));
+            File.Move (part, file, true);
+        }
+    }
+
+    // ---- files of grammars that are gone ----
+
+    private string[] ReadList ()
+    {
+        string file = Path.Combine (output, ListName);
+        string[] files = [];
+        OnFiles (output, () => files = File.Exists (file) ? File.ReadAllLines (file) : []);
+        return files;
+    }
+
+    private void WriteList (IEnumerable<string> files)
+    {
+        string text = string.Concat (files.Distinct (_fileNames).Select (f => f + "\n"));
+        OnFiles (output, () => WriteIfChanged (Path.Combine (output, ListName), text));
+    }
+
+    private void Remove (string file, bool isGone)
+    {
+        if (!file.EndsWith (Extension, StringComparison.Ordinal))
+        {
+            // not a list of ours
+            return;
+        }
+        string folder = Path.Combine (output, Path.GetFileName (file)[..^Extension.Length]);
+        OnFiles (file, () =>
+        {
+            if (File.Exists (file))
             {
-                File.WriteAllText (file, code, new UTF8Encoding (false));
+                File.Delete (file);
+            }
+            if (!isGone || !Directory.Exists (folder))
+            {
+                return;
+            }
+            foreach (string name in new[] { XccName, XtxName, NewName, ToolsName })
+            {
+                File.Delete (Path.Combine (folder, name));
+            }
+            if (!Directory.EnumerateFileSystemEntries (folder).Any ())
+            {
+                Directory.Delete (folder);
             }
         });
-        return tables;
+    }
+
+    // ---- CookCC ----
+
+    // Gets the tables of the last run if CookCC would make the same ones again. They are only there if it was a good run.
+    private XtxFile? ReadOld (string folder, string text)
+    {
+        string tables = Path.Combine (folder, XtxName);
+        try
+        {
+            return File.Exists (tables) && File.ReadAllText (Path.Combine (folder, XccName)) == text
+                && File.ReadAllText (Path.Combine (folder, ToolsName)) == Tools () ? XtxReader.Read (tables) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException || (ex is ToolException { Id: ToolException.CookCCFailed }))
+        {
+            return null;
+        }
+    }
+
+    private string Tools ()
+    {
+        FileInfo jar = new FileInfo (_runner.Value.Jar);
+        return string.Create (CultureInfo.InvariantCulture,
+            $"cookcc-cs {CommandLine.Version}\n{jar.FullName}\n{jar.Length} {jar.LastWriteTimeUtc.Ticks}\n");
     }
 
     private XtxFile Run (string folder, string text)
@@ -131,13 +264,14 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
             File.Delete (result);
             File.Delete (Path.Combine (folder, XtxName));
             File.WriteAllText (Path.Combine (folder, XccName), text, new UTF8Encoding (false));
+            File.WriteAllText (Path.Combine (folder, ToolsName), Tools (), new UTF8Encoding (false));
         });
 
-        (int exitCode, string standard, string error) = runner.Run (folder, "-lang", "xtx", "-eob", "off", "-o", NewName, XccName);
+        (int exitCode, string standard, string error) = _runner.Value.Run (folder, "-lang", "xtx", "-eob", "off", "-o", NewName, XccName);
         if (!File.Exists (result))
         {
             // a jar that is something else or too old has a better message
-            runner.CheckVersion ();
+            _runner.Value.CheckVersion ();
             string said = string.Join (" ", (standard + " " + error).Split ((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             throw new ToolException (ToolException.CookCCFailed, $"CookCC wrote no tables (exit code {exitCode}): {said}");
         }
@@ -149,7 +283,7 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         return tables;
     }
 
-    private static void OnFiles (string folder, Action action)
+    private static void OnFiles (string place, Action action)
     {
         try
         {
@@ -157,7 +291,7 @@ internal sealed class GrammarBuilder (CookCCRunner runner, string output)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new ToolException (ToolException.CannotWrite, $"cannot write to {folder}: {ex.Message}");
+            throw new ToolException (ToolException.CannotWrite, $"cannot write to {place}: {ex.Message}");
         }
     }
 
