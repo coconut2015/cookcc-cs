@@ -1,0 +1,74 @@
+/*
+ * Copyright (c) 2026, Somebody
+ */
+// Second comment.
+using System;
+using System.Collections.Generic;
+using CookCC;
+
+namespace App.Calc;
+
+/// <summary>A calculator.</summary>
+[CookCCOption (Position = true, TokenClass = typeof (Tokens))]
+[Shortcut ("digit", "[0-9]")]
+public partial class Calculator
+{
+    private readonly Dictionary<string, int> _variables = [];
+
+    [Lex (@"{digit}+", Token = Tokens.INTEGER)]
+    int ParseInt () => int.Parse (YyText ());
+
+    [Shortcut ("letter", "[a-z]")]
+    [Lex ("{letter}+", Token = Tokens.VARIABLE, NoCase = true)]
+    string ParseName () => YyText ();
+
+    [Lex (@"[ \t]+")]
+    private void Skip ()
+    {
+    }
+
+    [Lex ("[-+*/=()\\n]")]
+    private int Character () => YyText ()[0];
+
+    [Lex ("<<EOF>>", Token = "$")]
+    private void End ()
+    {
+    }
+
+    [Rule ("program", "program stmt '\\n'")]
+    [Rule ("program", "")]
+    private void Program ()
+    {
+    }
+
+    [Rule ("stmt", "expr")]
+    private void Print (int value) => Console.WriteLine (value);
+
+    [Rule ("stmt", "VARIABLE '=' expr", Args = new[] { 1, 3 })]
+    private void Assign (string name, int value) => _variables[name] = value;
+
+    [Rule ("expr", "INTEGER")]
+    [Rule ("expr", "'(' expr ')'", Args = [2])]
+    private int Same (int value) => value;
+
+    [Rule ("expr", "expr '+' expr", Args = new int[] { 1, 3 })]
+    private int Add (int a, int b) => a + b;
+
+    [Rule ("expr", "'-' expr", Args = new[] { 2 }, Precedence = Tokens.UMINUS)]
+    private int Negate (int a) => -a;
+}
+
+[CookCCToken]
+public enum Tokens
+{
+    [TokenName ("a number")]
+    INTEGER,
+    VARIABLE,
+
+    [TokenGroup (TokenType.Left)]
+    PLUS,
+    MINUS,
+
+    [TokenGroup]
+    UMINUS = 20,
+}

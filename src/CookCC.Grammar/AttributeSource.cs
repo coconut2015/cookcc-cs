@@ -24,6 +24,13 @@ internal static class AttributeSource
     public const string FileName = "CookCC.Attributes.g.cs";
 
     public const string CookCCOption = "CookCC.CookCCOptionAttribute";
+    public const string CookCCToken = "CookCC.CookCCTokenAttribute";
+    public const string TokenGroup = "CookCC.TokenGroupAttribute";
+    public const string TokenName = "CookCC.TokenNameAttribute";
+    public const string Shortcut = "CookCC.ShortcutAttribute";
+    public const string Lex = "CookCC.LexAttribute";
+    public const string Rule = "CookCC.RuleAttribute";
+    public const string Ignore = "CookCC.IgnoreAttribute";
 
     // [Embedded] hides the types from other projects: with InternalsVisibleTo between two projects that both have a
     // grammar, the compiler would warn about every use (CS0436). Roslyn 4.8 has no call that adds EmbeddedAttribute.
@@ -41,11 +48,138 @@ internal static class AttributeSource
 
         namespace CookCC
         {
-            /// <summary>Marks a partial class as a grammar.</summary>
+            /// <summary>Marks a partial class as a grammar: a lexer, a parser or both.</summary>
             [global::Microsoft.CodeAnalysis.Embedded]
             [global::System.AttributeUsage (global::System.AttributeTargets.Class)]
             internal sealed class CookCCOptionAttribute : global::System.Attribute
             {
+                /// <summary>The format of the lexer tables: "compressed" (the default), "ecs" or "full", from small to fast.</summary>
+                public string LexerTable { get; set; } = "compressed";
+
+                /// <summary>The format of the parser tables: "compressed" (the default) or "ecs".</summary>
+                public string ParserTable { get; set; } = "compressed";
+
+                /// <summary>The enum with the tokens, if it is not inside the class.</summary>
+                public global::System.Type? TokenClass { get; set; }
+
+                /// <summary>The start symbol; without it, the symbol that the first [Rule] defines.</summary>
+                public string? Start { get; set; }
+
+                /// <summary>Whether the lexer matches line by line and counts the lines.</summary>
+                public bool LineMode { get; set; }
+
+                /// <summary>Whether the lexer and the parser keep the line, column and offset of each token and symbol.</summary>
+                public bool Position { get; set; }
+
+                /// <summary>Whether to add IsBol () and SetBol (), for the beginning of a line.</summary>
+                public bool Bol { get; set; }
+
+                /// <summary>Whether to warn about lexer states that need to back up.</summary>
+                public bool WarnBackup { get; set; }
+            }
+
+            /// <summary>Marks the enum with the tokens of the grammar.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Enum)]
+            internal sealed class CookCCTokenAttribute : global::System.Attribute
+            {
+            }
+
+            /// <summary>How operators of the same precedence are grouped.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            internal enum TokenType
+            {
+                /// <summary>a - b - c is (a - b) - c.</summary>
+                Left,
+
+                /// <summary>a = b = c is a = (b = c).</summary>
+                Right,
+
+                /// <summary>a == b == c is an error.</summary>
+                NonAssoc,
+            }
+
+            /// <summary>Starts a precedence with a token. It goes on to the next [TokenGroup], which is higher.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Field)]
+            internal sealed class TokenGroupAttribute : global::System.Attribute
+            {
+                public TokenGroupAttribute (TokenType type = TokenType.NonAssoc)
+                {
+                }
+            }
+
+            /// <summary>Gives a token a readable name for syntax error messages.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Field)]
+            internal sealed class TokenNameAttribute : global::System.Attribute
+            {
+                public TokenNameAttribute (string name)
+                {
+                }
+            }
+
+            /// <summary>Names a pattern, which other patterns use as {name}.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Class | global::System.AttributeTargets.Method, AllowMultiple = true)]
+            internal sealed class ShortcutAttribute : global::System.Attribute
+            {
+                public ShortcutAttribute (string name, string pattern)
+                {
+                }
+            }
+
+            /// <summary>
+            /// Calls the method when the pattern matches. A method that returns void or the token needs nothing more; with
+            /// <see cref="Token"/>, the result is the value of the token.
+            /// </summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Method, AllowMultiple = true)]
+            internal sealed class LexAttribute : global::System.Attribute
+            {
+                public LexAttribute (string pattern)
+                {
+                }
+
+                /// <summary>The token to return: a constant of the token enum, a character, "$" for the end of the input or "error".</summary>
+                public object? Token { get; set; }
+
+                /// <summary>The lexer states that the pattern is for, separated by spaces.</summary>
+                public string State { get; set; } = "INITIAL";
+
+                /// <summary>Whether upper and lower case are the same.</summary>
+                public bool NoCase { get; set; }
+            }
+
+            /// <summary>
+            /// Calls the method when the symbols on the right are found, to make the value of the symbol on the left.
+            /// </summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Method, AllowMultiple = true)]
+            internal sealed class RuleAttribute : global::System.Attribute
+            {
+                public RuleAttribute (string lhs, string rhs)
+                {
+                }
+
+                /// <summary>The symbols to pass to the method, counted from 1; without it, the first ones in order.</summary>
+                public int[]? Args { get; set; }
+
+                /// <summary>The token whose precedence the rule has: a constant of the token enum or a character.</summary>
+                public object? Precedence { get; set; }
+            }
+
+            /// <summary>Tokens that the lexer returns and the parser skips.</summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            [global::System.AttributeUsage (global::System.AttributeTargets.Class | global::System.AttributeTargets.Method, AllowMultiple = true)]
+            internal sealed class IgnoreAttribute : global::System.Attribute
+            {
+                public IgnoreAttribute (params object[] tokens)
+                {
+                }
+
+                /// <summary>Tokens to skip, but to keep for GetCapturedTerminals ().</summary>
+                public object[]? Capture { get; set; }
             }
         }
 

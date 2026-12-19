@@ -1,0 +1,797 @@
+/*
+ * Copyright (c) 2026, Heng Yuan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+namespace CookCC.Grammar;
+
+/// <summary>
+/// The API that a grammar class gets, after the Java template of CookCC. <see cref="ApiWriter"/> reads it line by line:
+/// <c>%if NAME</c> up to <c>%end</c> is for classes with that feature, also nested, and <c>%build DECLARATION</c> is a
+/// method that the build step writes.
+/// </summary>
+internal static class ApiTemplate
+{
+    public const string Text = """
+        %if lexer
+        private global::System.IO.TextReader? _yyInput;
+        private char[]? _yyBuffer;
+        // _yyBuffer has two characters more than this. The one at _yyBufferEnd is always 0, so that the loop of the
+        // lexer does not have to compare with the end of the buffer.
+        private int _yyBufferSize = 4096;
+        private int _yyMatchStart;
+        private int _yyBufferEnd;
+        private int _yyBaseState;
+        private int _yyTextStart;
+        private int _yyLength;
+        private global::System.Collections.Generic.Stack<int>? _yyLexerStack;
+        private global::System.Collections.Generic.Stack<YySavedInput>? _yyInputStack;
+
+        // whether the last token still has to be checked for a '\n' at its end
+        private bool _yyTokenUnchecked;
+        // whether the last token ended with a '\n' in a buffer that is now gone
+        private bool _yyNewLineSaved;
+        private bool _yyIsNextBol = true;
+        private bool _yyBol = true;
+        %if linemode
+        private int _yyLineNumber = 1;
+        // the number of '\n' dropped by YyResetBuffer (), counted after the current token
+        private int _yyDroppedLines;
+        %end
+        %if position
+
+        // where the current token starts
+        private readonly YyPosition _yyStart = new YyPosition (null);
+        // where the current token ends and the next one starts; out of date while _yyTokenOpen is true
+        private readonly YyPosition _yyEnd = new YyPosition (null);
+        // the inputs that start within the buffered characters, or null
+        private YyPosition? _yyNextInput;
+        // whether the action may still change the length of the current token
+        private bool _yyTokenOpen;
+        // whether the pattern of the current token can match a '\n'
+        private bool _yyTokenNewLine;
+        %end
+        %end
+        %if parser
+        %if lexer
+
+        %end
+        private bool _yyInError;
+        // whether YyParseError (int) has already printed a message for the token
+        private bool _yyErrorPrinted;
+        %end
+        %if lexer
+
+        /// <summary>Reads the next token and calls its action.</summary>
+        /// <returns>the token; 0 is the end of the input.</returns>
+        %build public int YyLex ()
+
+        /// <summary>Gets the text of the current token.</summary>
+        /// <returns>the text; empty at the end of the input.</returns>
+        public string YyText ()
+        {
+            return _yyMatchStart == _yyTextStart ? "" : new string (_yyBuffer!, _yyTextStart, _yyMatchStart - _yyTextStart);
+        }
+
+        /// <summary>Gets the text that a named group, <c>(?&lt;name&gt;r)</c>, matched in the current token.</summary>
+        /// <param name="name">the name of the group.</param>
+        /// <returns>the text, which can be empty.</returns>
+        /// <exception cref="global::System.ArgumentException">if the pattern has no such group.</exception>
+        %build public string YyText (string name)
+
+        /// <summary>Gets the length of the current token as it was matched; <see cref="YyLess"/> does not change it.</summary>
+        /// <returns>the number of chars.</returns>
+        public int YyLength ()
+        {
+            return _yyLength;
+        }
+
+        /// <summary>Prints the text of the current token.</summary>
+        public void Echo ()
+        {
+            global::System.Console.Write (YyText ());
+        }
+
+        /// <summary>
+        /// Puts all but the first characters of the current token back into the input. With 0, change the lexer state too,
+        /// or the same token comes again.
+        /// </summary>
+        /// <param name="length">the number of chars to keep.</param>
+        protected void YyLess (int length)
+        {
+            if (length < 0 || length > _yyMatchStart - _yyTextStart)
+            {
+                throw new global::System.ArgumentOutOfRangeException (nameof (length), length, "The current token is shorter.");
+            }
+            _yyMatchStart = _yyTextStart + length;
+        }
+        %if lexeronly
+
+        /// <summary>Gets the value of the last token, which its action returned.</summary>
+        /// <returns>the value, or null if there is none.</returns>
+        %build public object? YyValue ()
+        %end
+
+        %states
+
+        /// <summary>Changes the lexer state.</summary>
+        /// <param name="state">a constant with the name of the state, such as <c>INITIAL</c>.</param>
+        protected void Begin (int state)
+        {
+            if (state < 0 || state >= %statecount)
+            {
+                throw new global::System.ArgumentOutOfRangeException (nameof (state), state, "There is no such lexer state.");
+            }
+            _yyBaseState = state;
+        }
+
+        /// <summary>Changes the lexer state.</summary>
+        /// <param name="state">the name of the state.</param>
+        protected void Begin (string state)
+        {
+            Begin (YyGetState (state));
+        }
+
+        /// <summary>Changes the lexer state, and keeps the current one for <see cref="YyPopLexerState"/>.</summary>
+        /// <param name="state">a constant with the name of the state, such as <c>INITIAL</c>.</param>
+        protected void YyPushLexerState (int state)
+        {
+            int old = _yyBaseState;
+            Begin (state);
+            (_yyLexerStack ??= new global::System.Collections.Generic.Stack<int> ()).Push (old);
+        }
+
+        /// <summary>Changes the lexer state, and keeps the current one for <see cref="YyPopLexerState"/>.</summary>
+        /// <param name="state">the name of the state.</param>
+        protected void YyPushLexerState (string state)
+        {
+            YyPushLexerState (YyGetState (state));
+        }
+
+        /// <summary>Goes back to the lexer state before the last <c>YyPushLexerState</c>.</summary>
+        protected void YyPopLexerState ()
+        {
+            if (_yyLexerStack == null || _yyLexerStack.Count == 0)
+            {
+                throw new global::System.InvalidOperationException ("There is no lexer state to go back to.");
+            }
+            _yyBaseState = _yyLexerStack.Pop ();
+        }
+
+        private static int YyGetState (string state)
+        {
+            switch (state)
+            {
+                %statecases
+                default:
+                    throw new global::System.ArgumentException ("There is no lexer state " + state + ".", nameof (state));
+            }
+        }
+        %if bol
+
+        /// <summary>Finds out whether the current token is at the beginning of a line.</summary>
+        /// <returns>whether it is.</returns>
+        public bool IsBol ()
+        {
+            return _yyBol;
+        }
+
+        /// <summary>Sets whether the next token is at the beginning of a line.</summary>
+        /// <param name="bol">whether it is.</param>
+        public void SetBol (bool bol)
+        {
+            _yyIsNextBol = bol;
+        }
+        %end
+        %if linemode
+
+        /// <summary>Gets the line of the current token, from 1.</summary>
+        /// <returns>the line.</returns>
+        public int GetLineNumber ()
+        {
+            return _yyLineNumber;
+        }
+        %end
+        %if default YyWrap()
+
+        /// <summary>
+        /// Called at the end of the input. A method with this name in the grammar replaces this one: it can give the lexer
+        /// more to read, with <c>SetInput</c> or <c>YyPopInput</c>, and then returns false.
+        /// </summary>
+        /// <returns>true if this was the last input.</returns>
+        protected bool YyWrap ()
+        {
+            return true;
+        }
+        %end
+
+        /// <summary>Gets the input, which is the standard input if none was set.</summary>
+        /// <returns>the input.</returns>
+        public global::System.IO.TextReader GetInput ()
+        {
+            return _yyInput ??= global::System.Console.In;
+        }
+        %if noposition
+
+        /// <summary>Sets the input. Characters that are already in the buffer come first.</summary>
+        /// <param name="input">the input.</param>
+        public void SetInput (global::System.IO.TextReader input)
+        {
+            global::System.ArgumentNullException.ThrowIfNull (input);
+            _yyInput = input;
+        }
+
+        /// <summary>Sets a text as the input. Characters that are already in the buffer come first.</summary>
+        /// <param name="text">the text.</param>
+        public void SetInput (string text)
+        {
+            SetInput (new global::System.IO.StringReader (text));
+        }
+
+        /// <summary>Reads another input next, until <see cref="YyPopInput"/> goes back to the current one.</summary>
+        /// <param name="input">the new input.</param>
+        public void YyPushInput (global::System.IO.TextReader input)
+        {
+            global::System.ArgumentNullException.ThrowIfNull (input);
+            YySaveInput (input);
+        }
+
+        /// <summary>Reads a text next, until <see cref="YyPopInput"/> goes back to the current input.</summary>
+        /// <param name="text">the text.</param>
+        public void YyPushInput (string text)
+        {
+            YyPushInput (new global::System.IO.StringReader (text));
+        }
+        %end
+        %if position
+
+        /// <summary>
+        /// Sets the input. Characters that are already in the buffer come first; positions then start at line 1,
+        /// column 1 again.
+        /// </summary>
+        /// <param name="input">the input.</param>
+        /// <param name="name">the name that <see cref="YyInputName"/> returns, such as a file name.</param>
+        public void SetInput (global::System.IO.TextReader input, string? name = null)
+        {
+            global::System.ArgumentNullException.ThrowIfNull (input);
+            YyEndToken ();
+            YyAddInput (new YyPosition (name));
+            _yyInput = input;
+        }
+
+        /// <summary>
+        /// Sets a text as the input. Characters that are already in the buffer come first; positions then start at line 1,
+        /// column 1 again.
+        /// </summary>
+        /// <param name="text">the text.</param>
+        /// <param name="name">the name that <see cref="YyInputName"/> returns, such as a file name.</param>
+        public void SetInput (string text, string? name = null)
+        {
+            SetInput (new global::System.IO.StringReader (text), name);
+        }
+
+        /// <summary>
+        /// Reads another input next, until <see cref="YyPopInput"/> goes back to the current one and its position.
+        /// </summary>
+        /// <param name="input">the new input.</param>
+        /// <param name="name">the name that <see cref="YyInputName"/> returns, such as a file name.</param>
+        public void YyPushInput (global::System.IO.TextReader input, string? name = null)
+        {
+            global::System.ArgumentNullException.ThrowIfNull (input);
+            YyEndToken ();
+            YySaveInput (input);
+            _yyEnd.Set (new YyPosition (name));
+            _yyNextInput = null;
+        }
+
+        /// <summary>
+        /// Reads a text next, until <see cref="YyPopInput"/> goes back to the current input and its position.
+        /// </summary>
+        /// <param name="text">the text.</param>
+        /// <param name="name">the name that <see cref="YyInputName"/> returns, such as a file name.</param>
+        public void YyPushInput (string text, string? name = null)
+        {
+            YyPushInput (new global::System.IO.StringReader (text), name);
+        }
+        %end
+
+        /// <summary>
+        /// Goes back to the input before the last <c>YyPushInput</c>. What is left in the buffer comes first.
+        /// </summary>
+        public void YyPopInput ()
+        {
+            if (_yyInputStack == null || _yyInputStack.Count == 0)
+            {
+                throw new global::System.InvalidOperationException ("There is no input to go back to.");
+            }
+            YySaveNewLine ();
+            YySavedInput saved = _yyInputStack.Pop ();
+            %if position
+            YyEndToken ();
+            YyAddInput (saved.Position);
+            %end
+            _yyInput = saved.Input;
+
+            int length = _yyBufferEnd - _yyMatchStart;
+            char[] buffer = _yyBuffer ?? new char[_yyBufferSize + 2];
+            if (length + saved.Text.Length > buffer.Length - 2)
+            {
+                buffer = new char[length + saved.Text.Length + 2];
+            }
+            if (length > 0)
+            {
+                global::System.Array.Copy (_yyBuffer!, _yyMatchStart, buffer, 0, length);
+            }
+            saved.Text.CopyTo (buffer, length);
+            _yyBuffer = buffer;
+            _yyMatchStart = 0;
+            _yyBufferEnd = length + saved.Text.Length;
+            _yyBuffer[_yyBufferEnd] = '\0';
+        }
+
+        /// <summary>Gets the number of inputs that <see cref="YyPopInput"/> can go back to.</summary>
+        /// <returns>the number.</returns>
+        public int YyInputStackSize ()
+        {
+            return _yyInputStack == null ? 0 : _yyInputStack.Count;
+        }
+
+        /// <summary>Drops the characters that are in the buffer.</summary>
+        public void YyResetBuffer ()
+        {
+            YySaveNewLine ();
+            %if linemode
+            for (int i = _yyMatchStart; i < _yyBufferEnd; ++i)
+            {
+                if (_yyBuffer![i] == '\n')
+                {
+                    ++_yyDroppedLines;
+                }
+            }
+            %end
+            %if position
+            // the dropped characters still count
+            YyEndToken ();
+            YyAdvance (_yyMatchStart, _yyBufferEnd, true);
+            YyEnterInputs (_yyBufferEnd - _yyMatchStart);
+            %end
+            YyClearBuffer ();
+        }
+
+        /// <summary>Sets the size of the buffer, which must be empty. It still grows for a longer token.</summary>
+        /// <param name="size">the number of chars.</param>
+        public void SetBufferSize (int size)
+        {
+            global::System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero (size);
+            if (_yyBufferEnd > _yyMatchStart)
+            {
+                throw new global::System.InvalidOperationException ("The buffer is in use.");
+            }
+            YySaveNewLine ();
+            %if position
+            YyEndToken ();
+            %end
+            _yyBufferSize = size;
+            _yyBuffer = null;
+            YyClearBuffer ();
+        }
+        %if position
+
+        /// <summary>Gets the line that the current token starts on. The first line of each input is 1.</summary>
+        /// <returns>the line.</returns>
+        public int YyLine ()
+        {
+            return _yyStart.Line;
+        }
+
+        /// <summary>Gets the column that the current token starts at, from 1. Each char, also a tab, is one column.</summary>
+        /// <returns>the column.</returns>
+        public int YyColumn ()
+        {
+            return _yyStart.Column;
+        }
+
+        /// <summary>Gets the number of chars before the current token in its input.</summary>
+        /// <returns>the number.</returns>
+        public int YyOffset ()
+        {
+            return _yyStart.Offset;
+        }
+
+        /// <summary>Gets the line right after the last character of the current token.</summary>
+        /// <returns>the line.</returns>
+        public int YyEndLine ()
+        {
+            YyFindEnd ();
+            return _yyEnd.Line;
+        }
+
+        /// <summary>Gets the column right after the last character of the current token.</summary>
+        /// <returns>the column.</returns>
+        public int YyEndColumn ()
+        {
+            YyFindEnd ();
+            return _yyEnd.Column;
+        }
+
+        /// <summary>Gets the offset right after the last character of the current token.</summary>
+        /// <returns>the offset.</returns>
+        public int YyEndOffset ()
+        {
+            YyFindEnd ();
+            return _yyEnd.Offset;
+        }
+
+        /// <summary>Gets the name of the input that the current token starts in.</summary>
+        /// <returns>the name, or null if the input has none.</returns>
+        public string? YyInputName ()
+        {
+            return _yyStart.Name;
+        }
+        %end
+        %end
+        %if parseronly
+
+        %if default YyLex()
+        /// <summary>
+        /// Reads the next token. This grammar has no patterns, so a method with this name in the class replaces this one.
+        /// </summary>
+        /// <returns>the token; 0 is the end of the input.</returns>
+        protected int YyLex ()
+        {
+            return 0;
+        }
+
+        %end
+        %if default YyValue()
+        /// <summary>
+        /// Gets the value of the last token. This grammar has no patterns, so a method with this name in the class
+        /// replaces this one.
+        /// </summary>
+        /// <returns>the value, or null if there is none.</returns>
+        protected object? YyValue ()
+        {
+            return null;
+        }
+        %end
+        %end
+        %if parser
+
+        /// <summary>Parses the input.</summary>
+        /// <returns>0 if it is correct, 1 after a syntax error, or what an action returned to end the parse.</returns>
+        %build public int YyParse ()
+
+        /// <summary>Gets the value of a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the value, or null if there is none.</returns>
+        %build protected object? YyGetValue (int arg)
+
+        /// <summary>Sets the value of the symbol that the current rule defines, for an action that returns void.</summary>
+        /// <param name="value">the value.</param>
+        %build protected void YySetValue (object? value)
+
+        /// <summary>Gets the tokens of [Ignore (Capture = ...)] that were skipped before a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the tokens and their values.</returns>
+        %build protected global::System.Collections.Generic.IReadOnlyList<(int Token, object? Value)> GetCapturedTerminals (int arg)
+        %if position
+
+        /// <summary>Gets the line that a symbol of the current rule starts on.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the line.</returns>
+        %build protected int YyGetLine (int arg)
+
+        /// <summary>Gets the column that a symbol of the current rule starts at.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the column.</returns>
+        %build protected int YyGetColumn (int arg)
+
+        /// <summary>Gets the offset of the first character of a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the offset.</returns>
+        %build protected int YyGetOffset (int arg)
+
+        /// <summary>Gets the line right after the last character of a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the line.</returns>
+        %build protected int YyGetEndLine (int arg)
+
+        /// <summary>Gets the column right after the last character of a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the column.</returns>
+        %build protected int YyGetEndColumn (int arg)
+
+        /// <summary>Gets the offset right after the last character of a symbol of the current rule.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the offset.</returns>
+        %build protected int YyGetEndOffset (int arg)
+
+        /// <summary>Gets the name of the input that a symbol of the current rule starts in.</summary>
+        /// <param name="arg">the position of the symbol, from 1.</param>
+        /// <returns>the name, or null if the input has none.</returns>
+        %build protected string? YyGetInputName (int arg)
+        %end
+
+        /// <summary>Gets the name of a symbol of the grammar.</summary>
+        /// <param name="symbol">the number of a token or of another symbol.</param>
+        /// <returns>the name.</returns>
+        %build protected string GetSymbolName (int symbol)
+
+        /// <summary>Gets the name of a token for error messages.</summary>
+        /// <param name="token">the token; 0 is the end of the input.</param>
+        /// <returns>the name from [TokenName], or else that of <see cref="GetSymbolName"/>.</returns>
+        %build protected string YyGetTokenName (int token)
+
+        /// <summary>
+        /// Gets the tokens that the parser can go on with, for use in <see cref="YyParseError"/>. Some can be missing if the
+        /// parser reduced a rule before it found the error.
+        /// </summary>
+        /// <returns>the tokens in ascending order; 0 is the end of the input.</returns>
+        %build protected int[] YyGetExpectedTokens ()
+
+        /// <summary>Gets a message for a syntax error, for use in <see cref="YyParseError"/>.</summary>
+        /// <param name="token">the token that the parser cannot go on with.</param>
+        /// <returns>the message, with what was expected if that is at most five tokens.</returns>
+        %build protected string YyGetErrorMessage (int token)
+
+        /// <summary>Finds out whether a token is one that no rule of the grammar has.</summary>
+        /// <param name="token">the token.</param>
+        /// <returns>whether it is unknown.</returns>
+        %build protected bool IsUnhandledTerminal (int token)
+
+        /// <summary>
+        /// Ends the error recovery, so that the next syntax error is reported again at once.
+        /// </summary>
+        protected void YyClearError ()
+        {
+            _yyInError = false;
+        }
+        %if default YyParseError(int)
+
+        /// <summary>
+        /// Called for a syntax error. This one prints <see cref="YyGetErrorMessage"/> to the standard error output; a method
+        /// with this name in the grammar replaces it.
+        /// </summary>
+        /// <param name="token">the token that the parser cannot go on with.</param>
+        /// <returns>true to end the parse, false to go on with the rules that have <c>error</c>.</returns>
+        protected bool YyParseError (int token)
+        {
+            // after a rule such as "stmt : error", the same token can be an error again
+            if (!_yyErrorPrinted)
+            {
+                _yyErrorPrinted = true;
+                global::System.Console.Error.WriteLine (YyGetErrorMessage (token));
+            }
+            return IsUnhandledTerminal (token);
+        }
+        %end
+        %end
+
+        /// <summary>
+        /// Goes back to the state of a new object, to read another input. The input, the size of the buffer and the members
+        /// that you wrote stay as they are.
+        /// </summary>
+        protected void Reset ()
+        {
+            %if parser
+            YyResetParser ();
+            _yyInError = false;
+            _yyErrorPrinted = false;
+            %end
+            %if lexer
+            YyClearBuffer ();
+            _yyBaseState = 0;
+            _yyTextStart = 0;
+            _yyLength = 0;
+            _yyLexerStack?.Clear ();
+            _yyInputStack?.Clear ();
+            _yyTokenUnchecked = false;
+            _yyNewLineSaved = false;
+            _yyIsNextBol = true;
+            _yyBol = true;
+            %if linemode
+            _yyLineNumber = 1;
+            _yyDroppedLines = 0;
+            %end
+            %if position
+            _yyStart.Set (new YyPosition (_yyEnd.Name));
+            _yyEnd.Set (_yyStart);
+            _yyNextInput = null;
+            _yyTokenOpen = false;
+            %end
+            %end
+        }
+        %if parser
+
+        partial void YyResetParser ();
+        %end
+        %if lexer
+
+        private void YyClearBuffer ()
+        {
+            _yyMatchStart = 0;
+            _yyBufferEnd = 0;
+            if (_yyBuffer != null)
+            {
+                _yyBuffer[0] = '\0';
+            }
+        }
+
+        // Remembers that the last token ended with a '\n', before the buffer is replaced.
+        private void YySaveNewLine ()
+        {
+            if (_yyTokenUnchecked && _yyMatchStart > 0 && _yyMatchStart != _yyTextStart && _yyBuffer![_yyMatchStart - 1] == '\n')
+            {
+                _yyNewLineSaved = true;
+            }
+        }
+
+        private void YySaveInput (global::System.IO.TextReader input)
+        {
+            YySaveNewLine ();
+            // nothing is buffered before the first YyLex ()
+            char[] text = new char[_yyBufferEnd - _yyMatchStart];
+            if (text.Length > 0)
+            {
+                global::System.Array.Copy (_yyBuffer!, _yyMatchStart, text, 0, text.Length);
+            }
+            YySavedInput saved = new YySavedInput (GetInput (), text);
+            %if position
+            saved.Position.Set (_yyEnd);
+            saved.Position.Next = _yyNextInput;
+            %end
+            (_yyInputStack ??= new global::System.Collections.Generic.Stack<YySavedInput> ()).Push (saved);
+            _yyInput = input;
+            YyClearBuffer ();
+        }
+
+        // an input that YyPopInput () goes back to
+        private sealed class YySavedInput
+        {
+            public readonly global::System.IO.TextReader Input;
+            public readonly char[] Text;
+            %if position
+            public readonly YyPosition Position = new YyPosition (null);
+            %end
+
+            public YySavedInput (global::System.IO.TextReader input, char[] text)
+            {
+                Input = input;
+                Text = text;
+            }
+        }
+        %if position
+
+        // a position in an input
+        private sealed class YyPosition
+        {
+            public int Line = 1;
+            public int Column = 1;
+            public int Offset;
+            public string? Name;
+
+            // for an input that starts within the buffered characters: the number of chars before it, from the one before
+            public int Distance;
+            public YyPosition? Next;
+
+            public YyPosition (string? name)
+            {
+                Name = name;
+            }
+
+            public void Set (YyPosition position)
+            {
+                Line = position.Line;
+                Column = position.Column;
+                Offset = position.Offset;
+                Name = position.Name;
+            }
+        }
+
+        // Computes _yyEnd from the text of the current token.
+        private void YyFindEnd ()
+        {
+            if (_yyTokenOpen)
+            {
+                _yyEnd.Set (_yyStart);
+                YyAdvance (_yyTextStart, _yyMatchStart, _yyTokenNewLine);
+            }
+        }
+
+        // Computes _yyEnd for the last time, before the buffer changes and before the next token.
+        private void YyEndToken ()
+        {
+            if (_yyTokenOpen)
+            {
+                YyFindEnd ();
+                _yyTokenOpen = false;
+                YyEnterInputs (_yyMatchStart - _yyTextStart);
+            }
+        }
+
+        // Moves _yyEnd over the characters from start to end in the buffer.
+        private void YyAdvance (int start, int end, bool newLine)
+        {
+            int inputStart = start;
+            for (YyPosition? input = _yyNextInput; input != null; input = input.Next)
+            {
+                inputStart += input.Distance;
+                if (inputStart >= end)
+                {
+                    break;
+                }
+                // the characters from here on are from another input
+                _yyEnd.Set (input);
+                start = inputStart;
+                newLine = true;
+            }
+            _yyEnd.Offset += end - start;
+            if (newLine)
+            {
+                for (int i = start; i < end; ++i)
+                {
+                    if (_yyBuffer![i] == '\n')
+                    {
+                        ++_yyEnd.Line;
+                        _yyEnd.Column = 1;
+                        start = i + 1;
+                    }
+                }
+            }
+            _yyEnd.Column += end - start;
+        }
+
+        // Removes the inputs that start within the next characters, which YyAdvance () went over. If one starts right
+        // after them, it is where the next token starts.
+        private void YyEnterInputs (int length)
+        {
+            while (_yyNextInput != null && _yyNextInput.Distance <= length)
+            {
+                length -= _yyNextInput.Distance;
+                if (length == 0)
+                {
+                    _yyEnd.Set (_yyNextInput);
+                }
+                _yyNextInput = _yyNextInput.Next;
+            }
+            if (_yyNextInput != null)
+            {
+                _yyNextInput.Distance -= length;
+            }
+        }
+
+        // Continues at a position after the characters that are still in the buffer.
+        private void YyAddInput (YyPosition position)
+        {
+            int distance = _yyBufferEnd - _yyMatchStart;
+            YyPosition? last = null;
+            for (YyPosition? input = _yyNextInput; input != null; input = input.Next)
+            {
+                distance -= input.Distance;
+                last = input;
+            }
+            position.Distance = distance;
+            if (last == null)
+            {
+                _yyNextInput = position;
+            }
+            else
+            {
+                last.Next = position;
+            }
+            YyEnterInputs (0);
+        }
+        %end
+        %end
+        """;
+}

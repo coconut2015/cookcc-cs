@@ -57,8 +57,9 @@ public class ToolTest
             "roslyn " + AssemblyName.GetAssemblyName (roslyn).Version,
             "language " + language,
             "syntax errors 0",
-            "grammar App.Calculator",
-        ], output.ReplaceLineEndings ("\n").TrimEnd ('\n').Split ('\n'));
+            "grammar App.Calculator:",
+            "  Model:",
+        ], output.ReplaceLineEndings ("\n").Split ('\n').Take (6));
     }
 
     [Theory]

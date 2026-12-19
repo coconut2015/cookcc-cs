@@ -1,0 +1,283 @@
+grammar:
+  Model:
+    Namespace: "@namespace"
+    Types:
+      -:
+        Keyword: "record"
+        Name: "Outer<@event>"
+      -:
+        Keyword: "class"
+        Name: "@class"
+    FileName: "Everything.cs"
+    FileHeader: "// The end */ of no comment, and #if of no condition.\n/* one\n#if two\n*/\n"
+    Options:
+      LexerTable: "ecs"
+      ParserTable: "ecs"
+      LineMode: True
+      Position: False
+      Bol: True
+      WarnBackup: True
+      Start: "all"
+    Tokens:
+      Type: "global::@namespace.Token"
+      Groups:
+        -:
+          Association: ""
+          Tokens:
+            -:
+              Name: "SPACE"
+              Value: "1"
+              ReadableName: none
+            -:
+              Name: "COMMENT"
+              Value: "2"
+              ReadableName: none
+            -:
+              Name: "int"
+              Value: "3"
+              ReadableName: none
+        -:
+          Association: "right"
+          Tokens:
+            -:
+              Name: "LAST"
+              Value: "4"
+              ReadableName: "the \"last\" one"
+    Shortcuts:
+    Methods:
+      -:
+        Name: "StartComment"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "EndComment"
+        Result:
+          Kind: TokenEnum
+          Name: "global::@namespace.Token"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "@return"
+        Result:
+          Kind: Other
+          Name: "@event?"
+          IsValueType: False
+        Parameters:
+      -:
+        Name: "Pair"
+        Result:
+          Kind: Other
+          Name: "(int A, string? B)"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "@params"
+            Type:
+              Kind: Other
+              Name: "object?"
+              IsValueType: False
+          -:
+            Name: "list"
+            Type:
+              Kind: Other
+              Name: "@event[]?"
+              IsValueType: False
+      -:
+        Name: "Overload"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "other"
+            Type:
+              Kind: Other
+              Name: "global::System.Collections.Generic.List<string?>?"
+              IsValueType: False
+      -:
+        Name: "Overload"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+    Lexes:
+      -:
+        Method: 0
+        Pattern: "<!--"
+        States:
+          -: "INITIAL"
+          -: "OTHER"
+        NoCase: False
+        Token:
+          Kind: None
+          Text: none
+        Action: Continue
+      -:
+        Method: 1
+        Pattern: "-->"
+        States:
+          -: "COMMENT"
+        NoCase: False
+        Token:
+          Kind: None
+          Text: none
+        Action: ReturnResult
+      -:
+        Method: 2
+        Pattern: "e"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: Error
+          Text: "error"
+        Action: ReturnTokenWithValue
+      -:
+        Method: 2
+        Pattern: "x"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: Character
+          Text: "x"
+        Action: ReturnTokenWithValue
+      -:
+        Method: 2
+        Pattern: "(?<name>a|b)"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: Name
+          Text: "int"
+        Action: ReturnTokenWithValue
+    Rules:
+      -:
+        Method: 3
+        Lhs: "other"
+        Rhs: "'\\'' | (LAST 'x')* int?"
+        Args:
+          -: 1
+          -: 2
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 4
+        Lhs: "all"
+        Rhs: "other+"
+        Args:
+          -: 1
+        Precedence:
+          Kind: Character
+          Text: "+"
+      -:
+        Method: 5
+        Lhs: "all"
+        Rhs: "error"
+        Args:
+        Precedence:
+          Kind: None
+          Text: none
+    Ignores:
+      -:
+        Tokens:
+          -:
+            Kind: Name
+            Text: "SPACE"
+          -:
+            Kind: Character
+            Text: "\n"
+        Captured:
+      -:
+        Tokens:
+        Captured:
+          -:
+            Kind: Name
+            Text: "COMMENT"
+    Hooks:
+      -: "YyWrap()"
+  Messages:
+  Positions:
+    -:
+      Part: "t.SPACE"
+      Range: Everything.cs(20,9,20,14)
+    -:
+      Part: "t.COMMENT"
+      Range: Everything.cs(21,9,21,16)
+    -:
+      Part: "t.int"
+      Range: Everything.cs(22,9,22,13)
+    -:
+      Part: "t.LAST"
+      Range: Everything.cs(24,9,24,13)
+    -:
+      Part: "i0"
+      Range: Everything.cs(31,10,31,36)
+    -:
+      Part: "i1"
+      Range: Everything.cs(32,10,32,59)
+    -:
+      Part: "l0"
+      Range: Everything.cs(35,14,35,60)
+    -:
+      Part: "l0.pattern"
+      Range: Everything.cs(35,19,35,33)
+    -:
+      Part: "l1"
+      Range: Everything.cs(38,14,38,44)
+    -:
+      Part: "l1.pattern"
+      Range: Everything.cs(38,19,38,24)
+    -:
+      Part: "l2"
+      Range: Everything.cs(45,14,45,40)
+    -:
+      Part: "l2.pattern"
+      Range: Everything.cs(45,19,45,22)
+    -:
+      Part: "l3"
+      Range: Everything.cs(46,14,46,36)
+    -:
+      Part: "l3.pattern"
+      Range: Everything.cs(46,19,46,22)
+    -:
+      Part: "l4"
+      Range: Everything.cs(47,14,47,50)
+    -:
+      Part: "l4.pattern"
+      Range: Everything.cs(47,19,47,33)
+    -:
+      Part: "r0"
+      Range: Everything.cs(52,14,52,56)
+    -:
+      Part: "r0.lhs"
+      Range: Everything.cs(52,20,52,27)
+    -:
+      Part: "r0.rhs"
+      Range: Everything.cs(52,29,52,55)
+    -:
+      Part: "r1"
+      Range: Everything.cs(55,14,55,54)
+    -:
+      Part: "r1.lhs"
+      Range: Everything.cs(55,20,55,25)
+    -:
+      Part: "r1.rhs"
+      Range: Everything.cs(55,27,55,35)
+    -:
+      Part: "r2"
+      Range: Everything.cs(60,14,60,35)
+    -:
+      Part: "r2.lhs"
+      Range: Everything.cs(60,20,60,25)
+    -:
+      Part: "r2.rhs"
+      Range: Everything.cs(60,27,60,34)
+  Implemented:

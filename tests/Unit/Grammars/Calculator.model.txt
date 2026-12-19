@@ -1,0 +1,434 @@
+grammar:
+  Model:
+    Namespace: "App.Calc"
+    Types:
+      -:
+        Keyword: "class"
+        Name: "Calculator"
+    FileName: "Calculator.cs"
+    FileHeader: "/*\n * Copyright (c) 2026, Somebody\n */\n// Second comment.\n"
+    Options:
+      LexerTable: "compressed"
+      ParserTable: "compressed"
+      LineMode: False
+      Position: True
+      Bol: False
+      WarnBackup: False
+      Start: "program"
+    Tokens:
+      Type: "global::App.Calc.Tokens"
+      Groups:
+        -:
+          Association: ""
+          Tokens:
+            -:
+              Name: "INTEGER"
+              Value: "0"
+              ReadableName: "a number"
+            -:
+              Name: "VARIABLE"
+              Value: "1"
+              ReadableName: none
+        -:
+          Association: "left"
+          Tokens:
+            -:
+              Name: "PLUS"
+              Value: "2"
+              ReadableName: none
+            -:
+              Name: "MINUS"
+              Value: "3"
+              ReadableName: none
+        -:
+          Association: "nonassoc"
+          Tokens:
+            -:
+              Name: "UMINUS"
+              Value: "20"
+              ReadableName: none
+    Shortcuts:
+      -:
+        Name: "digit"
+        Pattern: "[0-9]"
+      -:
+        Name: "letter"
+        Pattern: "[a-z]"
+    Methods:
+      -:
+        Name: "ParseInt"
+        Result:
+          Kind: Int
+          Name: "int"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "ParseName"
+        Result:
+          Kind: Other
+          Name: "string"
+          IsValueType: False
+        Parameters:
+      -:
+        Name: "Skip"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "Character"
+        Result:
+          Kind: Int
+          Name: "int"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "End"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "Program"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+      -:
+        Name: "Print"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "value"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+      -:
+        Name: "Assign"
+        Result:
+          Kind: Void
+          Name: "void"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "name"
+            Type:
+              Kind: Other
+              Name: "string"
+              IsValueType: False
+          -:
+            Name: "value"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+      -:
+        Name: "Same"
+        Result:
+          Kind: Int
+          Name: "int"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "value"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+      -:
+        Name: "Add"
+        Result:
+          Kind: Int
+          Name: "int"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "a"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+          -:
+            Name: "b"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+      -:
+        Name: "Negate"
+        Result:
+          Kind: Int
+          Name: "int"
+          IsValueType: True
+        Parameters:
+          -:
+            Name: "a"
+            Type:
+              Kind: Int
+              Name: "int"
+              IsValueType: True
+    Lexes:
+      -:
+        Method: 0
+        Pattern: "{digit}+"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: Name
+          Text: "INTEGER"
+        Action: ReturnTokenWithValue
+      -:
+        Method: 1
+        Pattern: "{letter}+"
+        States:
+          -: "INITIAL"
+        NoCase: True
+        Token:
+          Kind: Name
+          Text: "VARIABLE"
+        Action: ReturnTokenWithValue
+      -:
+        Method: 2
+        Pattern: "[ \\t]+"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: None
+          Text: none
+        Action: Continue
+      -:
+        Method: 3
+        Pattern: "[-+*/=()\\n]"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: None
+          Text: none
+        Action: ReturnResult
+      -:
+        Method: 4
+        Pattern: "<<EOF>>"
+        States:
+          -: "INITIAL"
+        NoCase: False
+        Token:
+          Kind: EndOfInput
+          Text: "$"
+        Action: ReturnToken
+    Rules:
+      -:
+        Method: 5
+        Lhs: "program"
+        Rhs: "program stmt '\\n'"
+        Args:
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 5
+        Lhs: "program"
+        Rhs: ""
+        Args:
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 6
+        Lhs: "stmt"
+        Rhs: "expr"
+        Args:
+          -: 1
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 7
+        Lhs: "stmt"
+        Rhs: "VARIABLE '=' expr"
+        Args:
+          -: 1
+          -: 3
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 8
+        Lhs: "expr"
+        Rhs: "INTEGER"
+        Args:
+          -: 1
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 8
+        Lhs: "expr"
+        Rhs: "'(' expr ')'"
+        Args:
+          -: 2
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 9
+        Lhs: "expr"
+        Rhs: "expr '+' expr"
+        Args:
+          -: 1
+          -: 3
+        Precedence:
+          Kind: None
+          Text: none
+      -:
+        Method: 10
+        Lhs: "expr"
+        Rhs: "'-' expr"
+        Args:
+          -: 2
+        Precedence:
+          Kind: Name
+          Text: "UMINUS"
+    Ignores:
+    Hooks:
+  Messages:
+  Positions:
+    -:
+      Part: "t.INTEGER"
+      Range: Calculator.cs(65,5,65,12)
+    -:
+      Part: "t.VARIABLE"
+      Range: Calculator.cs(66,5,66,13)
+    -:
+      Part: "t.PLUS"
+      Range: Calculator.cs(69,5,69,9)
+    -:
+      Part: "t.MINUS"
+      Range: Calculator.cs(70,5,70,10)
+    -:
+      Part: "t.UMINUS"
+      Range: Calculator.cs(73,5,73,11)
+    -:
+      Part: "s0"
+      Range: Calculator.cs(13,2,13,29)
+    -:
+      Part: "s0.pattern"
+      Range: Calculator.cs(13,21,13,28)
+    -:
+      Part: "l0"
+      Range: Calculator.cs(18,6,18,47)
+    -:
+      Part: "l0.pattern"
+      Range: Calculator.cs(18,11,18,22)
+    -:
+      Part: "s1"
+      Range: Calculator.cs(21,6,21,34)
+    -:
+      Part: "s1.pattern"
+      Range: Calculator.cs(21,26,21,33)
+    -:
+      Part: "l1"
+      Range: Calculator.cs(22,6,22,63)
+    -:
+      Part: "l1.pattern"
+      Range: Calculator.cs(22,11,22,22)
+    -:
+      Part: "l2"
+      Range: Calculator.cs(25,6,25,21)
+    -:
+      Part: "l2.pattern"
+      Range: Calculator.cs(25,11,25,20)
+    -:
+      Part: "l3"
+      Range: Calculator.cs(30,6,30,26)
+    -:
+      Part: "l3.pattern"
+      Range: Calculator.cs(30,11,30,25)
+    -:
+      Part: "l4"
+      Range: Calculator.cs(33,6,33,34)
+    -:
+      Part: "l4.pattern"
+      Range: Calculator.cs(33,11,33,20)
+    -:
+      Part: "r0"
+      Range: Calculator.cs(38,6,38,44)
+    -:
+      Part: "r0.lhs"
+      Range: Calculator.cs(38,12,38,21)
+    -:
+      Part: "r0.rhs"
+      Range: Calculator.cs(38,23,38,43)
+    -:
+      Part: "r1"
+      Range: Calculator.cs(39,6,39,26)
+    -:
+      Part: "r1.lhs"
+      Range: Calculator.cs(39,12,39,21)
+    -:
+      Part: "r1.rhs"
+      Range: Calculator.cs(39,23,39,25)
+    -:
+      Part: "r2"
+      Range: Calculator.cs(44,6,44,27)
+    -:
+      Part: "r2.lhs"
+      Range: Calculator.cs(44,12,44,18)
+    -:
+      Part: "r2.rhs"
+      Range: Calculator.cs(44,20,44,26)
+    -:
+      Part: "r3"
+      Range: Calculator.cs(47,6,47,63)
+    -:
+      Part: "r3.lhs"
+      Range: Calculator.cs(47,12,47,18)
+    -:
+      Part: "r3.rhs"
+      Range: Calculator.cs(47,20,47,39)
+    -:
+      Part: "r4"
+      Range: Calculator.cs(50,6,50,30)
+    -:
+      Part: "r4.lhs"
+      Range: Calculator.cs(50,12,50,18)
+    -:
+      Part: "r4.rhs"
+      Range: Calculator.cs(50,20,50,29)
+    -:
+      Part: "r5"
+      Range: Calculator.cs(51,6,51,47)
+    -:
+      Part: "r5.lhs"
+      Range: Calculator.cs(51,12,51,18)
+    -:
+      Part: "r5.rhs"
+      Range: Calculator.cs(51,20,51,34)
+    -:
+      Part: "r6"
+      Range: Calculator.cs(54,6,54,63)
+    -:
+      Part: "r6.lhs"
+      Range: Calculator.cs(54,12,54,18)
+    -:
+      Part: "r6.rhs"
+      Range: Calculator.cs(54,20,54,35)
+    -:
+      Part: "r7"
+      Range: Calculator.cs(57,6,57,79)
+    -:
+      Part: "r7.lhs"
+      Range: Calculator.cs(57,12,57,18)
+    -:
+      Part: "r7.rhs"
+      Range: Calculator.cs(57,20,57,30)
+  Implemented:

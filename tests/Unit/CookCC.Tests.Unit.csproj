@@ -23,6 +23,7 @@
     <AssemblyMetadata Include="SdkDirectory" Value="$(NetCoreRoot)/sdk/$(NETCoreSdkVersion)" />
     <AssemblyMetadata Include="DotnetPath" Value="$(DOTNET_HOST_PATH)" />
     <AssemblyMetadata Include="ToolPath" Value="$(MSBuildThisFileDirectory)../../src/CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll" />
+    <AssemblyMetadata Include="Grammars" Value="$(MSBuildThisFileDirectory)Grammars" />
     <AssemblyMetadata Include="LocalJar" Value="$(MSBuildThisFileDirectory)../../local/cookcc.jar" />
   </ItemGroup>
 </Project>

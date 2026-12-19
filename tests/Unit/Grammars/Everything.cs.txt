@@ -1,0 +1,64 @@
+#region License
+// The end */ of no comment, and #if of no condition.
+#endregion
+/* one
+#if two
+*/
+#nullable enable
+using CookCC;
+using T = global::@namespace.Token;
+
+namespace @namespace
+{
+    internal static class Patterns
+    {
+        public const string Start = "<!--";
+    }
+
+    internal enum Token : byte
+    {
+        SPACE = 1,
+        COMMENT,
+        @int,
+        [TokenGroup (TokenType.Right), TokenName ("the \"last\" one")]
+        LAST,
+    }
+
+    internal sealed partial record Outer<@event>
+        where @event : class
+    {
+        [CookCCOption (TokenClass = typeof (Token), LexerTable = "ecs", ParserTable = "ecs", LineMode = true, Bol = true, WarnBackup = true, Start = "all")]
+        [Ignore (Token.SPACE, '\n')]
+        [Ignore (Capture = new object[] { Token.COMMENT })]
+        private partial class @class
+        {
+            [Lex (Patterns.Start, State = "INITIAL, OTHER")]
+            private void StartComment () => Begin (COMMENT);
+
+            [Lex ("-->", State = "COMMENT")]
+            private Token EndComment ()
+            {
+                Begin ("INITIAL");
+                return Token.COMMENT;
+            }
+
+            [Lex ("e", Token = "error")]
+            [Lex ("x", Token = 'x')]
+            [Lex ("(?<name>a|b)", Token = T.@int)]
+            private @event? @return () => YyText ("name") as @event;
+
+            private bool YyWrap () => YyInputStackSize () == 0;
+
+            [Rule ("other", "'\\'' | (LAST 'x')* int?")]
+            private (int A, string? B) Pair (object? @params, @event[]? list) => (1, null);
+
+            [Rule ("all", "other+", Precedence = '+')]
+            private void Overload (System.Collections.Generic.List<string?>? other)
+            {
+            }
+
+            [Rule ("all", "error")]
+            private void Overload () => YyClearError ();
+        }
+    }
+}
