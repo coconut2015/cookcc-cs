@@ -6,3 +6,5 @@ TestResults/
 *.user
 # the CookCC jar for local work, and anything else that stays here
 /local/
+# the built documentation
+/docs_src/_build/
