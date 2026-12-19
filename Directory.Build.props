@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0-dev</Version>
+    <Authors>Heng Yuan</Authors>
+    <Copyright>Copyright (c) 2026, Heng Yuan</Copyright>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- keep the commit out of the version that the tool prints -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Decision 5 of PLAN.md: the oldest Roslyn that has to load the source generator -->
+    <RoslynVersion>4.8.0</RoslynVersion>
+  </PropertyGroup>
+</Project>

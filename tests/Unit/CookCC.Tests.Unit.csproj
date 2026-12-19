@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- runs on the newest runtime there is, such as that of the SDK, so .NET 8 does not have to be installed -->
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2" PrivateAssets="all" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CookCC.Generator/CookCC.Generator.csproj" />
+    <ProjectReference Include="../../src/CookCC.Tool/CookCC.Tool.csproj" />
+  </ItemGroup>
+  <!-- What only MSBuild knows: the SDK that runs the tests, and the tool in its own folder, without the Roslyn of the tests -->
+  <ItemGroup>
+    <AssemblyMetadata Include="SdkDirectory" Value="$(NetCoreRoot)/sdk/$(NETCoreSdkVersion)" />
+    <AssemblyMetadata Include="DotnetPath" Value="$(DOTNET_HOST_PATH)" />
+    <AssemblyMetadata Include="ToolPath" Value="$(MSBuildThisFileDirectory)../../src/CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll" />
+    <AssemblyMetadata Include="LocalJar" Value="$(MSBuildThisFileDirectory)../../local/cookcc.jar" />
+  </ItemGroup>
+</Project>

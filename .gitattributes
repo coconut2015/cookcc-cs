@@ -1,2 +1,2 @@
-# scripts run in Git Bash and on Linux
-*.sh text eol=lf
+# LF everywhere, on Windows too: the tests compare files, and the scripts run in Git Bash and on Linux
+* text=auto eol=lf

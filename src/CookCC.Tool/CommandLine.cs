@@ -1,0 +1,142 @@
+/*
+ * Copyright (c) 2026, Heng Yuan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+using System.Reflection;
+
+namespace CookCC.Tool;
+
+/// <summary>Reads the command line and runs what it asks for.</summary>
+/// <param name="output">where results go.</param>
+/// <param name="error">where errors go.</param>
+/// <param name="environment">looks up an environment variable; null if it is not set.</param>
+internal sealed class CommandLine (TextWriter output, TextWriter error, Func<string, string?> environment)
+{
+    public const int Success = 0;
+    public const int Failure = 1;
+    public const int Usage = 2;
+
+    private const string HelpText = """
+        Usage: cookcc-cs [options] <command>
+
+        Commands:
+          --check               check that Java and CookCC can be started, and print what was found
+          --dump-model <file>   print the grammar classes of the project described in a response file
+          --help                print this help message
+          --version             print the version
+
+        Options:
+          --jar <file>          the CookCC jar; otherwise the COOKCC_JAR environment variable
+
+        Java is taken from JAVA_HOME, otherwise from the PATH.
+        """;
+
+    /// <summary>The version from the project file.</summary>
+    public static string Version =>
+        typeof (CommandLine).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute> ()!.InformationalVersion;
+
+    /// <summary>Runs the tool.</summary>
+    /// <param name="args">the arguments.</param>
+    /// <returns>the exit code: Success, Failure, or Usage if the command line is wrong.</returns>
+    public int Run (IReadOnlyList<string> args)
+    {
+        string? command = null;
+        string? response = null;
+        string? jar = null;
+
+        for (int i = 0; i < args.Count; ++i)
+        {
+            string arg = args[i];
+            switch (arg)
+            {
+                case "--help":
+                case "--version":
+                    // these win over the options after them
+                    output.WriteLine (arg == "--help" ? HelpText : "cookcc-cs " + Version);
+                    return Success;
+                case "--check":
+                case "--dump-model":
+                    if (command != null)
+                    {
+                        return UsageError ($"{arg} cannot be used together with {command}");
+                    }
+                    command = arg;
+                    if (arg == "--dump-model" && !TakeValue (args, ref i, out response))
+                    {
+                        return UsageError (arg + " needs a file");
+                    }
+                    break;
+                case "--jar":
+                    if (!TakeValue (args, ref i, out jar))
+                    {
+                        return UsageError (arg + " needs a file");
+                    }
+                    break;
+                default:
+                    return UsageError ((arg.StartsWith ('-') ? "unknown option " : "unexpected argument ") + arg);
+            }
+        }
+
+        try
+        {
+            switch (command)
+            {
+                case "--check":
+                    Check (jar);
+                    return Success;
+                case "--dump-model":
+                    DumpModel (response!);
+                    return Success;
+                default:
+                    return UsageError ("nothing to do");
+            }
+        }
+        catch (ToolException ex)
+        {
+            // the form that MSBuild recognizes as an error
+            error.WriteLine ($"cookcc-cs : error {ex.Id}: {ex.Message}");
+            return Failure;
+        }
+    }
+
+    private static bool TakeValue (IReadOnlyList<string> args, ref int i, out string? value)
+    {
+        // an option in place of the value means that the value was forgotten
+        value = i + 1 < args.Count && !args[i + 1].StartsWith ("--", StringComparison.Ordinal) ? args[++i] : null;
+        return !string.IsNullOrEmpty (value);
+    }
+
+    private int UsageError (string message)
+    {
+        error.WriteLine ("cookcc-cs: " + message);
+        error.WriteLine ("Run cookcc-cs --help for the options.");
+        return Usage;
+    }
+
+    private void Check (string? jarOption)
+    {
+        CookCCRunner runner = CookCCRunner.Find (jarOption, environment);
+        output.WriteLine ("Java:   " + runner.Java);
+        output.WriteLine ("CookCC: " + runner.Jar);
+        output.WriteLine (runner.CheckVersion ());
+    }
+
+    private void DumpModel (string response)
+    {
+        ProjectInput input = ProjectInput.Read (response);
+        RoslynLoader.Load (input.RoslynDirectory);
+        // a class of its own: its methods name Roslyn types, which must not be looked up before Load
+        GrammarReader.Dump (input, output);
+    }
+}
