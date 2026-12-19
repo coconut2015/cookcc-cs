@@ -1,0 +1,5 @@
+3
+line 2, column 3: syntax error: unexpected a number, expecting '+' or ';'
+skipped from column 1 to 8
+4
+1 errors

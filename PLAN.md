@@ -1,6 +1,7 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M6, except for the checks in editors.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M7, except for the
+checks in editors and the publishing of the documentation.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -296,8 +297,8 @@ How it was done, where the list above left it open:
 - `docs_src/` in reStructuredText with Sphinx, as in cookcc: getting started, each attribute and option,
   the generated API, the build step and its MSBuild properties, messages (`COOKCC001`, ...), and what
   differs from Java.
-- The tables of attributes, options and messages are written from the source by a script, so they cannot
-  go out of date.
+- The tables of attributes, options, the API and the messages of the source generator are written from the source by
+  `DocumentationTest`, with `COOKCC_UPDATE_DOCS=1`. Without it, the test fails if they are out of date.
 - The examples in the text are compiled and run by the tests.
 - CI builds the documentation with warnings as errors. Where it is published is for the owner to decide.
 

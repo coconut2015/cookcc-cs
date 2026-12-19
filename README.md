@@ -50,6 +50,9 @@ CookCC to compute the tables and writes the lexer and the parser. The built prog
 
 **Status: in development, not released yet.** See [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md).
 
+The documentation is in [docs_src](docs_src). To read it, run `pip install -r docs_src/requirements.txt` and
+`sphinx-build -b html docs_src docs_src/_build/html`, and open `docs_src/_build/html/index.html`.
+
 ## Quick start
 
 You need the .NET SDK 8 or newer, Java 8 or newer (`JAVA_HOME`, or `java` on the `PATH`), and a CookCC jar with the
