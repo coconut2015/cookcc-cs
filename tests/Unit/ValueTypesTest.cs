@@ -86,7 +86,9 @@ public class ValueTypesTest : GrammarBuilderTest
     [InlineData ("long A () => 1;", "long B () => 1;", "x*", "ASTNode", null)]
     [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.IEnumerable<object?>", null)]
     [InlineData ("long A () => 1;", "long B () => 1;", "x+", "object", null)]
-    [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.List<long>", "is 'CookCC.ASTNode'")]
+    [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.List<long>", "is 'CookCC.ASTListNode'")]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')*", "ASTListNode", null)]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')?", "CookCC.ASTListNode?", "can be 'CookCC.ASTNode'. A parameter of type object? takes any value")]
     [InlineData ("long A () => 1;", "long B () => 1;", "(x | 'b' 'c')", "CookCC.ASTNode", "can be 'long' from 'A'. A parameter of type object? takes any value")]
     public void DifferentValues (string first, string second, string rhs, string parameter, string? reason)
     {

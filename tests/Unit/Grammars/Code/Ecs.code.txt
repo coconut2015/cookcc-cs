@@ -306,10 +306,10 @@ partial class Ecs
         switch (rule)
         {
             case 2: // text : WORD+ END
-                this.Text ((global::CookCC.ASTNode)_yyStack[_yyRuleBase + 1].Value.GetObject ()!);
+                this.Text ((global::CookCC.ASTListNode)_yyStack[_yyRuleBase + 1].Value.GetObject ()!);
                 return null;
             case 3: // @1 : WORD
-                _yyValue.SetObject (YyMakeNode (1));
+                _yyValue.SetObject (YyAddToNode (new global::CookCC.ASTListNode (), 1, 1));
                 return null;
             case 4: // @1 : @1 WORD
                 _yyValue.SetObject (YyAddToNode (YyGetValue (1), 2, 2));

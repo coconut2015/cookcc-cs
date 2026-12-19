@@ -226,10 +226,13 @@ internal sealed class SymbolValues
             }
             else
             {
-                sources.Add (new Source ("global::CookCC.ASTNode"));
+                sources.Add (new Source (NodeType (rule)));
             }
         }
     }
+
+    // the class of the node that a rule of CookCC makes
+    private static string NodeType (XtxRule rule) => rule.Internal is "*" or "+" ? "global::CookCC.ASTListNode" : "global::CookCC.ASTNode";
 
     // whether a rule of CookCC gives the value of its only symbol, or none, and not a node
     private static bool PassesValue (XtxRule rule)
@@ -277,7 +280,7 @@ internal sealed class SymbolValues
         {
             return (PassesValue (production) ? count == 0 ? null : "_yyValue = _yyStack[_yyRuleBase + 1].Value;"
                 : count > 0 && production.Symbols[0] == production.Symbol ? $"_yyValue.SetObject (YyAddToNode (YyGetValue (1), 2, {count}));"
-                : $"_yyValue.SetObject (YyMakeNode ({count}));", "null");
+                : $"_yyValue.SetObject (YyAddToNode (new {NodeType (production)} (), 1, {count}));", "null");
         }
         RuleModel rule = Rule (production);
         MethodModel method = _model.Methods[rule.Method];

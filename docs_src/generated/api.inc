@@ -202,12 +202,14 @@ A class with rules and no patterns has these, and has to replace the first one.
    * - ``object? YyValue ()``
      - Gets the value of the last token. This grammar has no patterns, so a method with this name in the class replaces this one. Returns the value, or null if there is none.
 
-ASTNode
--------
+ASTNode and ASTListNode
+-----------------------
 
-The value of a part of a rule with ``*``, ``+`` or ``( )``: the values of its symbols in their order. A list of groups, such as ``(A B)*``, has them all in one node. A symbol without a value is null.
+``ASTNode``: The value of a group in a rule, such as ``(A B)``: the values of its symbols in their order. A symbol without a value is null.
 
-It is an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. All grammars of a project share it.
+``ASTListNode``, its subclass: The value of a list in a rule, ``A*`` or ``A+``: the values of all its symbols in their order. A list of groups, such as ``(A B)*``, has them all in one node. An empty list has no values.
+
+They are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. All grammars of a project share them.
 
 .. list-table::
    :header-rows: 1

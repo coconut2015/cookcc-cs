@@ -16,7 +16,7 @@
 namespace CookCC.Grammar;
 
 /// <summary>
-/// The C# source of what all grammars of a project share: the attributes, and the class for the values of lists. The
+/// The C# source of what all grammars of a project share: the attributes, and the classes for groups and lists. The
 /// source generator adds it to the user's project, and the tool adds it to its own compilation, since it does not see
 /// what source generators write.
 /// </summary>
@@ -187,11 +187,11 @@ internal static class AttributeSource
             }
 
             /// <summary>
-            /// The value of a part of a rule with <c>*</c>, <c>+</c> or <c>( )</c>: the values of its symbols in their order. A
-            /// list of groups, such as <c>(A B)*</c>, has them all in one node. A symbol without a value is null.
+            /// The value of a group in a rule, such as <c>(A B)</c>: the values of its symbols in their order. A symbol without
+            /// a value is null.
             /// </summary>
             [global::Microsoft.CodeAnalysis.Embedded]
-            internal sealed class ASTNode : global::System.Collections.Generic.IReadOnlyList<object?>
+            internal class ASTNode : global::System.Collections.Generic.IReadOnlyList<object?>
             {
                 private readonly global::System.Collections.Generic.List<object?> _values =
                     new global::System.Collections.Generic.List<object?> ();
@@ -233,6 +233,15 @@ internal static class AttributeSource
                 {
                     _values.Add (value);
                 }
+            }
+
+            /// <summary>
+            /// The value of a list in a rule, <c>A*</c> or <c>A+</c>: the values of all its symbols in their order. A list of
+            /// groups, such as <c>(A B)*</c>, has them all in one node. An empty list has no values.
+            /// </summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            internal sealed class ASTListNode : global::CookCC.ASTNode
+            {
             }
         }
 

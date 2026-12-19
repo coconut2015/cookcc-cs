@@ -31,7 +31,7 @@ public partial class Lists
     private void Unknown () => Console.WriteLine ($"unknown: {YyText ()}");
 
     [Rule ("file", "statement*")]
-    private void File (ASTNode statements) => Console.WriteLine ($"{statements.Count} statements");
+    private void File (ASTListNode statements) => Console.WriteLine ($"{statements.Count} statements");
 
     // begin statement
     [Rule ("statement", "(NAME '=')? list ';'")]
@@ -43,7 +43,7 @@ public partial class Lists
     }
 
     [Rule ("list", "NUMBER (',' NUMBER)*")]
-    private long[] List (long first, ASTNode rest)
+    private long[] List (long first, ASTListNode rest)
     {
         // the values of all groups: that of ',', which is null, and that of NUMBER, again and again
         return [first, .. rest.OfType<long> ()];

@@ -46,8 +46,8 @@ The parser
   without giving it a value.
 - A result of type ``int`` ends the parse, as in Java (:ref:`parser-int`). A parameter that expects a value from it is an
   error.
-- ``*``, ``+`` and groups give an ``ASTNode``, which all grammars of a project share. Unlike the one of Java, it has no name
-  and no rule number, and there is no ``ASTListNode``.
+- A group gives an ``ASTNode`` and a list an ``ASTListNode``, as in Java. All grammars of a project share the two classes, and
+  the nodes have no names, positions or rule numbers.
 - A value that can be null for a parameter that cannot is a warning (COOKCC074).
 - ``x?`` and ``(x | y)`` give the value of the symbol itself. Parentheses around a whole rule do not make a group.
 - ``Args`` with a symbol that not every alternative of the rule has is an error (COOKCC072), and so is a symbol that no

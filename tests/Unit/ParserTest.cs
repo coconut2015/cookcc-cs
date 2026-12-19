@@ -139,7 +139,7 @@ public class ParserTest
     {
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             class Node<V> { public V? Value; }
-            [Rule ("s", "a b c d? d? e f* g+")] void S (long a, long? b, (long X, string Y) c, char? d, char? none, Node<DateTime> e, ASTNode f, ASTNode g)
+            [Rule ("s", "a b c d? d? e f* g+")] void S (long a, long? b, (long X, string Y) c, char? d, char? none, Node<DateTime> e, ASTListNode f, ASTListNode g)
             {
                 Console.Write ($"{a} {b == null} {c.X}{c.Y} {d} {none == null} {e.Value.Year} {f} {g.Count}:");
                 for (int i = 0; i < g.Count; ++i) Console.Write (" " + g.Get<long> (i));
@@ -161,7 +161,7 @@ public class ParserTest
     public void NestedOperators ()
     {
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
-            [Rule ("s", "(NUMBER (',' NUMBER)*)? ';' ((NUMBER | '-')+ ';')*")] void S (ASTNode? first, object? semicolon, ASTNode second) =>
+            [Rule ("s", "(NUMBER (',' NUMBER)*)? ';' ((NUMBER | '-')+ ';')*")] void S (ASTNode? first, object? semicolon, ASTListNode second) =>
                 Console.Write ((first?.ToString () ?? "null") + " " + second);
             """);
 
@@ -249,7 +249,7 @@ public class ParserTest
 
     private const string Statements = """
         [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
-        [Rule ("stmt", "NUMBER (',' NUMBER)* ';'")] void Statement (long first, ASTNode rest) => Console.Write (first + " " + rest + "\n");
+        [Rule ("stmt", "NUMBER (',' NUMBER)* ';'")] void Statement (long first, ASTListNode rest) => Console.Write (first + " " + rest + "\n");
         [Rule ("stmt", "error ';'")] void Error () => Console.Write ("error\n");
         """;
 

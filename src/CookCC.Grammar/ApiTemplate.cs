@@ -778,12 +778,7 @@ internal static class ApiTemplate
             return ref _yyStack[_yyRuleBase + arg];
         }
 
-        // Makes a node of the first symbols of the current rule.
-        private global::CookCC.ASTNode YyMakeNode (int count)
-        {
-            return YyAddToNode (new global::CookCC.ASTNode (), 1, count);
-        }
-
+        // Adds the values of some symbols of the current rule to a node.
         private global::CookCC.ASTNode YyAddToNode (object? node, int first, int last)
         {
             global::CookCC.ASTNode result = (global::CookCC.ASTNode)node!;

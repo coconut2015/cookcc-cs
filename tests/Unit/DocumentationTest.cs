@@ -68,7 +68,7 @@ public partial class DocumentationTest
     public void AttributeTables ()
     {
         StringBuilder output = new StringBuilder ();
-        BaseTypeDeclarationSyntax[] types = [.. SharedTypes ().Where (t => t.Identifier.Text is not ("EmbeddedAttribute" or "ASTNode"))];
+        BaseTypeDeclarationSyntax[] types = [.. SharedTypes ().Where (t => t.Identifier.Text is not ("EmbeddedAttribute" or "ASTNode" or "ASTListNode"))];
         foreach (BaseTypeDeclarationSyntax type in types)
         {
             string name = Regex.Replace (type.Identifier.Text, "Attribute$", "");
@@ -136,10 +136,11 @@ public partial class DocumentationTest
         Section ("Option Bol", "``[CookCCOption (Bol = true)]`` adds these.", Api ("Bol = true", Lex).Where (m => !lexer.ContainsKey (m.Key)));
         Section ("A parser without a lexer", "A class with rules and no patterns has these, and has to replace the first one.",
             Api ("", Rule).Where (m => !both.ContainsKey (m.Key) || Summary (m.Value) != Summary (both[m.Key])));
-        ClassDeclarationSyntax node = SharedTypes ().OfType<ClassDeclarationSyntax> ().Single (t => t.Identifier.Text == "ASTNode");
-        Section ("ASTNode", Summary (node) + "\n\nIt is an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. "
-            + "All grammars of a project share it.",
-            node.Members.Where (m => m.Modifiers.Any (SyntaxKind.PublicKeyword))
+        Dictionary<string, BaseTypeDeclarationSyntax> shared = SharedTypes ().ToDictionary (t => t.Identifier.Text);
+        Section ("ASTNode and ASTListNode", $"``ASTNode``: {Summary (shared["ASTNode"])}\n\n``ASTListNode``, its subclass: {Summary (shared["ASTListNode"])}\n\n"
+            + "They are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. "
+            + "All grammars of a project share them.",
+            ((ClassDeclarationSyntax)shared["ASTNode"]).Members.Where (m => m.Modifiers.Any (SyntaxKind.PublicKeyword))
                 .Where (m => m.GetLeadingTrivia ().ToFullString ().Contains ("<summary>")).ToDictionary (Declaration));
         Check ("api.inc", output);
 

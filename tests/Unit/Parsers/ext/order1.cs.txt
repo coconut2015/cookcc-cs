@@ -46,7 +46,7 @@ public partial class Lexer
     }
 
     [Rule ("stmt", "A B* C")]
-    private void Star (string a, ASTNode list, string c)
+    private void Star (string a, ASTListNode list, string c)
     {
         Console.WriteLine ("star: " + a + " " + list + " " + c);
     }

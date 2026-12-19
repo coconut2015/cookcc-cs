@@ -232,10 +232,10 @@ What differs from Java, for the documentation in M7:
   A result such as `string?` for a `string` parameter is a warning (COOKCC074).
 - Two things can only be checked when the parser runs: the values of a parser without a lexer, and a token that an action
   returned as a number and gave no value.
-- `*`, `+` and groups give an `ASTNode`, a read-only list of `object?` with `Get<T> (i)`. All grammars of a project share
-  the class, in the namespace `CookCC` (owner, 2026-12-19). It has no name or rule number, which Java's `ASTListNode`
-  has. `x?` and `(x | y)` give the value of the symbol itself. A group that is the whole rule is no group: its symbols
-  are those of the rule.
+- A group gives an `ASTNode`, a read-only list of `object?` with `Get<T> (i)`, and `*` and `+` give its subclass
+  `ASTListNode`, which says that the value is a list. All grammars of a project share the two classes, in the namespace
+  `CookCC` (owner, 2026-12-19). They have no name, position or rule number, which Java's have. `x?` and `(x | y)` give the
+  value of the symbol itself. A group that is the whole rule is no group: its symbols are those of the rule.
 - `Args` with a symbol that not every alternative of a rule has is an error (COOKCC072), and so is a symbol that no input
   can match (COOKCC073).
 - All tokens that the API gives or takes are the numbers of `YyLex ()`, so values of the enum if those are 256 or more.

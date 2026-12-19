@@ -19,7 +19,7 @@ public partial class OwnLexer
     private object? YyValue () => _next <= _words.Length ? _words[_next - 1] : null;
 
     [Rule ("words", "WORD+")]
-    private void Words (ASTNode words) => Console.WriteLine ($"{words.Count} words, the last is {words[^1]}");
+    private void Words (ASTListNode words) => Console.WriteLine ($"{words.Count} words, the last is {words[^1]}");
 
     // begin run
     public static void Run (OwnLexer parser, TextReader input)

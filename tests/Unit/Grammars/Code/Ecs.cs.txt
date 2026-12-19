@@ -17,5 +17,5 @@ public partial class Ecs
     private void Other () { }
 
     [Rule ("text", "WORD+ END")]
-    private void Text (ASTNode words) { }
+    private void Text (ASTListNode words) { }
 }
