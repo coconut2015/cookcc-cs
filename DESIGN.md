@@ -1,8 +1,8 @@
 # CookCC C# front end: grammar on the code
 
-Status: design draft, 2026-12-17. Nothing is implemented. It depends on the XML Table Exchange
-(XTX) format of CookCC, which is not implemented either:
-https://github.com/coconut2015/cookcc/issues/93.
+Status: design draft, 2026-12-17. Nothing is implemented; [PLAN.md](PLAN.md) says in what order it
+will be. It uses the XML Table Exchange (XTX) format of CookCC, which is on cookcc master but not in
+a release yet: https://github.com/coconut2015/cookcc/issues/93.
 
 ## 1. Summary
 
@@ -170,9 +170,6 @@ should keep that default when it opens a file.
 
 ## 5. Open questions
 
-1. Attribute names: `[Lex]`, `[Rule]`, `[Shortcut]`, `[TokenGroup]` as in Java, or with a `CookCC`
-   prefix to avoid clashes with the user's own attributes.
-2. Which Roslyn and .NET SDK versions the source generator needs (incremental generators need Roslyn
-   4, which ships with .NET 6 SDK and Visual Studio 2022).
-3. Value types: `object` as in Java, or generated typed storage from the method signatures.
-4. Which .NET versions to support.
+.NET 8 and newer are supported (owner, 2026-12-19). [PLAN.md](PLAN.md) section 2 has proposals for the
+other questions: the attribute names, the Roslyn version, the storage of values, and what a rule
+that returns `int` means.

@@ -15,8 +15,9 @@ int Add (int a, int b) => a + b;
 The tool reads the attributes with Roslyn, runs CookCC to compute the tables and writes the lexer
 and parser, from MSBuild through a NuGet package.
 
-**Status: design stage. Nothing is implemented yet.** It depends on the XML Table Exchange format of
-CookCC ([cookcc#93](https://github.com/coconut2015/cookcc/issues/93)). See [DESIGN.md](DESIGN.md).
+**Status: planned, not implemented yet.** It will support .NET 8 and newer, and needs a CookCC with the
+XML Table Exchange format ([cookcc#93](https://github.com/coconut2015/cookcc/issues/93)), which is not
+in a release yet. See [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md).
 
 ## License
 
