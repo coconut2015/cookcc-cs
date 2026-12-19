@@ -82,12 +82,14 @@ public class ValueTypesTest : GrammarBuilderTest
     [InlineData ("long A () => 1;", "long B () => 1;", "x?", "long", "can have no value. Use 'long?'")]
     [InlineData ("long A () => 1;", "long B () => 1;", "(x)?", "long?", null)]
     [InlineData ("long A () => 1;", "long B () => 1;", "(x | 'b')", "long?", null)]
-    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')?", "YyNode?", null)]
-    [InlineData ("long A () => 1;", "long B () => 1;", "x*", "YyNode", null)]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')?", "ASTNode?", null)]
+    [InlineData ("long A () => 1;", "long B () => 1;", "x*", "ASTNode", null)]
     [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.IEnumerable<object?>", null)]
     [InlineData ("long A () => 1;", "long B () => 1;", "x+", "object", null)]
-    [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.List<long>", "is 'YyNode'")]
-    [InlineData ("long A () => 1;", "long B () => 1;", "(x | 'b' 'c')", "YyNode", "can be 'long' from 'A'. A parameter of type object? takes any value")]
+    [InlineData ("long A () => 1;", "long B () => 1;", "x+", "System.Collections.Generic.List<long>", "is 'CookCC.ASTListNode'")]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')*", "ASTListNode", null)]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x 'b')?", "CookCC.ASTListNode?", "can be 'CookCC.ASTNode'. A parameter of type object? takes any value")]
+    [InlineData ("long A () => 1;", "long B () => 1;", "(x | 'b' 'c')", "CookCC.ASTNode", "can be 'long' from 'A'. A parameter of type object? takes any value")]
     public void DifferentValues (string first, string second, string rhs, string parameter, string? reason)
     {
         string[] errors = Errors ($"[Rule (\"x\", \"'1'\")] {first} [Rule (\"x\", \"'2'\")] {second} [«Rule (\"y\", \"{rhs}\")»] void Y ({parameter} p) {{ }} [Rule (\"s\", \"y\")] void S () {{ }}");

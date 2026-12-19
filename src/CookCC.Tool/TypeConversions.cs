@@ -22,7 +22,7 @@ namespace CookCC.Tool;
 
 /// <summary>
 /// Finds out which types a parameter takes. The types of the model are text, so they are looked up again at a place inside
-/// the grammar class, in a compilation that has our API with its type YyNode.
+/// the grammar class, in a compilation that has our API.
 /// </summary>
 internal sealed class TypeConversions
 {
