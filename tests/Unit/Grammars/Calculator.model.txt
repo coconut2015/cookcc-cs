@@ -23,29 +23,29 @@ grammar:
           Tokens:
             -:
               Name: "INTEGER"
-              Value: "0"
+              Value: "256"
               ReadableName: "a number"
             -:
               Name: "VARIABLE"
-              Value: "1"
+              Value: "257"
               ReadableName: none
         -:
           Association: "left"
           Tokens:
             -:
               Name: "PLUS"
-              Value: "2"
+              Value: "258"
               ReadableName: none
             -:
               Name: "MINUS"
-              Value: "3"
+              Value: "259"
               ReadableName: none
         -:
           Association: "nonassoc"
           Tokens:
             -:
               Name: "UMINUS"
-              Value: "20"
+              Value: "300"
               ReadableName: none
     Shortcuts:
       -:
@@ -56,10 +56,10 @@ grammar:
         Pattern: "[a-z]"
     Methods:
       -:
-        Name: "ParseInt"
+        Name: "ParseNumber"
         Result:
-          Kind: Int
-          Name: "int"
+          Kind: Other
+          Name: "long"
           IsValueType: True
         Parameters:
       -:
@@ -107,8 +107,8 @@ grammar:
           -:
             Name: "value"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
       -:
         Name: "Assign"
@@ -126,53 +126,53 @@ grammar:
           -:
             Name: "value"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
       -:
         Name: "Same"
         Result:
-          Kind: Int
-          Name: "int"
+          Kind: Other
+          Name: "long"
           IsValueType: True
         Parameters:
           -:
             Name: "value"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
       -:
         Name: "Add"
         Result:
-          Kind: Int
-          Name: "int"
+          Kind: Other
+          Name: "long"
           IsValueType: True
         Parameters:
           -:
             Name: "a"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
           -:
             Name: "b"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
       -:
         Name: "Negate"
         Result:
-          Kind: Int
-          Name: "int"
+          Kind: Other
+          Name: "long"
           IsValueType: True
         Parameters:
           -:
             Name: "a"
             Type:
-              Kind: Int
-              Name: "int"
+              Kind: Other
+              Name: "long"
               IsValueType: True
     Lexes:
       -:
@@ -302,6 +302,9 @@ grammar:
     Hooks:
   Messages:
   Positions:
+    -:
+      Part: "class"
+      Range: Calculator.cs(14,22,14,32)
     -:
       Part: "t.INTEGER"
       Range: Calculator.cs(65,5,65,12)

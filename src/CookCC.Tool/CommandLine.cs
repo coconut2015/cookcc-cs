@@ -33,11 +33,13 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
         Commands:
           --check               check that Java and CookCC can be started, and print what was found
           --dump-model <file>   print the grammar classes of the project described in a response file
+          --generate <file>     run CookCC for the grammar classes of the project described in a response file
           --help                print this help message
           --version             print the version
 
         Options:
           --jar <file>          the CookCC jar; otherwise the COOKCC_JAR environment variable
+          --output <folder>     where --generate writes its files
 
         Java is taken from JAVA_HOME, otherwise from the PATH.
         """;
@@ -54,6 +56,7 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
         string? command = null;
         string? response = null;
         string? jar = null;
+        string? folder = null;
 
         for (int i = 0; i < args.Count; ++i)
         {
@@ -67,12 +70,13 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
                     return Success;
                 case "--check":
                 case "--dump-model":
+                case "--generate":
                     if (command != null)
                     {
                         return UsageError ($"{arg} cannot be used together with {command}");
                     }
                     command = arg;
-                    if (arg == "--dump-model" && !TakeValue (args, ref i, out response))
+                    if (arg != "--check" && !TakeValue (args, ref i, out response))
                     {
                         return UsageError (arg + " needs a file");
                     }
@@ -81,6 +85,12 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
                     if (!TakeValue (args, ref i, out jar))
                     {
                         return UsageError (arg + " needs a file");
+                    }
+                    break;
+                case "--output":
+                    if (!TakeValue (args, ref i, out folder))
+                    {
+                        return UsageError (arg + " needs a folder");
                     }
                     break;
                 default:
@@ -98,6 +108,10 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
                 case "--dump-model":
                     DumpModel (response!);
                     return Success;
+                case "--generate" when folder == null:
+                    return UsageError ("--generate needs --output");
+                case "--generate":
+                    return Generate (response!, jar, Path.GetFullPath (folder)) ? Success : Failure;
                 default:
                     return UsageError ("nothing to do");
             }
@@ -130,6 +144,15 @@ internal sealed class CommandLine (TextWriter output, TextWriter error, Func<str
         output.WriteLine ("Java:   " + runner.Java);
         output.WriteLine ("CookCC: " + runner.Jar);
         output.WriteLine (runner.CheckVersion ());
+    }
+
+    private bool Generate (string response, string? jarOption, string folder)
+    {
+        CookCCRunner runner = CookCCRunner.Find (jarOption, environment);
+        ProjectInput input = ProjectInput.Read (response);
+        RoslynLoader.Load (input.RoslynDirectory);
+        // a class of its own, as in DumpModel
+        return new GrammarBuilder (runner, folder).Build (input, error);
     }
 
     private void DumpModel (string response)

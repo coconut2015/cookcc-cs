@@ -29,7 +29,8 @@ internal sealed record GrammarResult (
     EquatableArray<string> Implemented);
 
 /// <summary>Where a part of the model is.</summary>
-/// <param name="Part">such as <c>l0</c> for the first [Lex], <c>l0.pattern</c> for its pattern.</param>
+/// <param name="Part">such as <c>l0</c> for the first [Lex], <c>l0.pattern</c> for its pattern, or
+/// <c>class</c> for the name of the class.</param>
 /// <param name="Range">the place.</param>
 internal sealed record PositionOf (string Part, SourceRange Range);
 

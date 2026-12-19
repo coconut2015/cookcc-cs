@@ -6,10 +6,10 @@ grammar is ordinary C# code.
 
 ```csharp
 [Lex (@"[0-9]+", Token = Tokens.INTEGER)]
-int ParseInt () => int.Parse (YyText ());
+long ParseNumber () => long.Parse (YyText ());
 
 [Rule ("expr", "expr '+' expr", Args = new[] { 1, 3 })]
-int Add (int a, int b) => a + b;
+long Add (long a, long b) => a + b;
 ```
 
 The tool reads the attributes with Roslyn, runs CookCC to compute the tables and writes the lexer

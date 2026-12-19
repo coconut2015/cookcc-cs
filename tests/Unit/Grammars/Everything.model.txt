@@ -175,8 +175,8 @@ grammar:
         Args:
           -: 1
         Precedence:
-          Kind: Character
-          Text: "+"
+          Kind: Name
+          Text: "LAST"
       -:
         Method: 5
         Lhs: "all"
@@ -205,6 +205,9 @@ grammar:
       -: "YyWrap()"
   Messages:
   Positions:
+    -:
+      Part: "class"
+      Range: Everything.cs(33,31,33,37)
     -:
       Part: "t.SPACE"
       Range: Everything.cs(20,9,20,14)
@@ -264,7 +267,7 @@ grammar:
       Range: Everything.cs(52,29,52,55)
     -:
       Part: "r1"
-      Range: Everything.cs(55,14,55,54)
+      Range: Everything.cs(55,14,55,57)
     -:
       Part: "r1.lhs"
       Range: Everything.cs(55,20,55,25)

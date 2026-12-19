@@ -25,6 +25,7 @@ internal sealed class ToolException (string id, string message) : Exception (mes
     public const string CookCCFailed = "COOKCC903";
     public const string NoRoslyn = "COOKCC904";
     public const string BadInput = "COOKCC905";
+    public const string CannotWrite = "COOKCC906";
 
     public string Id { get; } = id;
 }

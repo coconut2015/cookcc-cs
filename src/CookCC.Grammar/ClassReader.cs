@@ -120,9 +120,43 @@ internal sealed partial class ClassReader
             new EquatableArray<string> ([name.Substring (0, name.Length - "Attribute".Length), place]));
     }
 
+    /// <summary>
+    /// Checks the values of the tokens where the code of the user and ours pass tokens as int, so that a value has to
+    /// tell a token from a character. Elsewhere only the constants themselves are used, and their values do not matter.
+    /// </summary>
+    /// <param name="model">the grammar.</param>
+    /// <param name="positions">where its parts are.</param>
+    /// <param name="complete">whether the grammar is built. A lexer without a parser then stays one; in an editor, the
+    /// first rule may just not be there yet.</param>
+    /// <returns>the message, or null if all is well.</returns>
+    public static GrammarMessage? CheckTokenValues (GrammarModel model, IEnumerable<PositionOf> positions, bool complete)
+    {
+        string reason;
+        if (model.Lexes.FirstOrDefault (l => l.Action == LexAction.ReturnResult
+            && model.Methods[l.Method].Result.Kind == TypeKindModel.Int) is LexModel lex)
+        {
+            reason = $"'{model.Methods[lex.Method].Name}' returns int, which";
+        }
+        else if (complete && model.HasLexer != model.HasParser)
+        {
+            reason = model.HasLexer ? "YyLex () of a lexer without a parser" : "YyLex () of a parser without a lexer";
+        }
+        else
+        {
+            return null;
+        }
+        List<TokenModel> tokens = model.Tokens?.Groups.SelectMany (g => g.Tokens).ToList () ?? [];
+        TokenModel? wrong = tokens.FirstOrDefault (t => !int.TryParse (t.Value, NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out int value) || value < 256);
+        return wrong == null ? null : new GrammarMessage (Messages.TokenValue,
+            positions.First (p => p.Part == "t." + wrong.Name).Range,
+            new EquatableArray<string> ([reason, wrong.Name, wrong.Value, tokens[0].Name]));
+    }
+
     private GrammarResult Read ()
     {
         bool extendable = CheckDeclaration ();
+        AddPosition ("class", Syntax (_option)?.FirstAncestorOrSelf<TypeDeclarationSyntax> ()?.Identifier);
         FindTokens ();
         ReadShared (_class);
         // The order of the files in a project is that of the file system. The order of patterns and rules matters, so
@@ -152,6 +186,10 @@ internal sealed partial class ClassReader
             new EquatableArray<RuleModel> (_rules),
             new EquatableArray<IgnoreModel> (_ignores),
             default);
+        if (CheckTokenValues (model, _positions, false) is GrammarMessage message)
+        {
+            _messages.Add (message);
+        }
         List<string> hooks = [];
         List<string> implemented = [];
         CheckMembers (model, hooks, implemented);
@@ -489,7 +527,7 @@ internal sealed partial class ClassReader
     {
         AttributeData? attribute = Attributes (constant, AttributeSource.TokenName).FirstOrDefault ();
         string? name = attribute == null ? null : Text (attribute, 0);
-        if (name != null && (string.IsNullOrWhiteSpace (name) || name.Any (char.IsControl)))
+        if (name != null && (string.IsNullOrWhiteSpace (name) || name.Any (char.IsControl) || XmlText.FindInvalid (name) >= 0))
         {
             Report (Messages.TokenName, ArgumentSyntax (attribute!, 0, "name"));
         }

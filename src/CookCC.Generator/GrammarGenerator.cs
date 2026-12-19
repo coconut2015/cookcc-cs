@@ -55,11 +55,11 @@ public sealed class GrammarGenerator : IIncrementalGenerator
             .Select (static (g, _) => new ApiInput (g.Model!, g.Implemented))
             .WithTrackingName (WriteStep);
         IncrementalValueProvider<EquatableArray<string>> names = inputs
-            .Select (static (i, _) => Key (i.Model))
+            .Select (static (i, _) => GrammarFiles.Key (i.Model))
             .Collect ()
             .Select (static (n, _) => new EquatableArray<string> (n.OrderBy (x => x, StringComparer.Ordinal)));
         context.RegisterSourceOutput (inputs.Combine (names), static (c, input) =>
-            c.AddSource (FileName (Key (input.Left.Model), input.Right),
+            c.AddSource (GrammarFiles.Name (GrammarFiles.Key (input.Left.Model), input.Right) + ".api.g.cs",
                 ApiWriter.Write (input.Left.Model, input.Left.Implemented)));
 
         context.RegisterSourceOutput (grammars.SelectMany (static (g, _) => g.Messages),
@@ -89,33 +89,6 @@ public sealed class GrammarGenerator : IIncrementalGenerator
     {
         AttributeData first = ClassReader.Attributes (context.TargetSymbol, AttributeSource.CookCCOption).First ();
         return context.TargetNode.Contains (first.ApplicationSyntaxReference?.GetSyntax ());
-    }
-
-    // Tells any two grammar classes apart, also when the code is wrong: a class A.B and a namespace A.B can both have a C.
-    private static string Key (GrammarModel model)
-    {
-        return string.Join ("|", model.Types.Select (t => t.Keyword + " " + t.Name).Prepend (model.Namespace));
-    }
-
-    // The full name of the class. C<T> and C<T, U> are two classes, so the type parameters are a part of it; braces can be
-    // in a file name.
-    private static string DisplayName (string key)
-    {
-        IEnumerable<string> names = key.Split ('|').Select ((p, i) => i == 0 ? p : p.Substring (NameStart (p)));
-        return string.Join (".", names.Where (n => n != "")).Replace ("@", "").Replace ('<', '{').Replace ('>', '}');
-
-        // the keyword can be two words, and the name can have spaces between its type parameters
-        static int NameStart (string type) =>
-            type.StartsWith ("record struct ", StringComparison.Ordinal) ? "record struct ".Length : type.IndexOf (' ') + 1;
-    }
-
-    // Roslyn ignores the case of these names, and C# does not.
-    private static string FileName (string key, IEnumerable<string> keys)
-    {
-        string name = DisplayName (key);
-        int before = keys.TakeWhile (k => k != key).Select (DisplayName)
-            .Count (n => string.Equals (n, name, StringComparison.OrdinalIgnoreCase));
-        return name + (before == 0 ? "" : $"-{before + 1}") + ".api.g.cs";
     }
 
     private sealed record ApiInput (GrammarModel Model, EquatableArray<string> Implemented);

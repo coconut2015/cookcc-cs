@@ -90,6 +90,8 @@ public class MessagesTest
         ("027", "cannot be empty", "[CookCCOption] partial class G { [CookCCToken] enum Tokens { [TokenName («\" \"»)] A } }"),
         ("027", "control characters",
             "[CookCCOption] partial class G { [CookCCToken] enum Tokens { [TokenName («\"a\\n\"»)] A } }"),
+        ("027", "half of a surrogate pair",
+            "[CookCCOption] partial class G { [CookCCToken] enum Tokens { [TokenName («\"a\\ud800\"»)] A } }"),
         ("028", "TokenGroup must have a value of TokenType",
             "[CookCCOption] partial class G { [CookCCToken] enum Tokens { [TokenGroup («(TokenType)9»)] A } }"),
         ("029", "from '\\u0002' to '\\u00ff'", "[Lex (\"a\", Token = «'\\u0100'»)] void L () { }"),
@@ -100,6 +102,13 @@ public class MessagesTest
             "file enum «Tokens» { A } [CookCCOption (TokenClass = typeof (Tokens))] partial class G { }"),
         ("031", "The token enum 'Tokens' is file-local",
             "file class F { public enum «Tokens» { A } } [CookCCOption (TokenClass = typeof (F.Tokens))] partial class G { }"),
+        ("032", "'L' returns int, which gives tokens as numbers, where 0 is the end of the input and 1 to 255 are characters. "
+            + "So the value of 'C' must be from 256 to 2147483647, not 255; give 'B', the first token, the value 256",
+            "enum E { B = 256, «C» = 255 } [CookCCOption (TokenClass = typeof (E))] partial class G { [Lex (\"a\")] int L () => 1; }"),
+        ("032", "not -1;", "enum E { «B» = -1 } [CookCCOption (TokenClass = typeof (E))] partial class G { [Lex (\"a\")] int L () => 1; }"),
+        ("032", "not 18446744073709551615;",
+            "enum E : ulong { B = 256, «C» = ulong.MaxValue } [CookCCOption (TokenClass = typeof (E))] partial class G "
+            + "{ [Lex (\"a\")] int L () => 1; }"),
 
         ("040", "The pattern is empty", "[Lex («\"\"»)] void L () { }"),
         ("040", "The pattern is empty", "[Lex («null!»)] void L () { }"),
@@ -132,12 +141,16 @@ public class MessagesTest
         ("052", "There is no symbol 0", "[Rule (\"a\", \"A B\", Args = [«0»])] void R (object a) { }"),
         ("053", "'R' has 2 parameter(s), but the rule has 1 symbol(s)",
             "[«Rule (\"a\", \"A\")»] void R (object a, object b) { }"),
+        ("054", "only those have a precedence", "[Rule (\"a\", \"'+'\", Precedence = «'+'»)] void R () { }"),
         ("054", "Precedence must be", "[Rule (\"a\", \"A\", Precedence = «\"error\"»)] void R () { }"),
         ("055", "[Ignore] names no token", "[«Ignore»] void L () { }"),
         ("055", "[Ignore] names no token", "[«Ignore (null!)»] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (Tokens.A, «\"$\"»)] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (new object[] { 'a', «1» })] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (Capture = new object[] { 'a', «null!» })] void L () { }"),
+        ("057", "the character U+0001 here", "[Rule (\"a\", «\"'b' \\x1 'c'\"»)] void R () { }"),
+        ("057", "the character U+000C here", "[Rule (\"a\", «\"b\\fc\"»)] void R () { }"),
+        ("057", "the character U+D800 here", "[Rule (\"a\", «\"'\\ud800'\"»)] void R () { }"),
 
         ("060", "'L' cannot be generic", "[Lex (\"a\")] void «L»<T> () { }"),
         ("061", "'R' cannot be static", "[Rule (\"a\", \"\")] static void «R» () { }"),
@@ -218,7 +231,7 @@ public class MessagesTest
     [InlineData ("bool YyParseError (int token) => true; bool YyParseError (string other) => true;")]
     [InlineData ("[Lex (\"a\", Token = null)] void L () { }")]
     [InlineData ("[Lex (\"a\", State = \"\")] void L () { } [Lex (\"a\", State = \"B, B C\")] void M () { }")]
-    [InlineData ("[Lex (\"a\")] void L () { } [Lex (\"b\")] int L (string a = \"\") => 1;", "COOKCC063")]
+    [InlineData ("[Lex (\"a\")] void L () { } [Lex (\"b\", Token = 'b')] int L (string a = \"\") => 1;", "COOKCC063")]
     [InlineData ("[Rule (\"a\", \"A\")] void R (object a) { } [Rule (\"a\", \"A B\")] void R (object a, object b) { }")]
     [InlineData ("[Rule (\"a\", \"A\", Args = null, Precedence = null)] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"A | B A (B\", Args = new[] { 9 })] void R (object a) { }")]

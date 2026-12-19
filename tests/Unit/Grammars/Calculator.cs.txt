@@ -13,10 +13,10 @@ namespace App.Calc;
 [Shortcut ("digit", "[0-9]")]
 public partial class Calculator
 {
-    private readonly Dictionary<string, int> _variables = [];
+    private readonly Dictionary<string, long> _variables = [];
 
     [Lex (@"{digit}+", Token = Tokens.INTEGER)]
-    int ParseInt () => int.Parse (YyText ());
+    long ParseNumber () => long.Parse (YyText ());
 
     [Shortcut ("letter", "[a-z]")]
     [Lex ("{letter}+", Token = Tokens.VARIABLE, NoCase = true)]
@@ -42,27 +42,27 @@ public partial class Calculator
     }
 
     [Rule ("stmt", "expr")]
-    private void Print (int value) => Console.WriteLine (value);
+    private void Print (long value) => Console.WriteLine (value);
 
     [Rule ("stmt", "VARIABLE '=' expr", Args = new[] { 1, 3 })]
-    private void Assign (string name, int value) => _variables[name] = value;
+    private void Assign (string name, long value) => _variables[name] = value;
 
     [Rule ("expr", "INTEGER")]
     [Rule ("expr", "'(' expr ')'", Args = [2])]
-    private int Same (int value) => value;
+    private long Same (long value) => value;
 
     [Rule ("expr", "expr '+' expr", Args = new int[] { 1, 3 })]
-    private int Add (int a, int b) => a + b;
+    private long Add (long a, long b) => a + b;
 
     [Rule ("expr", "'-' expr", Args = new[] { 2 }, Precedence = Tokens.UMINUS)]
-    private int Negate (int a) => -a;
+    private long Negate (long a) => -a;
 }
 
 [CookCCToken]
 public enum Tokens
 {
     [TokenName ("a number")]
-    INTEGER,
+    INTEGER = 256,
     VARIABLE,
 
     [TokenGroup (TokenType.Left)]
@@ -70,5 +70,5 @@ public enum Tokens
     MINUS,
 
     [TokenGroup]
-    UMINUS = 20,
+    UMINUS = 300,
 }

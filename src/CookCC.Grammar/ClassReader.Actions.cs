@@ -245,6 +245,20 @@ internal sealed partial class ClassReader
         TokenRef token = precedence.IsNull
             ? default : ReadToken (precedence, NamedSyntax (attribute, "Precedence"), Messages.Precedence);
 
+        if (token.Kind == TokenRefKind.Character)
+        {
+            Report (Messages.Precedence, NamedSyntax (attribute, "Precedence"));
+            token = default;
+        }
+        for (int i = XmlText.FindInvalid (rhs); i >= 0; i = XmlText.FindInvalid (rhs, i + 1))
+        {
+            if (rhs[i] >= ' ' || !XmlText.IsQuoted (rhs, i))
+            {
+                Report (Messages.RuleCharacter, ArgumentSyntax (attribute, 1, "rhs"), ((int)rhs[i]).ToString ("X4"));
+                break;
+            }
+        }
+
         string id = "r" + _rules.Count;
         AddPosition (id, Syntax (attribute));
         AddPosition (id + ".lhs", ArgumentSyntax (attribute, 0, "lhs"));

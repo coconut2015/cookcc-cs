@@ -165,7 +165,7 @@ internal static class AttributeSource
                 /// <summary>The symbols to pass to the method, counted from 1; without it, the first ones in order.</summary>
                 public int[]? Args { get; set; }
 
-                /// <summary>The token whose precedence the rule has: a constant of the token enum or a character.</summary>
+                /// <summary>The token whose precedence the rule has: a constant of the token enum.</summary>
                 public object? Precedence { get; set; }
             }
 

@@ -1,6 +1,6 @@
 # cookcc-cs: implementation plan
 
-Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 and M2.
+Status: plan written 2026-12-19. M0 is done except for its checks by a person ([SPIKES.md](SPIKES.md)), and so are M1 to M3.
 [DESIGN.md](DESIGN.md) says what the tool is and why; this file says in what order to build it and how to
 tell each step is done.
 
@@ -30,15 +30,14 @@ tell each step is done.
 | 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` and `full` use pre-multiplied rows, as in Java and C++. The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
 | 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types uses plain `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0; the conversions themselves are tested in M5 |
-| 11 | Rules that return `int` | `int` ends the parse **only in a rule of the start symbol**; in other rules it is an ordinary value. See below. | proposed, **needs the owner's answer before M5** |
+| 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | decided by the owner; **to be looked at again after M6** |
 | 12 | Test library | xUnit. | proposed |
 
-**Decision 11.** In Java, any rule action that returns `int` ends the parse, and values use `Integer`.
-C# has no such second type: `int` is the natural type for a value, `int Add (int a, int b)` in our own
-README would end the parse at the first addition, and nothing would warn about it. Java's
-grammars end the parse in the start rule, so the proposal keeps those working. The cost is a small
-difference from Java and C++. The alternative is the Java rule, with an error or a warning for `int`
-outside the start symbol.
+**Decision 11.** It is a feature in inner rules too, for example for a QUIT command. Only `int` itself counts:
+`int?`, `long`, `uint` and enums are values, and so is the `int` of a lexer action with a `Token`. But `int` is the
+natural type for a value in C#, so the mistake must not be silent. `int` in an inner rule gives no message, since it
+is allowed; a parameter that takes a symbol whose rules all return `int` is an error (M5). The owner wants to look at
+this rule again once M6 is done.
 
 ## 3. Scope of the first version (0.1)
 
@@ -168,6 +167,22 @@ What differs from the Java annotations, for the documentation in M7:
 Done when: CookCC's errors show at the right C# column, and golden tests cover the XTX of Unicode
 lexers: `surrogate`, `wholechars` in trailing context and groups, and `position`.
 
+What was found, for the parts after it and for the documentation:
+
+- The tool writes `grammar.xcc` and `grammar.xtx` into a folder named after the class: Java 8 on Windows loses letters of
+  an argument, but not of the folder that it runs in. A `grammar.xtx` is only there after a good run.
+- **Precedence.** CookCC gives a first token group no precedence if it is nonassoc. For us each `[TokenGroup]` starts one,
+  so the tool writes a group with a character before it, which changes no number and gives no warning.
+- `Precedence` takes constants of the token enum only: CookCC refuses a character that is in no token group, and an enum
+  cannot have characters. So an operator with a precedence needs a token; CookCC's hint "declare the precedence of '+'"
+  means that.
+- **Numbers of tokens.** CookCC numbers the tokens from 256, whatever the values of the enum are. Constants in attributes and
+  actions that return the enum do not need the values. An action that returns `int`, and `YyLex ()` of a lexer or
+  a parser alone, give a token as a number: 0 is the end of the input, 1 to 255 are characters and the rest are values
+  of the enum. So there the values must be 256 or more (COOKCC032), and the code of M4 has to translate them.
+- CookCC's messages have ids by their kind, COOKCC101 to COOKCC129, and are one line each, so that an editor shows all of it.
+- CookCC warns about a state without a pattern for every character and for `<<EOF>>` (COOKCC101), as in Java.
+
 ### M4. Lexer code
 
 - The runtime after CookCC's Java template, and the three table formats.
@@ -191,6 +206,10 @@ Done when: the ported tests pass in every table format on .NET 8 and the newest 
 - Port CookCC's Java parser tests.
 - Decide whether the parser clears a popped stack slot. With values in a struct, the slot keeps its object reference
   until it is overwritten, so the garbage collector cannot take the object. Java's behavior is the reference.
+- Tests for decision 11: an `int` rule of the start symbol; one in an inner rule, which ends the parse early with its
+  number; 0 as the number; a symbol with an `int` rule and one with a value, which is fine. A parameter for a symbol whose
+  rules all return `int` is an error at the parameter, which says that `int` ends the parse and to use a type such as
+  `long` for a value.
 - Negative tests: each type error of decision 10, a symbol whose value can never be made, syntax errors with
   and without recovery, dropping the lookahead twice, a second `YyParse ()`.
 

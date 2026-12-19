@@ -52,7 +52,7 @@ namespace @namespace
             [Rule ("other", "'\\'' | (LAST 'x')* int?")]
             private (int A, string? B) Pair (object? @params, @event[]? list) => (1, null);
 
-            [Rule ("all", "other+", Precedence = '+')]
+            [Rule ("all", "other+", Precedence = T.LAST)]
             private void Overload (System.Collections.Generic.List<string?>? other)
             {
             }

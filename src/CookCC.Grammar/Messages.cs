@@ -45,12 +45,13 @@ internal static class Messages
     public static readonly string UnmarkedEnum = Add (24, "'{0}' is not the token enum of this grammar: name it with TokenClass, or put it into the grammar class and mark it with [CookCCToken]");
     public static readonly string ErrorToken = Add (25, "A token cannot be named 'error', which is the error token of the grammar");
     public static readonly string SameValue = Add (26, "The token '{0}' has the same value as '{1}'");
-    public static readonly string TokenName = Add (27, "The name of a token cannot be empty or have control characters");
+    public static readonly string TokenName = Add (27, "The name of a token cannot be empty, or have control characters or half of a surrogate pair");
     public static readonly string TokenTypeValue = Add (28, "TokenGroup must have a value of TokenType");
     public static readonly string TokenCharacter = Add (29, "A character token must be from '\\u0002' to '\\u00ff'");
 
     public static readonly string GenericTokenEnum = Add (30, "The token enum '{0}' is in a generic class, and C# does not allow its constants in attributes: move it out, and name it with TokenClass");
     public static readonly string FileLocalTokenEnum = Add (31, "The token enum '{0}' is file-local, so the code that CookCC writes in another file cannot use it");
+    public static readonly string TokenValue = Add (32, "{0} gives tokens as numbers, where 0 is the end of the input and 1 to 255 are characters. So the value of '{1}' must be from 256 to 2147483647, not {2}; give '{3}', the first token, the value 256");
 
     // patterns
     public static readonly string EmptyPattern = Add (40, "The pattern is empty");
@@ -64,9 +65,10 @@ internal static class Messages
     public static readonly string ArgsCount = Add (51, "'{0}' has {1} parameter(s), but Args has {2} value(s)");
     public static readonly string ArgsRange = Add (52, "There is no symbol {0}: the rule has {1} symbol(s)");
     public static readonly string TooManyParameters = Add (53, "'{0}' has {1} parameter(s), but the rule has {2} symbol(s); Args says which symbols to pass");
-    public static readonly string Precedence = Add (54, "Precedence must be a constant of the token enum or a character");
+    public static readonly string Precedence = Add (54, "Precedence must be a constant of the token enum: only those have a precedence");
     public static readonly string IgnoreNothing = Add (55, "[Ignore] names no token");
     public static readonly string IgnoreToken = Add (56, "[Ignore] takes constants of the token enum and characters");
+    public static readonly string RuleCharacter = Add (57, "A rule cannot have the character U+{0} here: a control character has to be a character token in quotes");
 
     // methods
     public static readonly string GenericMethod = Add (60, "The action '{0}' cannot be generic");

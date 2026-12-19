@@ -58,6 +58,9 @@ public class CommandLineTest
     [InlineData ("--jar needs a file", "--check", "--jar")]
     [InlineData ("--jar needs a file", "--jar", "--check")]
     [InlineData ("--dump-model needs a file", "--dump-model")]
+    [InlineData ("--generate needs a file", "--generate")]
+    [InlineData ("--generate needs --output", "--generate", "a.rsp", "--jar", "a.jar")]
+    [InlineData ("--output needs a folder", "--generate", "a.rsp", "--output")]
     [InlineData ("--dump-model cannot be used together with --check", "--check", "--dump-model", "a.rsp")]
     public void WrongCommandLine (string message, params string[] args)
     {
