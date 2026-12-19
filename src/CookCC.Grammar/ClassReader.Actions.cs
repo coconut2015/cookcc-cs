@@ -62,9 +62,16 @@ internal sealed partial class ClassReader
                 Messages.IgnoreToken)).ToList ();
             List<TokenRef> captured = Elements (Named (attribute, "Capture")).Select ((t, i) => ReadToken (t,
                 ElementSyntax (NamedSyntax (attribute, "Capture"), i), Messages.IgnoreToken)).ToList ();
-            if (tokens.Count + captured.Count == 0 && list.Kind != TypedConstantKind.Error)
+            if (tokens.Count + captured.Count == 0)
             {
-                Report (Messages.IgnoreNothing, Syntax (attribute));
+                // With a name that the compiler does not know, such as a property of ours with a typing error, Roslyn gives no
+                // tokens at all. The compiler has a message for that name.
+                if (Syntax (attribute)?.ArgumentList?.DescendantNodes ().OfType<IdentifierNameSyntax> ()
+                    .Any (n => n.Parent is not (NameEqualsSyntax or NameColonSyntax)) != true)
+                {
+                    Report (Messages.IgnoreNothing, Syntax (attribute));
+                }
+                continue;
             }
             AddPosition ("i" + _ignores.Count, Syntax (attribute));
             _ignores.Add (new IgnoreModel (new EquatableArray<TokenRef> (tokens), new EquatableArray<TokenRef> (captured)));

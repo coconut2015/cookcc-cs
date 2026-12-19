@@ -1,0 +1,5 @@
+Word: abc
+Number: 42
+unknown: ?
+Word: x
+Number: 1

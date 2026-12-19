@@ -148,6 +148,7 @@ public class MessagesTest
         ("054", "Precedence must be", "[Rule (\"a\", \"A\", Precedence = «\"error\"»)] void R () { }"),
         ("055", "[Ignore] names no token", "[«Ignore»] void L () { }"),
         ("055", "[Ignore] names no token", "[«Ignore (null!)»] void L () { }"),
+        ("055", "[Ignore] names no token", "[«Ignore (Capture = new object[0])»] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (Tokens.A, «\"$\"»)] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (new object[] { 'a', «1» })] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (Capture = new object[] { 'a', «null!» })] void L () { }"),
@@ -241,6 +242,7 @@ public class MessagesTest
     [InlineData ("[Rule (\"a\", \"A | B A (B\", Args = new[] { 9 })] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"\")] void R () { } [Ignore (Tokens.A, Capture = ['b'])] void S () { }")]
     [InlineData ("[Rule (\"a\", \"A\")] int R (int a) => a;")]
+    [InlineData ("[CookCCOption] [Ignore (Inner.A, Capture = new object[] { Inner.B })] partial class G { [CookCCToken] enum Inner { A, B } }")]
     public void Accepts (string source, params string[] expected)
     {
         GeneratorRun run = new GeneratorRun (("Grammar.cs", File (source)));
@@ -259,6 +261,8 @@ public class MessagesTest
     [InlineData ("[Rule (\"a\", \"\", Args = \"1\")] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"\", Precedence = Tokens.C)] void R () { }")]
     [InlineData ("[Ignore (Tokens.C)] void R () { }")]
+    [InlineData ("[Ignore (Tokens.A, Capture = new object[] { Tokens.C })] void R () { }")]
+    [InlineData ("[Ignore (Tokens.A, Captured = new object[] { Tokens.B })] void R () { }")]
     [InlineData ("[Shortcut (\"a\")] void R () { }")]
     [InlineData ("[CookCCOption (TokenClass = typeof (Missing), LexerTable = 1, Start = 2)] partial class G { }")]
     [InlineData ("[CookCCOption (TokenClass =)] partial class G {")]

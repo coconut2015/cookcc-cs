@@ -53,6 +53,7 @@ internal sealed class GeneratedLexer
         GrammarResult grammar = ClassReader.Read (GrammarReader.FindGrammars (compilation).Single (), default);
         XtxFile? tables = builder.Build (compilation, grammar, "out", out IReadOnlyList<ToolMessage> messages);
         Assert.True (tables != null, string.Join ("\n", messages));
+        Messages = messages.Select (m => m.ToString ()).ToArray ();
         Code = File.ReadAllText (Path.Combine (temp.Path, "out.cookcc.cs"));
 
         Assert.Contains ("#pragma warning disable\n", Code);
@@ -61,6 +62,9 @@ internal sealed class GeneratedLexer
         Assembly assembly = new AssemblyLoadContext (null, true).LoadFromStream (new MemoryStream (run.Emit ()));
         _type = assembly.GetType ("Lexer") ?? assembly.GetTypes ().Single (t => t.Name == "Lexer");
     }
+
+    /// <summary>The warnings of the build step.</summary>
+    public string[] Messages { get; }
 
     /// <summary>The code of the build step.</summary>
     public string Code { get; }
