@@ -77,8 +77,10 @@ internal sealed class ProjectInput
                 case "ref":
                     input.References.Add (value);
                     break;
-                case "source":
-                    input.Sources.Add (value);
+                case "source" when value != "" && !value.Contains ('\0'):
+                    // The order of the files of a grammar is that of their paths, and the compiler gives the source
+                    // generator full ones.
+                    input.Sources.Add (Path.GetFullPath (value));
                     break;
                 default:
                     throw new ToolException (ToolException.BadInput, $"{file}, line {i + 1}: cannot read \"{lines[i]}\"");

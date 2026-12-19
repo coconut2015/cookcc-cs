@@ -18,6 +18,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,14 +27,14 @@ namespace CookCC.Grammar;
 /// <summary>Writes the API part of a grammar class: all that does not depend on the tables.</summary>
 internal static class ApiWriter
 {
-    // The methods that the user can write instead of ours, the part that calls them and what they return.
-    private static readonly Dictionary<string, (string Part, string Result)> _hooks =
-        new Dictionary<string, (string Part, string Result)>
+    // The methods that the user can write instead of ours, the part that calls them and what they have to be.
+    private static readonly Dictionary<string, (string Part, SpecialType Result, string Declaration)> _hooks =
+        new Dictionary<string, (string Part, SpecialType Result, string Declaration)>
         {
-            ["YyWrap()"] = ("lexer", "bool"),
-            ["YyParseError(int)"] = ("parser", "bool"),
-            ["YyLex()"] = ("parseronly", "int"),
-            ["YyValue()"] = ("parseronly", "object"),
+            ["YyWrap()"] = ("lexer", SpecialType.System_Boolean, "bool YyWrap ()"),
+            ["YyParseError(int)"] = ("parser", SpecialType.System_Boolean, "bool YyParseError (int token)"),
+            ["YyLex()"] = ("parseronly", SpecialType.System_Int32, "int YyLex ()"),
+            ["YyValue()"] = ("parseronly", SpecialType.System_Object, "object? YyValue ()"),
         };
 
     private static readonly ConcurrentDictionary<string, HashSet<string>> _members =
@@ -77,26 +78,32 @@ internal static class ApiWriter
         void Line (string text) => output.Append (text == "" ? "" : new string (' ', 4 * depth)).Append (text).Append ('\n');
     }
 
-    /// <summary>Gets the names that the API of a grammar class takes.</summary>
+    /// <summary>Gets the names that the API of a grammar class takes, besides the constants of the lexer states.</summary>
     /// <param name="model">the grammar.</param>
     /// <returns>methods as <c>Name(type,type)</c>, and the names of everything else.</returns>
     public static HashSet<string> Members (GrammarModel model)
     {
         HashSet<string> features = Features (model);
         // the code itself says what its members are, so there is no list to keep up to date
-        HashSet<string> members = _members.GetOrAdd (string.Join (" ", features.OrderBy (f => f, StringComparer.Ordinal)),
-            _ => FindMembers (Body (model with { Lexes = default }, features, [])));
-        return model.HasLexer ? new HashSet<string> (members.Concat (model.States)) : members;
+        return _members.GetOrAdd (string.Join (" ", features.OrderBy (f => f, StringComparer.Ordinal)),
+            _ => FindMembers (Body (model with { Lexes = default }, features, []).Where (l => l != Initial)));
     }
 
-    /// <summary>Gets the result type of a method that the user can write instead of ours.</summary>
+    /// <summary>Gets what a method that the user can write instead of ours has to be.</summary>
     /// <param name="model">the grammar.</param>
     /// <param name="method">the method, as in <see cref="Members"/>.</param>
-    /// <returns>the type, or null if this grammar does not call such a method.</returns>
-    public static string? HookResult (GrammarModel model, string method)
+    /// <returns>its result type and its declaration, or null if this grammar does not call such a method.</returns>
+    public static (SpecialType Result, string Declaration)? Hook (GrammarModel model, string method)
     {
-        return _hooks.TryGetValue (method, out (string Part, string Result) hook) && Features (model).Contains (hook.Part)
-            ? hook.Result : null;
+        return _hooks.TryGetValue (method, out (string Part, SpecialType Result, string Declaration) hook)
+            && Features (model).Contains (hook.Part) ? (hook.Result, hook.Declaration) : null;
+    }
+
+    private static string Initial => StateConstant ("INITIAL", 0);
+
+    private static string StateConstant (string state, int number)
+    {
+        return $"protected const int {ClassReader.Identifier (state)} = {number};";
     }
 
     private static HashSet<string> Features (GrammarModel model)
@@ -157,7 +164,7 @@ internal static class ApiWriter
                 for (int i = 0; i < states.Length; ++i)
                 {
                     yield return $"/// <summary>The lexer state {states[i]}.</summary>";
-                    yield return $"protected const int {ClassReader.Identifier (states[i])} = {i};";
+                    yield return StateConstant (states[i], i);
                 }
             }
             else if (text == "%statecases")

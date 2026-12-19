@@ -240,6 +240,21 @@ public class GrammarGeneratorTest
             run.Files.Keys.Order (StringComparer.Ordinal));
     }
 
+    /// <summary>The compiler reports these; with an exception of the generator, nobody would see that.</summary>
+    [Theory]
+    [InlineData ("namespace A.B { [CookCC.CookCCOption] partial class C { } }",
+        "namespace A { partial class B { [CookCC.CookCCOption] partial class C { } } }")]
+    [InlineData ("partial class B { [CookCC.CookCCOption] partial class C { } }",
+        "partial struct B { [CookCC.CookCCOption] partial class C { } }")]
+    [InlineData ("[CookCC.CookCCOption] partial class C { }", "[CookCC.CookCCOption] partial record C { }")]
+    public void ClassesWithTheSameFullName (string first, string second)
+    {
+        GeneratorRun run = Run (first, second);
+
+        Assert.Contains (run.Problems, p => p.Contains ("error CS0101") || p.Contains ("error CS0261"));
+        Assert.Equal (2, run.Files.Count);
+    }
+
     /// <summary>The order of the files in a project is not the same on every machine.</summary>
     [Fact]
     public void OrderOfTheFilesDoesNotMatter ()

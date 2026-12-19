@@ -215,6 +215,10 @@ internal sealed partial class ClassReader
             else if (!states.Contains (name))
             {
                 states.Add (name);
+                if (!_statePlaces.ContainsKey (name))
+                {
+                    _statePlaces.Add (name, NamedSyntax (attribute, "State")!);
+                }
             }
         }
         if (states.Count == 0)

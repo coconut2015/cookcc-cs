@@ -48,6 +48,9 @@ internal sealed partial class ClassReader
     private readonly List<RuleModel> _rules = [];
     private readonly List<IgnoreModel> _ignores = [];
 
+    // where each lexer state is named first
+    private readonly Dictionary<string, ExpressionSyntax> _statePlaces = [];
+
     private INamedTypeSymbol? _tokenType;
     private TokenEnum? _tokens;
 
@@ -284,11 +287,13 @@ internal sealed partial class ClassReader
     // build step wrote, and mistakes.
     private void CheckMembers (GrammarModel model, List<string> hooks, List<string> implemented)
     {
-        HashSet<string> generated = ApiWriter.Members (model);
+        HashSet<string> members = ApiWriter.Members (model);
+        CheckStates (members);
+        HashSet<string> generated = new HashSet<string> (model.HasLexer ? members.Concat (model.States) : members);
         // a member cannot have the name of its class or of a type parameter either
         foreach (ISymbol symbol in _class.TypeParameters.Prepend<ISymbol> (_class))
         {
-            if (IsGenerated (symbol.Name))
+            if (HasName (generated, symbol.Name))
             {
                 Report (Messages.GeneratedMember, NameOf (symbol), symbol.Name);
             }
@@ -300,35 +305,57 @@ internal sealed partial class ClassReader
                 continue;
             }
             IMethodSymbol? method = member as IMethodSymbol;
+            // a generic method, or one with ref, is another overload than ours and may be there
+            bool plain = method != null && !method.IsGenericMethod && method.Parameters.All (p => p.RefKind == RefKind.None);
             string key = method == null ? member.Name : Signature (method);
-            if (method != null && IsPartialWithBody (method))
+            if (plain && IsPartialWithBody (method!))
             {
                 if (generated.Contains (key))
                 {
                     implemented.Add (key);
                 }
             }
-            else if (method != null && ApiWriter.HookResult (model, key) is string result)
+            else if (method != null && ApiWriter.Hook (model, key) is (SpecialType result, string declaration))
             {
-                if (method.ReturnType.ToDisplayString ().TrimEnd ('?') == result)
+                // but with the name of a hook, it is one that was meant to be called
+                if (plain && !method.ReturnsByRef && method.ReturnType.SpecialType == result)
                 {
                     hooks.Add (key);
                 }
                 else
                 {
-                    Report (Messages.HookResult, NameOf (member), member.Name, result);
+                    Report (Messages.HookDeclaration, NameOf (member), member.Name, declaration);
                 }
             }
-            else if (generated.Contains (key) || generated.Contains (member.Name)
+            else if ((plain && generated.Contains (key)) || generated.Contains (member.Name)
                 || member.Name.StartsWith ("_yy", StringComparison.Ordinal)
-                || (method == null && IsGenerated (member.Name)))
+                || (method == null && HasName (generated, member.Name)))
             {
                 Report (Messages.GeneratedMember, NameOf (member), member.Name);
             }
         }
+    }
 
-        bool IsGenerated (string name) =>
-            generated.Contains (name) || generated.Any (g => g.StartsWith (name + "(", StringComparison.Ordinal));
+    // The constant of a lexer state cannot have the name of another member of ours, or of one that the compiler adds to
+    // a record. With a member of the user, that one is reported.
+    private void CheckStates (HashSet<string> members)
+    {
+        HashSet<string> added = new HashSet<string> (
+            _class.GetMembers ().Where (m => m.IsImplicitlyDeclared).Select (m => m.Name));
+        foreach (KeyValuePair<string, ExpressionSyntax> state in _statePlaces)
+        {
+            if (HasName (members, state.Key) || added.Contains (state.Key)
+                || state.Key.StartsWith ("_yy", StringComparison.Ordinal))
+            {
+                Report (Messages.StateMember, state.Value, state.Key);
+            }
+        }
+    }
+
+    // whether there is a member with the name, or a method with any parameters
+    private static bool HasName (HashSet<string> members, string name)
+    {
+        return members.Contains (name) || members.Any (m => m.StartsWith (name + "(", StringComparison.Ordinal));
     }
 
     private bool IsPartialWithBody (IMethodSymbol method)
@@ -348,15 +375,15 @@ internal sealed partial class ClassReader
 
     private void FindTokens ()
     {
-        if (Named (_option, "TokenClass").Value is ITypeSymbol type && type.TypeKind != TypeKind.Error)
+        if (Named (_option, "TokenClass").Value is ITypeSymbol option && option.TypeKind != TypeKind.Error)
         {
-            if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } tokenType)
+            if (option is INamedTypeSymbol { TypeKind: TypeKind.Enum } tokenType)
             {
                 _tokenType = tokenType;
             }
             else
             {
-                Report (Messages.NotAnEnum, NamedSyntax (_option, "TokenClass"), type.ToDisplayString ());
+                Report (Messages.NotAnEnum, NamedSyntax (_option, "TokenClass"), option.ToDisplayString ());
             }
         }
         foreach (INamedTypeSymbol nested in _class.GetTypeMembers ()
@@ -376,6 +403,15 @@ internal sealed partial class ClassReader
             if (outer.IsGenericType)
             {
                 Report (Messages.GenericTokenEnum, NameOf (_tokenType!), _tokenType!.Name);
+                break;
+            }
+        }
+        // in a file-local grammar class, that is already reported
+        for (INamedTypeSymbol? type = _tokenType; type != null; type = type.ContainingType)
+        {
+            if (type.IsFileLocal && !OuterTypes ().Any (t => t.IsFileLocal))
+            {
+                Report (Messages.FileLocalTokenEnum, NameOf (_tokenType!), _tokenType!.Name);
                 break;
             }
         }

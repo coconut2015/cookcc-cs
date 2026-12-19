@@ -45,8 +45,12 @@ public class MessagesTest
         ("005", "CookCC generates 'Reset'", "[CookCCOption] partial class «Reset» { }"),
         ("005", "CookCC generates 'A'",
             "[CookCCOption] partial class G<«A»> { [Lex (\"a\", State = \"A\")] void L () { } }"),
-        ("006", "'YyWrap' replaces a method of CookCC and must return 'bool'", "void «YyWrap» () { }"),
-        ("006", "'YyValue' replaces a method of CookCC and must return 'object'",
+        ("006", "'YyWrap' replaces a method of CookCC and must be declared as 'bool YyWrap ()'", "void «YyWrap» () { }"),
+        ("006", "declared as 'bool YyWrap ()'", "bool? «YyWrap» () => true;"),
+        ("006", "declared as 'bool YyWrap ()'", "bool «YyWrap»<T> () => true;"),
+        ("006", "declared as 'bool YyParseError (int token)'", "bool «YyParseError» (ref int token) => true;"),
+        ("006", "declared as 'int YyLex ()'", "int? «YyLex» () => 0; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YyValue ()'",
             "string «YyValue» () => \"\"; [Rule (\"a\", \"\")] void R () { }"),
         ("007", "[Lex] has no effect here: it goes on a method of a class with [CookCCOption]",
             "class G { [«Lex (\"a\")»] void L () { } }"),
@@ -92,6 +96,10 @@ public class MessagesTest
         ("029", "from '\\u0002' to '\\u00ff'", "[Ignore («'\\u0001'»)] void L () { }"),
         ("030", "The token enum 'Tokens' is in a generic class",
             "partial class Outer<T> { [CookCCOption] partial class G { [CookCCToken] enum «Tokens» { A } } }"),
+        ("031", "The token enum 'Tokens' is file-local",
+            "file enum «Tokens» { A } [CookCCOption (TokenClass = typeof (Tokens))] partial class G { }"),
+        ("031", "The token enum 'Tokens' is file-local",
+            "file class F { public enum «Tokens» { A } } [CookCCOption (TokenClass = typeof (F.Tokens))] partial class G { }"),
 
         ("040", "The pattern is empty", "[Lex («\"\"»)] void L () { }"),
         ("040", "The pattern is empty", "[Lex («null!»)] void L () { }"),
@@ -101,6 +109,16 @@ public class MessagesTest
         ("042", "'9' cannot", "[Shortcut (pattern: \"a\", name: «\"9\"»)] void L () { }"),
         ("043", "The shortcut 'a' is already defined",
             "[Shortcut (\"a\", \"a\")] void L () { } [Shortcut («\"a\"», \"b\")] void M () { }"),
+        ("044", "The lexer state 'Echo'", "[Lex (\"a\", State = «\"INITIAL Echo\"»)] void L () { }"),
+        ("044", "The lexer state 'Reset'",
+            "[Lex (\"a\", State = «\"Reset\"»)] void L () { } [Lex (\"b\", State = \"Reset\")] void M () { }"),
+        ("044", "The lexer state '_yyBol'", "[Lex (\"a\", State = «\"_yyBol\"»)] void L () { }"),
+        ("044", "The lexer state '_yyLater'", "[Lex (\"a\", State = «\"_yyLater\"»)] void L () { }"),
+        ("044", "The lexer state 'YySavedInput'", "[Lex (\"a\", State = «\"YySavedInput\"»)] void L () { }"),
+        ("044", "The lexer state 'EqualityContract'",
+            "[CookCCOption] partial record G { [Lex (\"a\", State = «\"EqualityContract\"»)] void L () { } }"),
+        ("044", "The lexer state 'PrintMembers'",
+            "[CookCCOption] partial record G { [Lex (\"a\", State = «\"PrintMembers\"»)] void L () { } }"),
 
         ("050", "'' cannot be the name of a grammar symbol", "[Rule («\"\"», \"\")] void R () { }"),
         ("050", "'a b' cannot", "[Rule («\"a b\"», \"\")] void R () { }"),
@@ -191,6 +209,10 @@ public class MessagesTest
     /// <summary>What looks like one of the mistakes and is none.</summary>
     [Theory]
     [InlineData ("int YyText (int other) => other;")]
+    [InlineData ("int YyText<T> () => 1; void SetInput (ref string other) { }")]
+    [InlineData ("[Lex (\"a\", State = \"YyLine YyParse2 ToString\")] void L () { }")]
+    [InlineData ("[Rule (\"a\", \"\")] void R () { } object? YyValue () => null; int YyLex () => 0;")]
+    [InlineData ("[Rule (\"a\", \"\")] void R () { } object YyValue () => 1;")]
     [InlineData ("void SetInput (System.IO.StreamReader other) { }")]
     [InlineData ("int YyLine () => 1; int GetLineNumber; void IsBol () { }")]
     [InlineData ("bool YyParseError (int token) => true; bool YyParseError (string other) => true;")]
@@ -207,6 +229,7 @@ public class MessagesTest
         GeneratorRun run = new GeneratorRun (("Grammar.cs", File (source)));
 
         Assert.Equal (expected, run.Result.Diagnostics.Select (d => d.Id));
+        Assert.DoesNotContain (run.Problems, p => p.Contains ("error CS"));
     }
 
     /// <summary>The compiler has its own message for these, and ours would only repeat it.</summary>

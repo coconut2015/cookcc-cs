@@ -30,7 +30,7 @@ internal static class Messages
     public static readonly string StaticClass = Add (3, "The grammar class '{0}' cannot be static");
     public static readonly string FileLocal = Add (4, "The grammar class '{0}' cannot be in a file-local type, since CookCC writes the rest of it in another file");
     public static readonly string GeneratedMember = Add (5, "CookCC generates '{0}' in the grammar class; give this another name");
-    public static readonly string HookResult = Add (6, "'{0}' replaces a method of CookCC and must return '{1}'");
+    public static readonly string HookDeclaration = Add (6, "'{0}' replaces a method of CookCC and must be declared as '{1}'");
     public static readonly string StrayAttribute = Add (7, "[{0}] has no effect here: it goes on {1}");
 
     // options
@@ -50,12 +50,14 @@ internal static class Messages
     public static readonly string TokenCharacter = Add (29, "A character token must be from '\\u0002' to '\\u00ff'");
 
     public static readonly string GenericTokenEnum = Add (30, "The token enum '{0}' is in a generic class, and C# does not allow its constants in attributes: move it out, and name it with TokenClass");
+    public static readonly string FileLocalTokenEnum = Add (31, "The token enum '{0}' is file-local, so the code that CookCC writes in another file cannot use it");
 
     // patterns
     public static readonly string EmptyPattern = Add (40, "The pattern is empty");
     public static readonly string StateName = Add (41, "'{0}' cannot be the name of a lexer state");
     public static readonly string ShortcutName = Add (42, "'{0}' cannot be the name of a shortcut");
     public static readonly string SecondShortcut = Add (43, "The shortcut '{0}' is already defined");
+    public static readonly string StateMember = Add (44, "The lexer state '{0}' gets a constant with its name, but the class has another member with that name; give the state another name");
 
     // rules
     public static readonly string SymbolName = Add (50, "'{0}' cannot be the name of a grammar symbol");
