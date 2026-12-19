@@ -31,11 +31,11 @@ public partial class Lists
     private void Unknown () => Console.WriteLine ($"unknown: {YyText ()}");
 
     [Rule ("file", "statement*")]
-    private void File (YyNode statements) => Console.WriteLine ($"{statements.Count} statements");
+    private void File (ASTNode statements) => Console.WriteLine ($"{statements.Count} statements");
 
     // begin statement
     [Rule ("statement", "(NAME '=')? list ';'")]
-    private string Statement (YyNode? name, long[] values)
+    private string Statement (ASTNode? name, long[] values)
     {
         string result = $"{name?.Get<string> (0) ?? "nothing"} = {string.Join (" ", values)}";
         Console.WriteLine (result);
@@ -43,7 +43,7 @@ public partial class Lists
     }
 
     [Rule ("list", "NUMBER (',' NUMBER)*")]
-    private long[] List (long first, YyNode rest)
+    private long[] List (long first, ASTNode rest)
     {
         // the values of all groups: that of ',', which is null, and that of NUMBER, again and again
         return [first, .. rest.OfType<long> ()];

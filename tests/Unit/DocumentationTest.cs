@@ -68,8 +68,7 @@ public partial class DocumentationTest
     public void AttributeTables ()
     {
         StringBuilder output = new StringBuilder ();
-        BaseTypeDeclarationSyntax[] types = CSharpSyntaxTree.ParseText (AttributeSource.Text).GetRoot ().DescendantNodes ()
-            .OfType<BaseTypeDeclarationSyntax> ().Where (t => t.Identifier.Text != "EmbeddedAttribute").ToArray ();
+        BaseTypeDeclarationSyntax[] types = [.. SharedTypes ().Where (t => t.Identifier.Text is not ("EmbeddedAttribute" or "ASTNode"))];
         foreach (BaseTypeDeclarationSyntax type in types)
         {
             string name = Regex.Replace (type.Identifier.Text, "Attribute$", "");
@@ -137,8 +136,10 @@ public partial class DocumentationTest
         Section ("Option Bol", "``[CookCCOption (Bol = true)]`` adds these.", Api ("Bol = true", Lex).Where (m => !lexer.ContainsKey (m.Key)));
         Section ("A parser without a lexer", "A class with rules and no patterns has these, and has to replace the first one.",
             Api ("", Rule).Where (m => !both.ContainsKey (m.Key) || Summary (m.Value) != Summary (both[m.Key])));
-        Section ("YyNode", "The value of a part of a rule with ``*``, ``+`` or ``( )``. It is an ``IReadOnlyList<object?>``.",
-            ((ClassDeclarationSyntax)both["class YyNode"]).Members.Where (m => m.Modifiers.Any (SyntaxKind.PublicKeyword))
+        ClassDeclarationSyntax node = SharedTypes ().OfType<ClassDeclarationSyntax> ().Single (t => t.Identifier.Text == "ASTNode");
+        Section ("ASTNode", Summary (node) + "\n\nIt is an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. "
+            + "All grammars of a project share it.",
+            node.Members.Where (m => m.Modifiers.Any (SyntaxKind.PublicKeyword))
                 .Where (m => m.GetLeadingTrivia ().ToFullString ().Contains ("<summary>")).ToDictionary (Declaration));
         Check ("api.inc", output);
 
@@ -148,6 +149,12 @@ public partial class DocumentationTest
             Table (output, ["Member", "Meaning"], [40, 60], members
                 .Select (m => new[] { Code (m.Key), Summary (m.Value) }));
         }
+    }
+
+    // The attributes, and what else the grammars of a project share.
+    private static IEnumerable<BaseTypeDeclarationSyntax> SharedTypes ()
+    {
+        return CSharpSyntaxTree.ParseText (AttributeSource.Text).GetRoot ().DescendantNodes ().OfType<BaseTypeDeclarationSyntax> ();
     }
 
     // The members of a generated API that a user can call, by declaration.

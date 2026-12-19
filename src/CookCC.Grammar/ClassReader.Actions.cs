@@ -166,8 +166,6 @@ internal sealed partial class ClassReader
     {
         return type switch
         {
-            // the type that our API adds to the class
-            IErrorTypeSymbol { Name: "YyNode", TypeArguments.Length: 0 } => null,
             IErrorTypeSymbol => type,
             IArrayTypeSymbol array => FindUnknown (array.ElementType),
             INamedTypeSymbol named => named.TypeArguments.Select (FindUnknown).FirstOrDefault (t => t != null),

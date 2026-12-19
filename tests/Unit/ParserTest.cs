@@ -139,7 +139,7 @@ public class ParserTest
     {
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             class Node<V> { public V? Value; }
-            [Rule ("s", "a b c d? d? e f* g+")] void S (long a, long? b, (long X, string Y) c, char? d, char? none, Node<DateTime> e, YyNode f, YyNode g)
+            [Rule ("s", "a b c d? d? e f* g+")] void S (long a, long? b, (long X, string Y) c, char? d, char? none, Node<DateTime> e, ASTNode f, ASTNode g)
             {
                 Console.Write ($"{a} {b == null} {c.X}{c.Y} {d} {none == null} {e.Value.Year} {f} {g.Count}:");
                 for (int i = 0; i < g.Count; ++i) Console.Write (" " + g.Get<long> (i));
@@ -161,12 +161,26 @@ public class ParserTest
     public void NestedOperators ()
     {
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
-            [Rule ("s", "(NUMBER (',' NUMBER)*)? ';' ((NUMBER | '-')+ ';')*")] void S (YyNode? first, object? semicolon, YyNode second) =>
+            [Rule ("s", "(NUMBER (',' NUMBER)*)? ';' ((NUMBER | '-')+ ';')*")] void S (ASTNode? first, object? semicolon, ASTNode second) =>
                 Console.Write ((first?.ToString () ?? "null") + " " + second);
             """);
 
         Assert.Equal ("[1, [, 2, , 3]] [[4, , 5], , [6], ]=0", Run (parser, "1, 2, 3; 4 - 5; 6;"));
         Assert.Equal ("null []=0", Run (parser, ";"));
+    }
+
+    /// <summary>The generated code must not take a class of the user for the one of CookCC.</summary>
+    [Fact]
+    public void OwnClassNamedASTNode ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "e ';' (',' e)*")] void S (ASTNode first, object? semicolon, CookCC.ASTNode rest) =>
+                Console.Write (first.Value + " " + rest.Get<ASTNode> (1).Value + " " + rest.Count);
+            [Rule ("e", "NUMBER")] ASTNode E (long n) => new ASTNode { Value = n };
+            } public class ASTNode { public long Value;
+            """);
+
+        Assert.Equal ("1 2 4=0", Run (parser, "1; ,2 ,3"));
     }
 
     /// <summary>A token that an action returned as a number has no value, even if another action gives it one.</summary>
@@ -235,7 +249,7 @@ public class ParserTest
 
     private const string Statements = """
         [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
-        [Rule ("stmt", "NUMBER (',' NUMBER)* ';'")] void Statement (long first, YyNode rest) => Console.Write (first + " " + rest + "\n");
+        [Rule ("stmt", "NUMBER (',' NUMBER)* ';'")] void Statement (long first, ASTNode rest) => Console.Write (first + " " + rest + "\n");
         [Rule ("stmt", "error ';'")] void Error () => Console.Write ("error\n");
         """;
 

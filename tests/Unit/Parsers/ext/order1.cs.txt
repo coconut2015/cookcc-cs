@@ -46,13 +46,13 @@ public partial class Lexer
     }
 
     [Rule ("stmt", "A B* C")]
-    private void Star (string a, YyNode list, string c)
+    private void Star (string a, ASTNode list, string c)
     {
         Console.WriteLine ("star: " + a + " " + list + " " + c);
     }
 
     [Rule ("stmt", "B (A C)? B")]
-    private void Optional (string a, YyNode? group, string c)
+    private void Optional (string a, ASTNode? group, string c)
     {
         Console.WriteLine ("optional: " + a + " " + ((object?)group ?? "null") + " " + c);
     }

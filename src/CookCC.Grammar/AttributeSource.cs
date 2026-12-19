@@ -16,8 +16,9 @@
 namespace CookCC.Grammar;
 
 /// <summary>
-/// The C# source of the attributes that a grammar uses. The source generator adds it to the user's project, and the
-/// tool adds it to its own compilation, since it does not see what source generators write.
+/// The C# source of what all grammars of a project share: the attributes, and the class for the values of lists. The
+/// source generator adds it to the user's project, and the tool adds it to its own compilation, since it does not see
+/// what source generators write.
 /// </summary>
 internal static class AttributeSource
 {
@@ -183,6 +184,55 @@ internal static class AttributeSource
 
                 /// <summary>Tokens to skip, but to keep for GetCapturedTerminals ().</summary>
                 public object[]? Capture { get; set; }
+            }
+
+            /// <summary>
+            /// The value of a part of a rule with <c>*</c>, <c>+</c> or <c>( )</c>: the values of its symbols in their order. A
+            /// list of groups, such as <c>(A B)*</c>, has them all in one node. A symbol without a value is null.
+            /// </summary>
+            [global::Microsoft.CodeAnalysis.Embedded]
+            internal sealed class ASTNode : global::System.Collections.Generic.IReadOnlyList<object?>
+            {
+                private readonly global::System.Collections.Generic.List<object?> _values =
+                    new global::System.Collections.Generic.List<object?> ();
+
+                /// <summary>The number of values.</summary>
+                public int Count => _values.Count;
+
+                /// <summary>Gets a value.</summary>
+                /// <param name="index">its index, from 0.</param>
+                public object? this[int index] => _values[index];
+
+                /// <summary>Gets a value with its type.</summary>
+                /// <typeparam name="T">the type that the action returned.</typeparam>
+                /// <param name="index">its index, from 0.</param>
+                /// <returns>the value.</returns>
+                public T Get<T> (int index)
+                {
+                    return (T)_values[index]!;
+                }
+
+                /// <inheritdoc/>
+                public global::System.Collections.Generic.IEnumerator<object?> GetEnumerator ()
+                {
+                    return _values.GetEnumerator ();
+                }
+
+                global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator ()
+                {
+                    return GetEnumerator ();
+                }
+
+                /// <inheritdoc/>
+                public override string ToString ()
+                {
+                    return "[" + string.Join (", ", _values) + "]";
+                }
+
+                internal void Add (object? value)
+                {
+                    _values.Add (value);
+                }
             }
         }
 

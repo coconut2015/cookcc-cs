@@ -46,7 +46,7 @@ public partial class Lexer
     }
 
     [Rule ("stmt", "A B*", Args = new[] { 2 })]
-    private void Statement (YyNode second)
+    private void Statement (ASTNode second)
     {
         Console.WriteLine ("statement: " + second);
     }

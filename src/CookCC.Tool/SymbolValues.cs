@@ -226,7 +226,7 @@ internal sealed class SymbolValues
             }
             else
             {
-                sources.Add (new Source ("YyNode"));
+                sources.Add (new Source ("global::CookCC.ASTNode"));
             }
         }
     }

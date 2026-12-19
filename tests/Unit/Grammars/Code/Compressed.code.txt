@@ -429,13 +429,13 @@ partial class Compressed
         switch (rule)
         {
             case 2: // program : statement*
-                this.Program ((YyNode?)_yyStack[_yyRuleBase + 1].Value.Get ()!);
+                this.Program ((global::CookCC.ASTNode?)_yyStack[_yyRuleBase + 1].Value.GetObject ()!);
                 return null;
             case 5: // statement : expr ';'
                 _yyValue.Set3 (this.Statement (_yyStack[_yyRuleBase + 1].Value.Get3 ()));
                 return null;
             case 6: // statement : NAME '(' (expr ',')* expr? ')'
-                _yyValue.SetObject (this.Call (_yyStack[_yyRuleBase + 1].Value.Get ()!, (YyNode?)_yyStack[_yyRuleBase + 3].Value.Get ()!, (decimal?)_yyStack[_yyRuleBase + 4].Value.Get ()!));
+                _yyValue.SetObject (this.Call (_yyStack[_yyRuleBase + 1].Value.Get ()!, (global::CookCC.ASTNode?)_yyStack[_yyRuleBase + 3].Value.GetObject ()!, (decimal?)_yyStack[_yyRuleBase + 4].Value.Get ()!));
                 return null;
             case 11: // statement : NAME ';'
                 return this.Exit ();

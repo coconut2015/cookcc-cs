@@ -39,7 +39,7 @@ public partial class Lexer
     }
 
     [Rule ("stmt", "A ( B A )")]
-    private void Statement (string first, YyNode second)
+    private void Statement (string first, ASTNode second)
     {
         Console.WriteLine ("@1 = " + first);
         Console.WriteLine ("@2 = " + second);

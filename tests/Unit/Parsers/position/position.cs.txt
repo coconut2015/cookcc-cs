@@ -104,7 +104,7 @@ public partial class Lexer
     }
 
     [Rule ("assign", "NAME (',' NAME)* '=' NUMBER+ ('!' '!')? '[' (NAME ':' NUMBER) ']' (NAME | '(' NAME ')')", Args = new[] { 2, 4, 5, 7, 9 })]
-    private void Assign (YyNode names, YyNode numbers, YyNode? marks, YyNode pair, object choice)
+    private void Assign (ASTNode names, ASTNode numbers, ASTNode? marks, ASTNode pair, object choice)
     {
         Print ("assign", 0);
         Print ("name", 1);
@@ -121,7 +121,7 @@ public partial class Lexer
         }
         Print ("marks", 5);
         Print ("pair", 7, pair);
-        if (choice is YyNode)
+        if (choice is ASTNode)
         {
             Print ("choice", 9, choice);
         }

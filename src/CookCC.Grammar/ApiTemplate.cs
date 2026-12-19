@@ -739,53 +739,6 @@ internal static class ApiTemplate
         }
         %if parser
 
-        /// <summary>
-        /// The value of a part of a rule with <c>*</c>, <c>+</c> or <c>( )</c>: the values of its symbols in their order. A
-        /// list of groups, such as <c>(A B)*</c>, has them all in one node. A symbol without a value is null.
-        /// </summary>
-        public sealed class YyNode : global::System.Collections.Generic.IReadOnlyList<object?>
-        {
-            private readonly global::System.Collections.Generic.List<object?> _values = [];
-
-            /// <summary>The number of values.</summary>
-            public int Count => _values.Count;
-
-            /// <summary>Gets a value.</summary>
-            /// <param name="index">its index, from 0.</param>
-            public object? this[int index] => _values[index];
-
-            /// <summary>Gets a value with its type.</summary>
-            /// <typeparam name="T">the type that the action returned.</typeparam>
-            /// <param name="index">its index, from 0.</param>
-            /// <returns>the value.</returns>
-            public T Get<T> (int index)
-            {
-                return (T)_values[index]!;
-            }
-
-            /// <inheritdoc/>
-            public global::System.Collections.Generic.IEnumerator<object?> GetEnumerator ()
-            {
-                return _values.GetEnumerator ();
-            }
-
-            global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator ()
-            {
-                return GetEnumerator ();
-            }
-
-            /// <inheritdoc/>
-            public override string ToString ()
-            {
-                return "[" + string.Join (", ", _values) + "]";
-            }
-
-            internal void Add (object? value)
-            {
-                _values.Add (value);
-            }
-        }
-
         // A value without boxing. The build step writes its members, since it knows the types.
         private partial struct YySymbolValue
         {
@@ -826,14 +779,14 @@ internal static class ApiTemplate
         }
 
         // Makes a node of the first symbols of the current rule.
-        private YyNode YyMakeNode (int count)
+        private global::CookCC.ASTNode YyMakeNode (int count)
         {
-            return YyAddToNode (new YyNode (), 1, count);
+            return YyAddToNode (new global::CookCC.ASTNode (), 1, count);
         }
 
-        private YyNode YyAddToNode (object? node, int first, int last)
+        private global::CookCC.ASTNode YyAddToNode (object? node, int first, int last)
         {
-            YyNode result = (YyNode)node!;
+            global::CookCC.ASTNode result = (global::CookCC.ASTNode)node!;
             for (int i = first; i <= last; ++i)
             {
                 result.Add (YyGetValue (i));
