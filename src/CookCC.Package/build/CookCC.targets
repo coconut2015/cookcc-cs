@@ -119,7 +119,8 @@
   <Target Name="_CookCCRun" DependsOnTargets="_CookCCResponseFile;_CookCCCheckFiles"
           Inputs="@(_CookCCSource);@(ReferencePathWithRefAssemblies);$(_CookCCResponse);$(_CookCCTool);$(_CookCCJar);$(_CookCCHeader)"
           Outputs="$(_CookCCOutput)">
-    <!-- The names go to the shell as variables, where it and MSBuild leave a % in them as it is. -->
+    <!-- The names go to the shell as variables, where it and MSBuild leave a % in them as it is. MSBuild only looks for
+         letters outside ASCII in the command, so the encoding of what the tool prints has to be given. -->
     <PropertyGroup>
       <_CookCCCommand>"$COOKCC_DOTNET" "$COOKCC_TOOL" --generate "$COOKCC_RESPONSE"</_CookCCCommand>
       <_CookCCCommand Condition="'$(OS)' == 'Windows_NT'">"%25COOKCC_DOTNET%25" "%25COOKCC_TOOL%25" --generate "%25COOKCC_RESPONSE%25"</_CookCCCommand>
@@ -127,7 +128,7 @@
     <Message Text="cookcc-cs: $(MSBuildProjectName)" Importance="normal" />
     <Exec Command="$(_CookCCCommand)"
           EnvironmentVariables="COOKCC_DOTNET=$([MSBuild]::Escape ('$(_CookCCDotnet)'));COOKCC_TOOL=$([MSBuild]::Escape ('$(_CookCCTool)'));COOKCC_RESPONSE=$([MSBuild]::Escape ('$(_CookCCResponse)'))"
-          StandardOutputImportance="normal" IgnoreExitCode="true">
+          StdOutEncoding="utf-8" StdErrEncoding="utf-8" StandardOutputImportance="normal" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_CookCCExitCode" />
     </Exec>
     <!-- MSB3073 of Exec would show the whole command line after every mistake in a grammar -->
