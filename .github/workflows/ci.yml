@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  COOKCC_COMMIT: 49cff66f95a8d6dd4065ed9354f6cccd4d26792b
+  COOKCC_COMMIT: fa181ba7dfd2a27e4b6a0bc066e6e621f2c3f0f3
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
 

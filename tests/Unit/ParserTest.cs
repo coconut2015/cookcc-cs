@@ -169,6 +169,51 @@ public class ParserTest
         Assert.Equal ("null []=0", Run (parser, ";"));
     }
 
+    /// <summary>Parentheses without an operator change nothing: each symbol inside has its own parameter.</summary>
+    [Theory]
+    [InlineData ("(NUMBER '-') NUMBER ';'")]
+    [InlineData ("NUMBER ('-' NUMBER) ';'")]
+    [InlineData ("NUMBER '-' (NUMBER ';')")]
+    [InlineData ("NUMBER ('-') NUMBER ';'")]
+    [InlineData ("((NUMBER) ('-' (NUMBER))) ';'")]
+    [InlineData ("(NUMBER '-' NUMBER ';')")]
+    public void PlainGroup (string rhs)
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + $$"""
+            [Rule ("s", "{{rhs}}")] void S (long first, object? minus, long second, object? end) => Console.Write (first + " " + second);
+            """);
+
+        Assert.Equal ("1 2=0", Run (parser, "1-2;"));
+    }
+
+    /// <summary>The same inside a list and a choice: the node has the value of each symbol, and no node of its own for them.</summary>
+    [Fact]
+    public void PlainGroupInAGroup ()
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + """
+            [Rule ("s", "(NUMBER ('-' NUMBER)) * ';' (',' | ('-' NUMBER) ',')")] void S (ASTListNode list, object? semicolon, object? last) =>
+                Console.Write (list + " " + last);
+            """);
+
+        Assert.Equal ("[1, , 2, 3, , 4] [, 5, ]=0", Run (parser, "1-2 3-4; -5,"));
+    }
+
+    /// <summary>The class of the value says whether it is a list.</summary>
+    [Theory]
+    [InlineData ("(NUMBER ',')+", "1,2,", "ASTListNode 4")]
+    [InlineData ("(NUMBER ',')*", "", "ASTListNode 0")]
+    [InlineData ("(',' | NUMBER '-')+", ",1-", "ASTListNode 2")]
+    [InlineData ("(NUMBER*)?", "1 2", "ASTListNode 2")]
+    [InlineData ("(NUMBER ',')?", "1,", "ASTNode 2")]
+    public void ClassOfANode (string rhs, string input, string expected)
+    {
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + $$"""
+            [Rule ("s", "'*' {{rhs}} ';'")] void S (object? start, object? value) => Console.Write (value!.GetType ().Name + " " + ((ASTNode)value).Count);
+            """);
+
+        Assert.Equal (expected + "=0", Run (parser, "*" + input + ";"));
+    }
+
     /// <summary>The generated code must not take a class of the user for the one of CookCC.</summary>
     [Fact]
     public void OwnClassNamedASTNode ()

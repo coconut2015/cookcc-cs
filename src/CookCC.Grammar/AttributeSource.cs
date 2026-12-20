@@ -187,8 +187,8 @@ internal static class AttributeSource
             }
 
             /// <summary>
-            /// The value of a group in a rule, such as <c>(A B)</c>: the values of its symbols in their order. A symbol without
-            /// a value is null.
+            /// The value of several symbols that count as one in a rule, such as <c>(A B)?</c> or the second part of
+            /// <c>(A | B C)</c>: the values of the symbols in their order. A symbol without a value is null.
             /// </summary>
             [global::Microsoft.CodeAnalysis.Embedded]
             internal class ASTNode : global::System.Collections.Generic.IReadOnlyList<object?>

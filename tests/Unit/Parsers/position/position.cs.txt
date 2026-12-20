@@ -103,8 +103,8 @@ public partial class Lexer
         Print ("error", 1);
     }
 
-    [Rule ("assign", "NAME (',' NAME)* '=' NUMBER+ ('!' '!')? '[' (NAME ':' NUMBER) ']' (NAME | '(' NAME ')')", Args = new[] { 2, 4, 5, 7, 9 })]
-    private void Assign (ASTListNode names, ASTListNode numbers, ASTNode? marks, ASTNode pair, object choice)
+    [Rule ("assign", "NAME (',' NAME)* '=' NUMBER+ ('!' '!')? '[' (NAME ':' NUMBER) ']' (NAME | '(' NAME ')')", Args = new[] { 2, 4, 5, 9, 11 })]
+    private void Assign (ASTListNode names, ASTListNode numbers, ASTNode? marks, object number, object choice)
     {
         Print ("assign", 0);
         Print ("name", 1);
@@ -120,10 +120,11 @@ public partial class Lexer
             Print ("marks", 5, marks);
         }
         Print ("marks", 5);
-        Print ("pair", 7, pair);
+        Print ("pair", 7);
+        Console.WriteLine ("number " + number);
         if (choice is ASTNode)
         {
-            Print ("choice", 9, choice);
+            Print ("choice", 11, choice);
         }
         else
         {

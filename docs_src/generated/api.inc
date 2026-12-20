@@ -205,11 +205,11 @@ A class with rules and no patterns has these, and has to replace the first one.
 ASTNode and ASTListNode
 -----------------------
 
-``ASTNode``: The value of a group in a rule, such as ``(A B)``: the values of its symbols in their order. A symbol without a value is null.
+``ASTNode``: The value of several symbols that count as one in a rule, such as ``(A B)?`` or the second part of ``(A | B C)``: the values of the symbols in their order. A symbol without a value is null.
 
 ``ASTListNode``, its subclass: The value of a list in a rule, ``A*`` or ``A+``: the values of all its symbols in their order. A list of groups, such as ``(A B)*``, has them all in one node. An empty list has no values.
 
-They are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. All grammars of a project share them.
+Both are an ``IReadOnlyList<object?>`` in the namespace ``CookCC``, and ``internal`` as the attributes are. All grammars of a project share them.
 
 .. list-table::
    :header-rows: 1

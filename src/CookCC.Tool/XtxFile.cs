@@ -89,7 +89,7 @@ internal sealed record XtxParser (
 /// <summary>A production.</summary>
 /// <param name="Value">its number in the tables.</param>
 /// <param name="Id">the id of the rule, or null for a production that CookCC adds.</param>
-/// <param name="Internal">?, *, +, | or group for a production that CookCC adds, or null.</param>
+/// <param name="Internal">?, *, + or | for a production that CookCC adds, or null.</param>
 /// <param name="Lhs">the symbol that it defines.</param>
 /// <param name="Symbol">the number of that symbol.</param>
 /// <param name="Symbols">the numbers of the symbols on its right side.</param>
