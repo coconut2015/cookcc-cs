@@ -81,13 +81,19 @@ Optional parts and lists
    * - ``(x | y)``
      - either one
      - that of the one that matched
-   * - ``(x y)``
-     - a group, usually with ``?``, ``*`` or ``+`` after it
-     - an ``ASTNode`` with the values of its symbols
+   * - ``(x y)?``
+     - ``x y`` or nothing
+     - an ``ASTNode`` with the values of ``x`` and ``y``, or null
+   * - ``(x y | z)``
+     - either ``x y`` or ``z``
+     - an ``ASTNode`` for ``x y``, or that of ``z``
 
-Both are an ``IReadOnlyList<object?>``, and ``Get<T> (i)`` gets a value with its type. ``ASTListNode`` is a subclass, which says
-that the value is a list, so a parameter of type ``ASTNode`` takes both. A list of groups has the values of all groups in one
-node:
+Each of these is one symbol of the rule, so it has one parameter. Parentheses without an operator or ``|`` change nothing:
+``x (y z)`` is the same as ``x y z``, with three parameters.
+
+``ASTNode`` and ``ASTListNode`` are an ``IReadOnlyList<object?>``, and ``Get<T> (i)`` gets a value with its type.
+``ASTListNode`` is a subclass, which says that the value is a list, so a parameter of type ``ASTNode`` takes both. A list of
+groups has the values of all groups in one node:
 
 .. literalinclude:: ../examples/Lists.cs
    :language: csharp

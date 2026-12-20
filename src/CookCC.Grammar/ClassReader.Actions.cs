@@ -308,7 +308,8 @@ internal sealed partial class ClassReader
     }
 
     /// <summary>
-    /// Counts the symbols on the right side of a rule: those of its longest alternative, with a group as one symbol.
+    /// Counts the symbols on the right side of a rule: those of its longest alternative. A group with an operator and a choice
+    /// in parentheses are one symbol; CookCC ignores other parentheses, so each symbol inside counts.
     /// </summary>
     /// <param name="rhs">the right side.</param>
     /// <returns>the number, or -1 if the rule is not well formed, which CookCC reports.</returns>
@@ -316,10 +317,11 @@ internal sealed partial class ClassReader
     {
         int most = 0;
         int count = 0;
-        int depth = 0;
+        bool choice = false;
+        // what comes before each open parenthesis: the number of symbols, and whether it is in a choice
+        Stack<(int Count, bool Choice)> outer = new Stack<(int Count, bool Choice)> ();
         for (int i = 0; i < rhs.Length; ++i)
         {
-            bool symbol = false;
             switch (rhs[i])
             {
                 case ' ' or '\t' or '\n' or '\r' or '?' or '*' or '+':
@@ -332,42 +334,58 @@ internal sealed partial class ClassReader
                     {
                         return -1;
                     }
-                    symbol = true;
+                    ++count;
                     break;
                 case '(':
-                    symbol = depth == 0;
-                    ++depth;
+                    outer.Push ((count, choice));
+                    count = 0;
+                    choice = false;
                     break;
                 case ')':
-                    if (--depth < 0)
+                    if (outer.Count == 0 || count == 0)
                     {
                         return -1;
                     }
+                    (int before, bool outerChoice) = outer.Pop ();
+                    count = before + (choice || IsBeforeOperator (rhs, i + 1) ? 1 : count);
+                    choice = outerChoice;
                     break;
                 case '|':
-                    if (depth == 0)
+                    if (outer.Count == 0)
                     {
                         most = Math.Max (most, count);
-                        count = 0;
                     }
+                    else if (count == 0)
+                    {
+                        return -1;
+                    }
+                    else
+                    {
+                        choice = true;
+                    }
+                    count = 0;
                     break;
                 case char c when IsNameStart (c):
                     while (i + 1 < rhs.Length && IsNamePart (rhs[i + 1]))
                     {
                         ++i;
                     }
-                    symbol = true;
+                    ++count;
                     break;
                 default:
                     return -1;
             }
-            // a group counts when it opens, which is one level in by now
-            if (symbol && (depth == 0 || (depth == 1 && rhs[i] == '(')))
-            {
-                ++count;
-            }
         }
-        return depth == 0 ? Math.Max (most, count) : -1;
+        return outer.Count == 0 ? Math.Max (most, count) : -1;
+    }
+
+    private static bool IsBeforeOperator (string rhs, int index)
+    {
+        while (index < rhs.Length && rhs[index] is ' ' or '\t' or '\n' or '\r')
+        {
+            ++index;
+        }
+        return index < rhs.Length && rhs[index] is '?' or '*' or '+';
     }
 
     private static bool IsSymbolName (string name) => name != "" && IsNameStart (name[0]) && name.All (IsNamePart);
