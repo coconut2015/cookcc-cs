@@ -59,5 +59,6 @@ in a rule that ends with ``error``, that is the token that the error was at.
 Errors in the lexer
 -------------------
 
-``[Lex (".", Token = "error")]`` makes a character that nothing else matches a syntax error, so it gets to the same rules.
-Or report it in the action and return no token, as ``Unknown`` in the :doc:`../getting-started/quick-start` does.
+``[Lex (".", Token = "error")]`` makes a character that nothing else matches a syntax error: the parser calls
+``YyParseError (1)``, where 1 is the error token, and goes on with the same rules. An ``int`` action that returns 1 does the
+same. Or report it in the action and return no token, as ``Unknown`` in the :doc:`../getting-started/quick-start` does.

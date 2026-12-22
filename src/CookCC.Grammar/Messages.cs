@@ -47,7 +47,7 @@ internal static class Messages
     public static readonly string SameValue = Add (26, "The token '{0}' has the same value as '{1}'");
     public static readonly string TokenName = Add (27, "The name of a token cannot be empty, or have control characters or half of a surrogate pair");
     public static readonly string TokenTypeValue = Add (28, "TokenGroup must have a value of TokenType");
-    public static readonly string TokenCharacter = Add (29, "A character token must be from '\\u0002' to '\\u00ff'");
+    public static readonly string TokenCharacter = Add (29, "A character token must be from '\\u0005' to '\\u00ff'");
 
     public static readonly string GenericTokenEnum = Add (30, "The token enum '{0}' is in a generic class, and C# does not allow its constants in attributes: move it out, and name it with TokenClass");
     public static readonly string FileLocalTokenEnum = Add (31, "The token enum '{0}' is file-local, so the code that CookCC writes in another file cannot use it");

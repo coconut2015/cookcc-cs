@@ -27,12 +27,18 @@ public class ErrorRecoveryTest
     /// <param name="rules">the left side, the right side and the text to print, or null for a rule that prints nothing.</param>
     private static GeneratedLexer Parser (string options, params (string Left, string Right, string? Text)[] rules)
     {
+        return ParserWith ("", options, rules);
+    }
+
+    private static GeneratedLexer ParserWith (string attributes, string options, params (string Left, string Right, string? Text)[] rules)
+    {
         string methods = string.Concat (rules.Select ((r, i) =>
             $"[Rule (\"{r.Left}\", \"{r.Right}\")] void R{i} () {{ {(r.Text == null ? "" : $"Add ($\"{r.Text}\");")} }}\n"));
         return new GeneratedLexer ($$"""
             using System;
             using CookCC;
             [CookCCOption ({{options}})]
+            {{attributes}}
             public partial class Lexer
             {
                 private int _count;
@@ -49,8 +55,11 @@ public class ErrorRecoveryTest
                 bool YyParseError (int token)
                 {
                     Add ("error " + (token == 0 ? "$" : token == 1 ? "ERROR TOKEN" : ((char)token).ToString ()));
+                    if (Drop) YyPopLookahead ();
                     return false;
                 }
+                public static bool Drop { get; set; }
+                string Clear () { YyClearError (); return ""; }
                 public static void Run (Lexer parser, System.IO.TextReader input)
                 {
                     parser.SetInput (input);
@@ -184,7 +193,7 @@ public class ErrorRecoveryTest
         Assert.DoesNotContain ("ERROR TOKEN", output);
     }
 
-    /// <summary>An error token of the lexer is a mistake of its own, also right after the recovery from another one.</summary>
+    /// <summary>An error token of the lexer is always reported, also if a rule has error there or right after another recovery.</summary>
     [Fact]
     public void ErrorTokenOfTheLexer ()
     {
@@ -193,7 +202,7 @@ public class ErrorRecoveryTest
             GeneratedLexer parser = Parser (options, ("prog", "a 'c'", "prog"), ("prog", "'d' a error", "d"), ("a", "'1' ';'", "1"), ("a", "error ';'", "bad"));
             Check (parser, "1;c", "1|prog|0");
             Check (parser, "b;c", "error b|bad|prog|0");
-            Check (parser, "1;!;c", "1|error ERROR TOKEN|bad|prog|0");
+            Check (parser, "1;!;c", "error ERROR TOKEN|1|bad|prog|0");
             Check (parser, "b;!;c", "error b|bad|error ERROR TOKEN|bad|prog|0");
             Check (parser, "b;!c", "error b|bad|error ERROR TOKEN|1");
         }
@@ -208,9 +217,84 @@ public class ErrorRecoveryTest
         Check (parser, "xczd", "error x|bad|0");
         Check (parser, "xc!d", "error x|bad|0");
         Check (parser, "x!cd", "error x|bad|0");
-        // the rule takes it, so there is no call of YyParseError ()
-        Check (parser, "!cd", "bad|0");
+        Check (parser, "!cd", "error ERROR TOKEN|bad|0");
         Check (parser, "xc!", "error x|1");
+    }
+
+    /// <summary>
+    /// The parser has numbers for the error token and for unknown, ignored and captured tokens. Characters with these
+    /// numbers are tokens that do not fit, as any other that the grammar does not have.
+    /// </summary>
+    [Fact]
+    public void ControlCharacters ()
+    {
+        foreach (string ignore in new[] { "", "[Ignore (' ')]", "[Ignore (' ', Capture = new object[] { '#' })]" })
+        {
+            foreach (string options in _allOptions)
+            {
+                GeneratedLexer parser = ParserWith (ignore, options, ("s", "'a' b ';'", "ok"), ("s", "error ';'", "bad"), ("b", "", null), ("b", "'b'", null));
+                Check (parser, "ab;", "ok|0");
+                for (char c = '\x01'; c <= '\x05'; ++c)
+                {
+                    string error = "error " + (c == '\x01' ? "ERROR TOKEN" : c.ToString ()) + "|";
+                    Check (parser, c + ";", error + "bad|0");
+                    Check (parser, "" + c + c + ";", error + "bad|0");
+                    Check (parser, "ab" + c + ";", error + "bad|0");
+                    // the parser may reduce the empty b first
+                    Check (parser, "a" + c + ";", error + "bad|0");
+                    Check (parser, "ab;" + c, error + "1");
+                    Check (parser, c.ToString (), error + "1");
+                }
+            }
+        }
+    }
+
+    /// <summary>The generated YyParseError (int) ends the parse for an unknown token, but not for an error of the lexer.</summary>
+    [Theory]
+    [InlineData ("\x01;", "syntax error: unexpected error, expecting 'a'\nbad|0")]
+    [InlineData ("\x02;", "syntax error: unexpected '\\x2', expecting 'a'\n1")]
+    [InlineData ("\x03;", "syntax error: unexpected '\\x3', expecting 'a'\n1")]
+    [InlineData ("\x04;", "syntax error: unexpected '\\x4', expecting 'a'\n1")]
+    [InlineData ("\x05;", "syntax error: unexpected '\\x5', expecting 'a'\n1")]
+    public void MessageForAControlCharacter (string input, string expected)
+    {
+        GeneratedLexer parser = new GeneratedLexer ("""
+            using System;
+            using CookCC;
+            [CookCCOption]
+            [Ignore (' ', Capture = new object[] { '#' })]
+            public partial class Lexer
+            {
+                [Lex (".")] int Character () => YyText ()[0];
+                [Lex ("<<EOF>>", Token = "$")] void End () { }
+                [Rule ("s", "'a' ';'")] void S () { }
+                [Rule ("s", "error ';'")] void Bad () => Console.Write ("bad|");
+                public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input); Console.Write (parser.YyParse ()); }
+            }
+            """);
+
+        Check (parser, input, expected);
+    }
+
+    /// <summary>YyClearError () in a rule before the error token does not make that token an error.</summary>
+    [Fact]
+    public void ClearErrorBeforeTheErrorToken ()
+    {
+        GeneratedLexer parser = Parser ("", ("prog", "stmt", "prog"), ("stmt", "'x' ';'", "x{Clear ()}"), ("stmt", "'{' list '}'", "block"),
+            ("stmt", "error ';'", "bad"), ("list", "stmt", null), ("list", "list stmt", null));
+        Check (parser, "x;;", "error ;|x|bad|prog|0");
+        Check (parser, "x;", "x|prog|0");
+    }
+
+    /// <summary>YyParseError (int) can drop the token itself.</summary>
+    [Fact]
+    public void DropTheTokenInYyParseError ()
+    {
+        GeneratedLexer parser = Parser ("", ("s", "'a' 'b'", "ab"), ("s", "error ';'", "bad"));
+        parser.Set ("Drop", true);
+        Check (parser, "x;", "error x|bad|0");
+        Check (parser, "ax;", "error x|bad|0");
+        Check (parser, "xy;", "error x|bad|0");
     }
 
     /// <summary>The symbols that the parser drops and the token that it skips belong to the error.</summary>

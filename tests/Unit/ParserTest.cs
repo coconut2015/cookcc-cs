@@ -339,7 +339,7 @@ public class ParserTest
     {
         GeneratedLexer parser = Parser (Numbers + "[Lex (\"!\", Token = \"error\")] void Bad () { } " + Rest + Result + Statements);
 
-        Assert.Equal ("1 []\nerror\n3 []\n=0", Run (parser, "1; ! ; 3;"));
+        Assert.Equal ("syntax error: unexpected error, expecting NUMBER or end of input\n1 []\nerror\n3 []\n=0", Run (parser, "1; ! ; 3;"));
         Assert.Equal ("syntax error: unexpected error, expecting ',' or ';'\nerror\n3 []\n=0", Run (parser, "1 ! ; 3;"));
     }
 

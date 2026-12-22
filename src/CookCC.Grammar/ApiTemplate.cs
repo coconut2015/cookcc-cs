@@ -643,7 +643,7 @@ internal static class ApiTemplate
 
         /// <summary>Finds out whether a token is one that no rule of the grammar has.</summary>
         /// <param name="token">the token.</param>
-        /// <returns>whether it is unknown.</returns>
+        /// <returns>whether it is unknown; false for 1, the error token.</returns>
         %build protected bool IsUnhandledTerminal (int token)
 
         /// <summary>Gets the next token, for an action of a rule with <c>error</c>: the one that the error was at.</summary>
@@ -753,6 +753,8 @@ internal static class ApiTemplate
         {
             // the token, or a negative number for the rule of another symbol
             public int Token;
+            // whether it is the error of the rules, which only the parser adds; a 1 from the lexer is not
+            public bool IsError;
             // the state of the parser after the symbol
             public int State;
             public YySymbolValue Value;

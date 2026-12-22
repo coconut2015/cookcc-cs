@@ -141,7 +141,7 @@ partial class Ecs
             }
 
             ref YySymbol lookahead = ref _yyLookaheads[_yyLookaheadCount - 1];
-            int column = YyTables.Column (lookahead.Token);
+            int column = lookahead.IsError ? 1 : YyTables.Column (lookahead.Token);
             int state = YyTables.Action (_yyStack[_yyStackSize - 1].State, column);
             if (state > 0)
             {
@@ -155,7 +155,7 @@ partial class Ecs
                     }
                     failed = lookahead;
                     YyPopLookahead ();
-                    continue;
+                    lookahead = ref failed;
                 }
                 // shift
                 lookahead.State = state;
@@ -165,10 +165,11 @@ partial class Ecs
             }
             if (state == 0)
             {
-                if (!_yyInError)
+                if (!_yyInError && column != 1)
                 {
                     YySymbol error = default;
                     error.Token = 1;
+                    error.IsError = true;
                     if (YyParseError (lookahead.Token))
                     {
                         return YyEndParse (1);
@@ -176,7 +177,7 @@ partial class Ecs
                     YyPush (ref _yyLookaheads, ref _yyLookaheadCount, error);
                     _yyInError = true;
                 }
-                else if (column == 1 && _yyLookaheadCount > 1)
+                else if (column == 1)
                 {
                     // look for a state that takes the error token
                     if (_yyStackSize == 1)
@@ -198,9 +199,9 @@ partial class Ecs
             }
 
             // reduce
-            if (column != 1 || _yyLookaheadCount == 1)
+            if (column != 1)
             {
-                // not before the error token of the parser, which is above the token that failed: the recovery is not over yet
+                // before the error token, the recovery is not over yet
                 _yyInError = false;
             }
             int rule = -state;
@@ -268,7 +269,8 @@ partial class Ecs
 
     protected partial bool IsUnhandledTerminal (int token)
     {
-        return YyTables.Column (token) == 2;
+        // 1 is a syntax error that the lexer found
+        return token != 1 && YyTables.Column (token) == 2;
     }
 
     protected partial int[] YyGetExpectedTokens ()

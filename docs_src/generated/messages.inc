@@ -63,7 +63,7 @@
      - TokenGroup must have a value of TokenType
    * - COOKCC029
      - Error
-     - A character token must be from '\\u0002' to '\\u00ff'
+     - A character token must be from '\\u0005' to '\\u00ff'
    * - COOKCC030
      - Error
      - The token enum '...' is in a generic class, and C# does not allow its constants in attributes: move it out, and name it with TokenClass

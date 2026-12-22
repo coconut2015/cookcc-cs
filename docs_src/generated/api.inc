@@ -98,7 +98,7 @@ Every class with a rule has these methods.
    * - ``string YyGetErrorMessage (int token)``
      - Gets a message for a syntax error, for use in ``YyParseError``. ``token``: the token that the parser cannot go on with. Returns the message, with what was expected if that is at most five tokens.
    * - ``bool IsUnhandledTerminal (int token)``
-     - Finds out whether a token is one that no rule of the grammar has. ``token``: the token. Returns whether it is unknown.
+     - Finds out whether a token is one that no rule of the grammar has. ``token``: the token. Returns whether it is unknown; false for 1, the error token.
    * - ``int YyPeekLookahead ()``
      - Gets the next token, for an action of a rule with ``error``: the one that the error was at. Returns the token; 0 is the end of the input. Throws ``InvalidOperationException`` if ``YyPopLookahead`` dropped it.
    * - ``void YyPopLookahead ()``
