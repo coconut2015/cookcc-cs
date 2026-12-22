@@ -184,7 +184,7 @@ Option Bol
    * - ``bool IsBol ()``
      - Finds out whether the current token is at the beginning of a line. Returns whether it is.
    * - ``void SetBol (bool bol)``
-     - Sets whether the next token is at the beginning of a line. ``bol``: whether it is.
+     - Sets whether the next token is at the beginning of a line, whatever the current token ends with. In ``YyWrap ()``, it is for the first token of the next input. ``bol``: whether it is.
 
 A parser without a lexer
 ------------------------

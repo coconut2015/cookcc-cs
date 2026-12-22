@@ -69,8 +69,9 @@ internal sealed class LexerWriter
             _lexer.LineMode,
             _lexer.Position,
             _lexer.Backup,
-            // whether something has to be done for a line end after each token
-            NewLines = _lexer.Bol || _lexer.LineMode,
+            // whether the class has SetBol (), and whether a YyWrap () in the class can call it
+            HasSetBol = _model.Options.Bol,
+            _model.HasWrapBol,
             // a parser clears the value before each token, so that YySetValue () can give one in an action
             ClearsValue = !_model.HasParser && _model.Lexes.Any (l => l.Action == LexAction.ReturnTokenWithValue),
             _model.HasParser,
@@ -100,6 +101,8 @@ internal sealed class LexerWriter
     private object Case (XtxCase c)
     {
         bool newLine = _lexer.Position && c.Newline;
+        // a token before a trailing context can be empty, and then the next one is at the same place
+        bool checksNewLine = (_lexer.Bol || _lexer.LineMode) && (c.Newline || c.Trail != null || c.TrailSplit != null);
         if (c.Internal != null)
         {
             return new
@@ -108,6 +111,7 @@ internal sealed class LexerWriter
                 Comment = c.Internal,
                 Trail = (string?)null,
                 NewLine = newLine,
+                ChecksNewLine = checksNewLine,
                 HasGroups = false,
                 Kind = c.Internal == "eof" ? "end" : "default",
             };
@@ -120,6 +124,7 @@ internal sealed class LexerWriter
             Comment = SymbolDisplay.FormatLiteral (lex.Pattern, true),
             Trail = Trail (c),
             NewLine = newLine,
+            ChecksNewLine = checksNewLine,
             HasGroups = c.Groups.Count > 0,
             Kind = lex.Action switch
             {

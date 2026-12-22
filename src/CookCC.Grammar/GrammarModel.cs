@@ -45,6 +45,9 @@ internal sealed record GrammarModel (
     /// <summary>Whether there is a parser.</summary>
     public bool HasParser => Rules.Count > 0 || Lexes.Count == 0;
 
+    /// <summary>Whether a <c>YyWrap ()</c> in the class can call <c>SetBol ()</c>.</summary>
+    public bool HasWrapBol => HasLexer && Options.Bol && Hooks.Contains ("YyWrap()");
+
     /// <summary>The lexer states. The index of a state is the value of its constant.</summary>
     public EquatableArray<string> States =>
         new EquatableArray<string> (new[] { "INITIAL" }.Concat (Lexes.SelectMany (l => l.States)).Distinct ());

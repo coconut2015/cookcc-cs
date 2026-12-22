@@ -19,15 +19,12 @@ while (check[symbol + bases[to]] != to)
 to = next[symbol + bases[to]];
 {{~ end ~}}
 {{~ transition = transition | string.rstrip ~}}
+{{~ capture start_state ~}}
+{{ only_state ?? "YyTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }}
+{{~ end ~}}
+{{~ start_state = start_state | string.strip ~}}
 public partial int YyLex ()
 {
-    {{~ if new_lines ~}}
-    if (_yyTokenUnchecked)
-    {
-        // the action of the last token returned
-        YyCheckNewLine ();
-    }
-    {{~ end ~}}
     {{~ if position ~}}
     YyEndToken ();
     {{~ end ~}}
@@ -47,11 +44,24 @@ public partial int YyLex ()
     {{~ end ~}}
     while (true)
     {
+        {{~ if line_mode ~}}
+        if (_yyNewLines > 0)
+        {
+            _yyLineNumber += _yyNewLines;
+            _yyNewLines = 0;
+        }
+        {{~ end ~}}
+        {{~ if has_wrap_bol ~}}
+        // an input ends after a token that ends there, so YyWrap () decides; if the token goes on after it, its action does
+        if (YyReachWrapBol () is (int place, bool isBol) && (!_yyBolSet || place == _yyMatchStart))
+        {
+            _yyIsNextBol = isBol;
+        }
+        {{~ end ~}}
         {{~ if bol ~}}
         _yyBol = _yyIsNextBol;
-        _yyIsNextBol = false;
         {{~ end ~}}
-        int state = {{ only_state ?? "YyTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }};
+        int state = {{ start_state }};
         {{~ if backup ~}}
         int acceptState = state;
         int acceptLength = 0;
@@ -70,6 +80,20 @@ public partial int YyLex ()
                 int length = at - _yyMatchStart;
                 bool more = YyRefreshBuffer ();
                 at = _yyMatchStart + length;
+                {{~ if has_wrap_bol ~}}
+                if (YyReachWrapBol () is (_, bool isWrapBol))
+                {
+                    // YyWrap () called SetBol () for this token, which has no characters yet
+                    _yyBol = isWrapBol;
+                    _yyIsNextBol = isWrapBol;
+                    {{~ if bol_states ~}}
+                    state = {{ start_state }};
+                    {{~ if backup ~}}
+                    acceptState = state;
+                    {{~ end ~}}
+                    {{~ end ~}}
+                }
+                {{~ end ~}}
                 if (more)
                 {
                     buffer = new global::System.ReadOnlySpan<char> (_yyBuffer, 0, _yyBufferEnd);
@@ -131,13 +155,20 @@ public partial int YyLex ()
             {{~ end ~}}
         }
 
+        {{~ if bol ~}}
+        // not before the match, since the input can throw; <<EOF>> is empty, so the next token is at the same place
+        _yyIsNextBol = _yyBol && at == _yyMatchStart;
+        {{~ end ~}}
+        {{~ if has_set_bol ~}}
+        if (_yyBolSet)
+        {
+            _yyBolSet = false;
+        }
+        {{~ end ~}}
         _yyTextStart = _yyMatchStart;
         _yyMatchStart = at;
         _yyLength = at - _yyTextStart;
         _yyGroupCase = 0;
-        {{~ if new_lines ~}}
-        _yyTokenUnchecked = true;
-        {{~ end ~}}
         {{~ if position ~}}
         _yyStart.Set (_yyEnd);
         _yyTokenOpen = true;
@@ -152,6 +183,9 @@ public partial int YyLex ()
                 {{~ if c.trail ~}}
                 _yyLength = {{ c.trail }};
                 _yyMatchStart = _yyTextStart + _yyLength;
+                {{~ end ~}}
+                {{~ if c.checks_new_line ~}}
+                YyCheckNewLine ();
                 {{~ end ~}}
                 {{~ if c.new_line ~}}
                 _yyTokenNewLine = true;
@@ -198,9 +232,6 @@ public partial int YyLex ()
             {{~ end ~}}
             return 0;
         }
-        {{~ if new_lines ~}}
-        YyCheckNewLine ();
-        {{~ end ~}}
         {{~ if position ~}}
         YyEndToken ();
         {{~ end ~}}
