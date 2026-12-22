@@ -92,6 +92,10 @@ internal static class ApiTemplate
         private bool _yyInError;
         // whether YyParseError (int) has already printed a message for the token
         private bool _yyErrorPrinted;
+        // where the parser has recovered from an error at the current token: the size of the stack, or 0 for nowhere yet,
+        // and the states with that size or a bigger one
+        private int _yyFailedSize;
+        private readonly global::System.Collections.Generic.List<int> _yyFailedStates = [];
         %end
         %if lexer
 
@@ -796,6 +800,24 @@ internal static class ApiTemplate
                 global::System.Array.Resize (ref stack, 2 * size);
             }
             stack[size++] = symbol;
+        }
+
+        // Notes that the parser goes on after an error in the current state. Returns false if it did so before for the same
+        // token. Further down in the stack is another place, where an outer rule can go on with the token.
+        private bool YyTryRecovery ()
+        {
+            int state = _yyStack[_yyStackSize - 1].State;
+            if (_yyFailedSize == 0 || _yyStackSize < _yyFailedSize)
+            {
+                _yyFailedSize = _yyStackSize;
+                _yyFailedStates.Clear ();
+            }
+            else if (_yyFailedStates.Contains (state))
+            {
+                return false;
+            }
+            _yyFailedStates.Add (state);
+            return true;
         }
 
         private int YyEndParse (int result)
