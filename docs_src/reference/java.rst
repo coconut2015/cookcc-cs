@@ -56,5 +56,4 @@ The parser
   An exception from an action or the lexer does not end the parse.
 - ``YySetValue ()`` works in lexer actions too, for an action that returns the token itself.
 - ``GetCapturedTerminals ()`` gives an empty list if there are none, not null.
-- A 1 from the lexer is ``error``, not an unknown token, so the generated ``YyParseError (int)`` goes on after it. Both report it.
 - ``GetSymbolName ()`` is for tokens only. ``getStateString`` does not exist.
