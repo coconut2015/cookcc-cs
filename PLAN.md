@@ -113,7 +113,7 @@ Done when: `SPIKES.md` answers all six, and decisions 4 to 10 are confirmed or c
 
 - The solution, an empty generator and `cookcc-cs --version` and `--help`.
 - GitHub Actions: build the CookCC jar at a pinned commit (cached), then build and test on Linux and
-  Windows, with the .NET 8 SDK and the newest one, each the only SDK on the machine. macOS joins in M6.
+  Windows, with the .NET 8 SDK and the newest one, each the only SDK on the machine.
 - The tool loads the Roslyn of that SDK and reads a small project (decision 5), as a test in each of those jobs.
 - Coverage with coverlet, uploaded to Codecov as in cookcc. Needs the `CODECOV_TOKEN` secret.
 
@@ -269,11 +269,11 @@ What differs from Java, for the documentation in M7:
 - The checks in Visual Studio and VS Code that SPIKES.md lists, by a person.
 - The jar: `CookCCJar`, else the `COOKCC_JAR` environment variable. Whether the package carries the jar is for
   the owner to decide once CookCC 1.0 is out.
-- `examples/Calculator`, a README with quick start and tables of attributes and options, macOS in CI.
+- `examples/Calculator`, a README with quick start and tables of attributes and options.
 - The option for a file whose content is the header of the generated files (DESIGN.md, "File header").
 - A benchmark against CookCC's Java lexers on the same text.
 
-Done when: the example builds from the package alone on Linux, macOS and Windows, with no change in a
+Done when: the example builds from the package alone on Linux and Windows, with no change in a
 second build. Tagging and publishing are not part of it.
 
 How it was done, where the list above left it open:
