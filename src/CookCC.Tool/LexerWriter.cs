@@ -72,6 +72,8 @@ internal sealed class LexerWriter
             // whether the class has SetBol (), and whether a YyWrap () in the class can call it
             HasSetBol = _model.Options.Bol,
             _model.HasWrapBol,
+            // whether a YyWrap () in the class can call Begin () for another state
+            HasWrapState = _lexer.States.Count > 1 && _model.Hooks.Contains ("YyWrap()"),
             // a parser clears the value before each token, so that YySetValue () can give one in an action
             ClearsValue = !_model.HasParser && _model.Lexes.Any (l => l.Action == LexAction.ReturnTokenWithValue),
             _model.HasParser,

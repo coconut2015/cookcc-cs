@@ -80,13 +80,18 @@ public partial int YyLex ()
                 int length = at - _yyMatchStart;
                 bool more = YyRefreshBuffer ();
                 at = _yyMatchStart + length;
-                {{~ if has_wrap_bol ~}}
-                if (YyReachWrapBol () is (_, bool isWrapBol))
+                {{~ if has_wrap_bol || has_wrap_state ~}}
+                if (length == 0)
                 {
-                    // YyWrap () called SetBol () for this token, which has no characters yet
-                    _yyBol = isWrapBol;
-                    _yyIsNextBol = isWrapBol;
-                    {{~ if bol_states ~}}
+                    // this token has no characters yet, so what YyWrap () set is for it
+                    {{~ if has_wrap_bol ~}}
+                    if (YyReachWrapBol () is (_, bool isWrapBol))
+                    {
+                        _yyBol = isWrapBol;
+                        _yyIsNextBol = isWrapBol;
+                    }
+                    {{~ end ~}}
+                    {{~ if bol_states || has_wrap_state ~}}
                     state = {{ start_state }};
                     {{~ if backup ~}}
                     acceptState = state;

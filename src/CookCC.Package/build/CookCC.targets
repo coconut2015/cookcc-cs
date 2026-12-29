@@ -23,9 +23,6 @@
     <_CookCCJar Condition="'$(_CookCCJar)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(_CookCCJar)'))</_CookCCJar>
     <_CookCCHeader Condition="'$(CookCCHeaderFile)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(CookCCHeaderFile)'))</_CookCCHeader>
 
-    <!-- with several target frameworks, the first one does the work for all -->
-    <_CookCCFramework Condition="'$(TargetFrameworks)' != ''">$([System.Text.RegularExpressions.Regex]::Match ('$(TargetFrameworks)', '[^;\s]+'))</_CookCCFramework>
-
     <!-- the Roslyn of the SDK: SPIKES.md, spike 3 -->
     <_CookCCRoslyn>$(NetCoreRoot)/sdk/$(NETCoreSdkVersion)/Roslyn/bincore</_CookCCRoslyn>
     <_CookCCDotnet>$(DOTNET_HOST_PATH)</_CookCCDotnet>
@@ -50,9 +47,26 @@
     <UpToDateCheckInput Include="$(_CookCCJar);$(_CookCCHeader)" />
   </ItemGroup>
 
+  <!-- With several target frameworks, the first one that has this package does the work for all: a project can use it only
+       for some of them. -->
+  <Target Name="_CookCCFindFramework" Condition="'$(TargetFrameworks)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CookCCEach Include="$(TargetFrameworks)" />
+      <_CookCCProject Include="$(MSBuildProjectFullPath)" AdditionalProperties="TargetFramework=%(_CookCCEach.Identity)" />
+    </ItemGroup>
+    <MSBuild Projects="@(_CookCCProject)" Targets="_CookCCGetFramework" SkipNonexistentTargets="true">
+      <Output TaskParameter="TargetOutputs" PropertyName="_CookCCFrameworks" />
+    </MSBuild>
+    <PropertyGroup>
+      <_CookCCFramework>$([System.Text.RegularExpressions.Regex]::Match ('$(_CookCCFrameworks)', '[^;]+'))</_CookCCFramework>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_CookCCGetFramework" Returns="$(TargetFramework)" />
+
   <!-- MSBuild runs a target of one project with the same properties only once, also when two target frameworks ask for it
        at the same time. -->
-  <Target Name="CookCCGenerate" BeforeTargets="CoreCompile">
+  <Target Name="CookCCGenerate" BeforeTargets="CoreCompile" DependsOnTargets="_CookCCFindFramework">
     <MSBuild Condition="'$(_CookCCRuns)' == 'true' and '$(_CookCCFramework)' != ''"
              Projects="$(MSBuildProjectFullPath)" Targets="_CookCCRun" Properties="TargetFramework=$(_CookCCFramework)" />
     <MSBuild Condition="'$(_CookCCRuns)' == 'true' and '$(_CookCCFramework)' == ''"
@@ -137,8 +151,16 @@
   </Target>
 
   <!-- dotnet clean only deletes files in the folder of a target framework. A folder of the user stays as it is. -->
-  <Target Name="_CookCCClean" AfterTargets="Clean">
-    <RemoveDir Directories="$(_CookCCFolder)" />
+  <Target Name="_CookCCClean" AfterTargets="Clean" DependsOnTargets="_CookCCFindFramework">
+    <!-- once for all target frameworks, as in CookCCGenerate: one of two at the same time would fail -->
+    <MSBuild Condition="'$(_CookCCFramework)' != ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="_CookCCCleanFolder" Properties="TargetFramework=$(_CookCCFramework)" />
+    <MSBuild Condition="'$(_CookCCFramework)' == ''"
+             Projects="$(MSBuildProjectFullPath)" Targets="_CookCCCleanFolder" />
     <Delete Files="$(IntermediateOutputPath)cookcc.rsp" />
+  </Target>
+
+  <Target Name="_CookCCCleanFolder">
+    <RemoveDir Directories="$(_CookCCFolder)" />
   </Target>
 </Project>

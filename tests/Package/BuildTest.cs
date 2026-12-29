@@ -241,6 +241,50 @@ public class BuildTest
         Assert.NotEqual ("", project.Times ("*.cs"));
     }
 
+    /// <summary>
+    /// The target frameworks share the folder with the generated files, so only one of them deletes it. Many files make it
+    /// likely that two would do it at the same time.
+    /// </summary>
+    [Fact]
+    public void CleanOfSeveralFrameworks ()
+    {
+        using TestProject project = new TestProject ("<EnableWindowsTargeting>true</EnableWindowsTargeting>",
+            $"{TestProject.Framework};{TestProject.Framework}-windows");
+        project.Run ("restore");
+        for (int run = 0; run < 3; ++run)
+        {
+            for (int i = 0; i < 300; ++i)
+            {
+                project.Write ($"obj/Debug/cookcc/G{i}/grammar.xcc", "");
+            }
+
+            project.Run ("clean", "-m");
+
+            Assert.False (Directory.Exists (project["obj/Debug/cookcc"]));
+        }
+    }
+
+    /// <summary>The first target framework that has the package does the work for all.</summary>
+    [Fact]
+    public void PackageForOneOfSeveralFrameworks ()
+    {
+        string framework = TestProject.Framework + "-windows";
+        using TestProject project = new TestProject ("<EnableWindowsTargeting>true</EnableWindowsTargeting>",
+            $"{TestProject.Framework};{framework}");
+        string condition = $"Condition=\"'$(TargetFramework)' == '{framework}'\"";
+        project.Edit ("App.csproj", "PrivateAssets=\"all\"", "PrivateAssets=\"all\" " + condition);
+        project.Edit ("App.csproj", "</ItemGroup>", $"</ItemGroup><ItemGroup {condition.Replace ("==", "!=")}>"
+            + "<Compile Remove=\"*.cs\" /><Compile Include=\"Other.txt\" /></ItemGroup>");
+        project.Write ("Other.txt", "System.Console.WriteLine (\"other\");");
+
+        project.Run ("build");
+
+        Assert.Equal ("1 22 = 0", project.Run ("exec", $"bin/Debug/{framework}/App.dll"));
+        Assert.True (Directory.Exists (project["obj/Debug/cookcc"]));
+        project.Run ("clean");
+        Assert.False (Directory.Exists (project["obj/Debug/cookcc"]));
+    }
+
     [Fact]
     public void CodeInAFolderOfTheProject ()
     {

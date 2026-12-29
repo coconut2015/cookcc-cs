@@ -24,8 +24,7 @@ Warnings of CookCC
    * - Id
      - Meaning
    * - COOKCC101
-     - A lexer state does not match every character, or has no pattern ``<<EOF>>``. Add a pattern such as ``.|\n`` at the
-       end, or one for ``<<EOF>>``.
+     - A lexer state does not match every character. Add a pattern such as ``.|\n`` at the end.
    * - COOKCC102
      - A lexer state has no patterns.
    * - COOKCC103
@@ -36,6 +35,8 @@ Warnings of CookCC
      - In ``r/s``, ``r`` can be empty. Then the lexer could match nothing, again and again.
    * - COOKCC106
      - The lexer may have to go back some characters, which costs a little time. Only with the option ``WarnBackup``.
+   * - COOKCC107
+     - A lexer state has no pattern ``<<EOF>>``, so the lexer returns 0 at the end of the input. Add one.
    * - COOKCC110
      - A shift/reduce conflict: the parser could end a rule or go on with one, and goes on. See :doc:`../guide/parser`.
    * - COOKCC111
@@ -57,7 +58,7 @@ Errors of CookCC
    * - COOKCC120
      - A mistake in a pattern. See :cookcc:`lexer/patterns`.
    * - COOKCC121
-     - A mistake in the right side of a rule.
+     - A mistake in the right side of a rule, or no input can match the start symbol.
    * - COOKCC122
      - A mistake in the grammar as a whole, such as a symbol without a rule.
    * - COOKCC123

@@ -235,6 +235,80 @@ public class BolTest
         Assert.Equal ("BOL x NL BOL", lexer.Run (new StringReader ("xx\nx")).TrimEnd ());
     }
 
+    /// <summary>
+    /// YyWrap () calls SetBol () at the start of a token, and the new input throws after the first character of the token. The
+    /// next call still has the value of SetBol ().
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed", "", "THROWN A B", "C THROWN B B")]
+    [InlineData ("compressed", "SetBol (true);", "THROWN A B", "C THROWN A B")]
+    [InlineData ("compressed", "SetBol (false);", "THROWN B B", "C THROWN B B")]
+    [InlineData ("ecs", "", "THROWN A B", "C THROWN B B")]
+    [InlineData ("ecs", "SetBol (true);", "THROWN A B", "C THROWN A B")]
+    [InlineData ("ecs", "SetBol (false);", "THROWN B B", "C THROWN B B")]
+    public void ExceptionAfterYyWrap (string table, string setBol, string atStart, string afterToken)
+    {
+        // b? makes the lexer read on after the a
+        GeneratedLexer lexer = new GeneratedLexer ("""
+            using System; using CookCC;
+            [CookCCOption (Bol = true, LexerTable = "TABLE")]
+            public partial class Lexer
+            {
+                private sealed class Reader : System.IO.TextReader
+                {
+                    private int _reads;
+                    public override int Read (char[] buffer, int index, int count)
+                    {
+                        switch (++_reads)
+                        {
+                            case 1:
+                            case 3:
+                                buffer[index] = 'a';
+                                return 1;
+                            case 2:
+                                throw new FormatException ();
+                            default:
+                                return 0;
+                        }
+                    }
+                }
+                private bool _isWrapped;
+                [Lex (@"^ab?")] int Bol () { Console.Write ("A "); return 1; }
+                [Lex (@"ab?")] int Any () { Console.Write ("B "); return 1; }
+                [Lex (@"c")] int First () { Console.Write ("C "); return 1; }
+                private bool YyWrap ()
+                {
+                    if (_isWrapped)
+                    {
+                        return true;
+                    }
+                    _isWrapped = true;
+                    SetInput (new Reader ());
+                    SETBOL
+                    return false;
+                }
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (input);
+                    for (int token = 1; token != 0; )
+                    {
+                        try
+                        {
+                            token = lexer.YyLex ();
+                        }
+                        catch (FormatException)
+                        {
+                            Console.Write ("THROWN ");
+                        }
+                    }
+                }
+            }
+            """.Replace ("TABLE", table).Replace ("SETBOL", setBol));
+
+        Assert.Equal (atStart, lexer.Run (new StringReader ("")).TrimEnd ());
+        Assert.Equal (afterToken, lexer.Run (new StringReader ("c")).TrimEnd ());
+    }
+
     /// <summary>IsBol () in a lexer without ^, and Reset () after everything that it has to clear.</summary>
     [Fact]
     public void IsBolAndReset ()
