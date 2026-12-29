@@ -975,20 +975,20 @@ internal static class ApiTemplate
                     _yyBufferEnd += count;
                     return true;
                 }
-                if (length > pending)
-                {
-                    // the last YyWrap () brought characters back, and the end of that input comes after them
-                    return true;
-                }
                 %if wrapbol
-                if (YyCallWrap ())
+                bool last = YyCallWrap ();
                 %end
                 %if nowrapbol
-                if (YyWrap ())
+                bool last = YyWrap ();
                 %end
+                if (_yyBufferEnd - _yyMatchStart > pending)
                 {
-                    // YyWrap () may have brought characters back
-                    return _yyBufferEnd - _yyMatchStart > pending;
+                    // YyWrap () brought characters back, which come before anything else that the input has
+                    return true;
+                }
+                if (last)
+                {
+                    return false;
                 }
             }
         }

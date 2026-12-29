@@ -180,6 +180,49 @@ public class WrapStateTest
     }
 
     /// <summary>
+    /// Text that YyPopInput () brings back is used before more is read: an input such as the console would wait for it.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void NoReadBeforeTextOfAnEarlierInput (string table)
+    {
+        GeneratedLexer lexer = new GeneratedLexer ($$"""
+            using System;
+            using CookCC;
+            [CookCCOption (LexerTable = "{{table}}")]
+            public partial class Lexer
+            {
+                private sealed class Reader (System.IO.TextReader input) : System.IO.TextReader
+                {
+                    public override int Read (char[] buffer, int index, int count)
+                    {
+                        Console.Write ("READ ");
+                        return input.Read (buffer, index, count);
+                    }
+                }
+                [Lex ("<")] void Push () => YyPushInput ("b");
+                [Lex ("[a-z;]")] void Letter () => Console.Write (YyText () + " ");
+                bool YyWrap ()
+                {
+                    if (YyInputStackSize () == 0)
+                    {
+                        return true;
+                    }
+                    YyPopInput ();
+                    return false;
+                }
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (new Reader (input));
+                    lexer.YyLex ();
+                }
+            }
+            """);
+        Assert.Equal ("READ b a READ ; READ ", lexer.Run (new StringReader ("<a;")));
+    }
+
+    /// <summary>
     /// The lexer finds the end after 12, but the token is only 1. YyWrap () was called then, so the 2 is in the new state, and
     /// a Begin () in the action of the 1 comes later.
     /// </summary>
