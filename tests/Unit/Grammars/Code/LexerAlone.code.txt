@@ -13,11 +13,6 @@ partial class LexerAlone
 
     public partial int YyLex ()
     {
-        if (_yyTokenUnchecked)
-        {
-            // the action of the last token returned
-            YyCheckNewLine ();
-        }
         YyEndToken ();
         var accept = YyTables.Accept;
         var classes = YyTables.Classes;
@@ -28,8 +23,12 @@ partial class LexerAlone
         var meta = YyTables.Meta;
         while (true)
         {
+            if (_yyNewLines > 0)
+            {
+                _yyLineNumber += _yyNewLines;
+                _yyNewLines = 0;
+            }
             _yyBol = _yyIsNextBol;
-            _yyIsNextBol = false;
             int state = YyTables.Begin[_yyBaseState] + (_yyBol ? 1 : 0);
             int acceptState = state;
             int acceptLength = 0;
@@ -106,11 +105,16 @@ partial class LexerAlone
                 }
             }
 
+            // not before the match, since the input can throw; <<EOF>> is empty, so the next token is at the same place
+            _yyIsNextBol = _yyBol && at == _yyMatchStart;
+            if (_yyBolSet)
+            {
+                _yyBolSet = false;
+            }
             _yyTextStart = _yyMatchStart;
             _yyMatchStart = at;
             _yyLength = at - _yyTextStart;
             _yyGroupCase = 0;
-            _yyTokenUnchecked = true;
             _yyStart.Set (_yyEnd);
             _yyTokenOpen = true;
             _yyTokenNewLine = false;
@@ -127,6 +131,7 @@ partial class LexerAlone
                 case 3: // "for/[ ]"
                     _yyLength = 3;
                     _yyMatchStart = _yyTextStart + _yyLength;
+                    YyCheckNewLine ();
                     this.Key ();
                     _yyValue = null;
                     return (int)global::LexerAlone.Token.KEY;
@@ -140,13 +145,16 @@ partial class LexerAlone
                 case 10: // "x+/y*z"
                     _yyLength = YyTrailSplit (YyTables.Head10, YyTables.Tail10);
                     _yyMatchStart = _yyTextStart + _yyLength;
+                    YyCheckNewLine ();
                     this.Value ();
                     break;
                 case 6: // ".|\\n"
+                    YyCheckNewLine ();
                     _yyTokenNewLine = true;
                     this.Other ();
                     break;
                 case 7: // default
+                    YyCheckNewLine ();
                     _yyTokenNewLine = true;
                     Echo ();
                     break;
@@ -165,7 +173,6 @@ partial class LexerAlone
                 _yyValue = null;
                 return 0;
             }
-            YyCheckNewLine ();
             YyEndToken ();
         }
     }

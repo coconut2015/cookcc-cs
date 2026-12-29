@@ -35,12 +35,20 @@ internal static class ApiTemplate
         private global::System.Collections.Generic.Stack<int>? _yyLexerStack;
         private global::System.Collections.Generic.Stack<YySavedInput>? _yyInputStack;
 
-        // whether the last token still has to be checked for a '\n' at its end
-        private bool _yyTokenUnchecked;
-        // whether the last token ended with a '\n' in a buffer that is now gone
-        private bool _yyNewLineSaved;
         private bool _yyIsNextBol = true;
         private bool _yyBol = true;
+        %if bol
+        // whether SetBol () was called since the current token was matched
+        private bool _yyBolSet;
+        %end
+        %if wrapbol
+        // whether SetBol () was called, to notice a call in YyWrap ()
+        private bool _yyBolCalled;
+        // the SetBol () calls in YyWrap (): where in the buffer the next input starts, which can be after characters that
+        // are not matched yet, and the value for the token that starts there
+        private readonly global::System.Collections.Generic.SortedList<int, bool> _yyWrapBols =
+            new global::System.Collections.Generic.SortedList<int, bool> ();
+        %end
         // the case of the current token if its pattern has named groups, or 0
         private int _yyGroupCase;
         // where the first part of a trailing context can end, for YyTrailSplit ()
@@ -51,8 +59,9 @@ internal static class ApiTemplate
         %end
         %if linemode
         private int _yyLineNumber = 1;
-        // the number of '\n' dropped by YyResetBuffer (), counted after the current token
-        private int _yyDroppedLines;
+        // the number of '\n' at the end of the current token, or dropped by YyResetBuffer () after it; they count when the
+        // next token starts
+        private int _yyNewLines;
         %end
         %if position
 
@@ -136,7 +145,11 @@ internal static class ApiTemplate
             {
                 throw new global::System.ArgumentOutOfRangeException (nameof (length), length, "The current token is shorter.");
             }
-            _yyMatchStart = _yyTextStart + length;
+            if (length < _yyMatchStart - _yyTextStart)
+            {
+                _yyMatchStart = _yyTextStart + length;
+                YyCheckNewLine ();
+            }
         }
         %if lexeronly
 
@@ -209,11 +222,18 @@ internal static class ApiTemplate
             return _yyBol;
         }
 
-        /// <summary>Sets whether the next token is at the beginning of a line.</summary>
+        /// <summary>
+        /// Sets whether the next token is at the beginning of a line, whatever the current token ends with. In
+        /// <c>YyWrap ()</c>, it is for the first token of the next input.
+        /// </summary>
         /// <param name="bol">whether it is.</param>
         public void SetBol (bool bol)
         {
             _yyIsNextBol = bol;
+            _yyBolSet = true;
+            %if wrapbol
+            _yyBolCalled = true;
+            %end
         }
         %end
         %if linemode
@@ -337,7 +357,6 @@ internal static class ApiTemplate
             {
                 throw new global::System.InvalidOperationException ("There is no input to go back to.");
             }
-            YySaveNewLine ();
             YySavedInput saved = _yyInputStack.Pop ();
             %if position
             YyEndToken ();
@@ -346,6 +365,10 @@ internal static class ApiTemplate
             _yyInput = saved.Input;
 
             int length = _yyBufferEnd - _yyMatchStart;
+            %if wrapbol
+            YyAddWrapBols (YyCutWrapBols (), 0);
+            YyAddWrapBols (saved.WrapBols, length);
+            %end
             char[] buffer = _yyBuffer ?? new char[_yyBufferSize];
             if (length + saved.Text.Length > buffer.Length)
             {
@@ -371,13 +394,12 @@ internal static class ApiTemplate
         /// <summary>Drops the characters that are in the buffer.</summary>
         public void YyResetBuffer ()
         {
-            YySaveNewLine ();
             %if linemode
             for (int i = _yyMatchStart; i < _yyBufferEnd; ++i)
             {
                 if (_yyBuffer![i] == '\n')
                 {
-                    ++_yyDroppedLines;
+                    ++_yyNewLines;
                 }
             }
             %end
@@ -386,6 +408,9 @@ internal static class ApiTemplate
             YyEndToken ();
             YyAdvance (_yyMatchStart, _yyBufferEnd, true);
             YyEnterInputs (_yyBufferEnd - _yyMatchStart);
+            %end
+            %if wrapbol
+            YyCutWrapBols ();
             %end
             YyClearBuffer ();
         }
@@ -399,9 +424,11 @@ internal static class ApiTemplate
             {
                 throw new global::System.InvalidOperationException ("The buffer is in use.");
             }
-            YySaveNewLine ();
             %if position
             YyEndToken ();
+            %end
+            %if wrapbol
+            YyCutWrapBols ();
             %end
             _yyBufferSize = size;
             _yyBuffer = null;
@@ -716,13 +743,17 @@ internal static class ApiTemplate
             %end
             _yyLexerStack?.Clear ();
             _yyInputStack?.Clear ();
-            _yyTokenUnchecked = false;
-            _yyNewLineSaved = false;
             _yyIsNextBol = true;
             _yyBol = true;
+            %if bol
+            _yyBolSet = false;
+            %end
+            %if wrapbol
+            _yyWrapBols.Clear ();
+            %end
             %if linemode
             _yyLineNumber = 1;
-            _yyDroppedLines = 0;
+            _yyNewLines = 0;
             %end
             %if position
             _yyStart.Set (new YyPosition (_yyEnd.Name));
@@ -886,6 +917,9 @@ internal static class ApiTemplate
                 int length = _yyBufferEnd - _yyMatchStart;
                 if (_yyMatchStart > 0)
                 {
+                    %if wrapbol
+                    YyAddWrapBols (YyCutWrapBols (), 0);
+                    %end
                     global::System.Array.Copy (_yyBuffer, _yyMatchStart, _yyBuffer, 0, length);
                 }
                 else if (length == _yyBuffer.Length)
@@ -901,7 +935,12 @@ internal static class ApiTemplate
                     _yyBufferEnd += count;
                     return true;
                 }
+                %if wrapbol
+                if (YyCallWrap ())
+                %end
+                %if nowrapbol
                 if (YyWrap ())
+                %end
                 {
                     // YyWrap () may have brought characters back, and it can do so more than once
                     return _yyBufferEnd - _yyMatchStart > pending;
@@ -909,26 +948,97 @@ internal static class ApiTemplate
             }
         }
 
-        // Checks whether the last token ended with a '\n'. This is after its action, which may put the '\n' back.
+        %if wrapbol
+        // Calls YyWrap (). A SetBol () call in it is for the first token after the switch to another input, which may come
+        // after the token that is being matched and others.
+        private bool YyCallWrap ()
+        {
+            bool isNextBol = _yyIsNextBol;
+            bool bolSet = _yyBolSet;
+            int end = _yyBufferEnd;
+            // the input before this one may have ended here too
+            bool found = _yyWrapBols.TryGetValue (end, out bool bol);
+            _yyWrapBols.Remove (end);
+            _yyBolCalled = false;
+            try
+            {
+                return YyWrap ();
+            }
+            finally
+            {
+                if (_yyBolCalled)
+                {
+                    found = true;
+                    bol = _yyIsNextBol;
+                }
+                // YyPopInput () may have brought back the value of an input that ends here too, which comes later
+                if (found && !_yyWrapBols.ContainsKey (end))
+                {
+                    _yyWrapBols.Add (end, bol);
+                }
+                _yyIsNextBol = isNextBol;
+                _yyBolSet = bolSet;
+            }
+        }
+
+        // Removes the values for the places that the lexer has reached, and returns the last one, or null if there is none.
+        private (int Place, bool Bol)? YyReachWrapBol ()
+        {
+            (int Place, bool Bol)? last = null;
+            while (_yyWrapBols.Count > 0 && _yyWrapBols.Keys[0] <= _yyMatchStart)
+            {
+                last = (_yyWrapBols.Keys[0], _yyWrapBols.Values[0]);
+                _yyWrapBols.RemoveAt (0);
+            }
+            return last;
+        }
+
+        // Removes the values for the places that are not reached yet, and returns them with the distance from
+        // _yyMatchStart. This is before the characters in the buffer move or go away. The last value that was reached stays,
+        // for the start of the next token.
+        private global::System.Collections.Generic.SortedList<int, bool> YyCutWrapBols ()
+        {
+            global::System.Collections.Generic.SortedList<int, bool> rest =
+                new global::System.Collections.Generic.SortedList<int, bool> ();
+            (int Place, bool Bol)? last = YyReachWrapBol ();
+            foreach (global::System.Collections.Generic.KeyValuePair<int, bool> bol in _yyWrapBols)
+            {
+                rest.Add (bol.Key - _yyMatchStart, bol.Value);
+            }
+            _yyWrapBols.Clear ();
+            if (last != null)
+            {
+                _yyWrapBols.Add (last.Value.Place - _yyMatchStart, last.Value.Bol);
+            }
+            return rest;
+        }
+
+        private void YyAddWrapBols (global::System.Collections.Generic.SortedList<int, bool> bols, int distance)
+        {
+            foreach (global::System.Collections.Generic.KeyValuePair<int, bool> bol in bols)
+            {
+                _yyWrapBols[bol.Key + distance] = bol.Value;
+            }
+        }
+
+        %end
+        // Checks whether the current token ends with a '\n'. This is before the action, for the patterns that can match a
+        // '\n' or no text, and again in YyLess ().
         private void YyCheckNewLine ()
         {
-            if (_yyNewLineSaved || (_yyMatchStart > 0 && _yyBuffer![_yyMatchStart - 1] == '\n'))
+            bool empty = _yyMatchStart == _yyTextStart;
+            bool newLine = !empty && _yyBuffer![_yyMatchStart - 1] == '\n';
+            %if bol
+            // the action decides
+            if (!_yyBolSet)
+            %end
             {
-                _yyIsNextBol = true;
-                %if linemode
-                // if the token is empty, the '\n' is from the token before it
-                if (_yyNewLineSaved || _yyMatchStart != _yyTextStart)
-                {
-                    ++_yyLineNumber;
-                }
-                %end
+                // after an empty token, the next one is at the same place
+                _yyIsNextBol = empty ? _yyBol : newLine;
             }
             %if linemode
-            _yyLineNumber += _yyDroppedLines;
-            _yyDroppedLines = 0;
+            _yyNewLines = newLine ? 1 : 0;
             %end
-            _yyTokenUnchecked = false;
-            _yyNewLineSaved = false;
         }
 
         // Moves a position in the current token by whole characters; a surrogate pair is one.
@@ -1020,18 +1130,8 @@ internal static class ApiTemplate
             return -1;
         }
 
-        // Remembers that the last token ended with a '\n', before the buffer is replaced.
-        private void YySaveNewLine ()
-        {
-            if (_yyTokenUnchecked && _yyMatchStart > 0 && _yyMatchStart != _yyTextStart && _yyBuffer![_yyMatchStart - 1] == '\n')
-            {
-                _yyNewLineSaved = true;
-            }
-        }
-
         private void YySaveInput (global::System.IO.TextReader input)
         {
-            YySaveNewLine ();
             // nothing is buffered before the first YyLex ()
             char[] text = new char[_yyBufferEnd - _yyMatchStart];
             if (text.Length > 0)
@@ -1042,6 +1142,15 @@ internal static class ApiTemplate
             %if position
             saved.Position.Set (_yyEnd);
             saved.Position.Next = _yyNextInput;
+            %end
+            %if wrapbol
+            saved.WrapBols = YyCutWrapBols ();
+            if (_yyWrapBols.TryGetValue (0, out bool bol))
+            {
+                // the new input comes before the place that was just reached
+                saved.WrapBols[0] = bol;
+                _yyWrapBols.Clear ();
+            }
             %end
             (_yyInputStack ??= new global::System.Collections.Generic.Stack<YySavedInput> ()).Push (saved);
             _yyInput = input;
@@ -1055,6 +1164,10 @@ internal static class ApiTemplate
             public readonly char[] Text;
             %if position
             public readonly YyPosition Position = new YyPosition (null);
+            %end
+            %if wrapbol
+            // the SetBol () calls in YyWrap () for places in the text
+            public global::System.Collections.Generic.SortedList<int, bool> WrapBols = null!;
             %end
 
             public YySavedInput (global::System.IO.TextReader input, char[] text)

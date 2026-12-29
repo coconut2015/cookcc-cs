@@ -44,6 +44,8 @@ public class MessagesTest
         ("005", "CookCC generates '_yyOther'", "int «_yyOther»;"),
         ("005", "CookCC generates 'YySymbol'", "struct «YySymbol» { } [Rule (\"a\", \"\")] void R () { }"),
         ("005", "CookCC generates 'YyPeekLookahead'", "int «YyPeekLookahead» () => 0; [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YyCallWrap'",
+            "[CookCCOption (Bol = true)] partial class G { bool YyWrap () => true; int «YyCallWrap» () => 0; }"),
         ("005", "CookCC generates 'Reset'", "[CookCCOption] partial class «Reset» { }"),
         ("005", "CookCC generates 'A'",
             "[CookCCOption] partial class G<«A»> { [Lex (\"a\", State = \"A\")] void L () { } }"),
