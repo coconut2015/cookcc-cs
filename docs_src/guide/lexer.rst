@@ -132,6 +132,12 @@ gives
 .. literalinclude:: ../examples/Include.out.txt
    :language: text
 
+If ``YyWrap ()`` calls ``Begin ()``, the first token of the next input is matched in the new state, or ``<<EOF>>`` if there is no
+other input. A token that began before keeps its state, also if it goes on in the next input. The lexer may have to look
+past a token to see where it ends, so ``YyWrap ()`` can be called before the action of the last token of an input. A
+``Begin ()`` in that action then comes after the one in ``YyWrap ()``. If the lexer looked at more text than the token has, the
+rest of it is matched in the new state too.
+
 Call ``Reset ()`` before another input is read with the same object. It is ``protected``, so add a public method that
 calls it if you need that.
 

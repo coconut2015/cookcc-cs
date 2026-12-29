@@ -267,13 +267,13 @@ partial class Compressed
                     }
                     YyCover (ref lookahead, failed, false);
                     failed = lookahead;
-                    YyPopLookahead ();
+                    YyDropLookahead ();
                     lookahead = ref failed;
                 }
                 // shift
                 lookahead.State = state;
                 YyPush (ref _yyStack, ref _yyStackSize, lookahead);
-                YyPopLookahead ();
+                YyDropLookahead ();
                 continue;
             }
             if (state == 0)
@@ -314,7 +314,7 @@ partial class Compressed
                     {
                         YyCover (ref _yyStack[_yyStackSize - 1], lookahead, false);
                     }
-                    YyPopLookahead ();
+                    YyDropLookahead ();
                 }
                 continue;
             }

@@ -102,7 +102,7 @@ Every class with a rule has these methods.
    * - ``int YyPeekLookahead ()``
      - Gets the next token, for an action of a rule with ``error``: the one that the error was at. Returns the token; 0 is the end of the input. Throws ``InvalidOperationException`` if ``YyPopLookahead`` dropped it.
    * - ``void YyPopLookahead ()``
-     - Drops the token that ``YyPeekLookahead`` gives. Throws ``InvalidOperationException`` if it is dropped already.
+     - Drops the token that ``YyPeekLookahead`` gives. The end of the input stays, since there is nothing after it. Throws ``InvalidOperationException`` if it is dropped already.
    * - ``void YyClearError ()``
      - Ends the error recovery, so that the next syntax error is reported again at once.
    * - ``bool YyParseError (int token)``

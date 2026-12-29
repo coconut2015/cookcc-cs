@@ -60,6 +60,7 @@ public class ErrorRecoveryTest
                 }
                 public static bool Drop { get; set; }
                 string Clear () { YyClearError (); return ""; }
+                string Pop () { YyPopLookahead (); return ""; }
                 public static void Run (Lexer parser, System.IO.TextReader input)
                 {
                     parser.SetInput (input);
@@ -305,6 +306,45 @@ public class ErrorRecoveryTest
         Check (parser, "ac", "error c|1-2|error c|1-3|0");
     }
 
+    /// <summary>YyPopLookahead () leaves the end of the input, which the lexer would return again and again.</summary>
+    [Fact]
+    public void DropEndOfInput ()
+    {
+        foreach (string options in _allOptions)
+        {
+            GeneratedLexer parser = Parser (options, ("s", "x 'b'", "s"), ("x", "'a'", "x"), ("x", "error", "bad{Pop ()}"));
+            Check (parser, "ab", "x|s|0");
+            Check (parser, "cb", "error c|bad|s|0");
+            Check (parser, "ccb", "error c|bad|error c|bad|s|0");
+            Check (parser, "c", "error c|bad|error $|bad|error $|1");
+            Check (parser, "", "error $|bad|error $|1");
+            Check (parser, "a", "error $|bad|error $|1");
+            // the end can still be what comes after the error
+            parser = Parser (options, ("list", "", null), ("list", "list 'a' ';'", "a"), ("list", "list error", "bad {YyPeekLookahead ()}{Pop ()}"));
+            Check (parser, "a;a", "a|error $|bad 0|0");
+            Check (parser, "a;;a;", "error ;|a|bad 59|a|0");
+            // it is still there, so dropping it again is no mistake
+            parser = Parser (options, ("list", "", null), ("list", "list error", "bad{Pop ()}{Pop ()} {YyPeekLookahead ()}"));
+            Check (parser, "", "0");
+            parser = Parser (options, ("s", "'a'", null), ("s", "error", "bad{Pop ()}{Pop ()} {YyPeekLookahead ()}"));
+            Check (parser, "", "error $|bad 0|0");
+        }
+    }
+
+    /// <summary>YyParseError () can drop the token too, but not the end of the input.</summary>
+    [Fact]
+    public void DropEndInYyParseError ()
+    {
+        foreach (string options in _allOptions)
+        {
+            GeneratedLexer parser = Parser (options, ("s", "x 'b'", "s"), ("x", "'a'", "x"), ("x", "error", "bad"));
+            parser.Set ("Drop", true);
+            Check (parser, "cb", "error c|bad|s|0");
+            Check (parser, "c", "error c|bad|error $|bad|error $|1");
+            Check (parser, "", "error $|bad|error $|1");
+        }
+    }
+
     /// <summary>Whatever the input is, the parse ends, and only tokens of the input are errors.</summary>
     [Fact]
     public void EveryShortInput ()
@@ -314,6 +354,7 @@ public class ErrorRecoveryTest
             (Parser ("", ("list", "", null), ("list", "list item", null), ("item", "'a' ';'", "a"), ("item", "'(' list ')'", "()"), ("item", "error", "bad")), "a;()"),
             (Parser ("", ("s", "'b' x 'b' error", null), ("s", "x x", "xx"), ("s", "x", "x"), ("s", "x 'b'", "xb"),
                 ("x", "'c' 'a' s s", null), ("x", "error", "bad")), "abcd"),
+            (Parser ("", ("s", "x 'b'", "s"), ("s", "x x 'b'", "xx"), ("x", "'a'", "x"), ("x", "error", "bad{Pop ()}")), "abc"),
             (Parser ("", ("s", "'[' e ']'", "list"), ("s", "error 'x'", "outer"), ("e", "'n' e", "n"), ("e", "'n' error", "inner"), ("e", "error", "bad")), "[]nx"),
         ];
         foreach ((GeneratedLexer parser, string characters) in parsers)
