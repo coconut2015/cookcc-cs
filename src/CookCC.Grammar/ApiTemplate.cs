@@ -685,11 +685,21 @@ internal static class ApiTemplate
             return _yyLookaheads[_yyLookaheadCount - 1].Token;
         }
 
-        /// <summary>Drops the token that <see cref="YyPeekLookahead"/> gives.</summary>
+        /// <summary>
+        /// Drops the token that <see cref="YyPeekLookahead"/> gives. The end of the input stays, since there is nothing after it.
+        /// </summary>
         /// <exception cref="global::System.InvalidOperationException">if it is dropped already.</exception>
         protected void YyPopLookahead ()
         {
-            YyPeekLookahead ();
+            // the lexer would only return the end again, and the error recovery could go on for ever
+            if (YyPeekLookahead () != 0)
+            {
+                YyDropLookahead ();
+            }
+        }
+
+        private void YyDropLookahead ()
+        {
             _yyLookaheads[--_yyLookaheadCount] = default;
         }
 
@@ -959,6 +969,11 @@ internal static class ApiTemplate
                     _yyBufferEnd += count;
                     return true;
                 }
+                if (length > pending)
+                {
+                    // the last YyWrap () brought characters back, and the end of that input comes after them
+                    return true;
+                }
                 %if wrapbol
                 if (YyCallWrap ())
                 %end
@@ -966,7 +981,7 @@ internal static class ApiTemplate
                 if (YyWrap ())
                 %end
                 {
-                    // YyWrap () may have brought characters back, and it can do so more than once
+                    // YyWrap () may have brought characters back
                     return _yyBufferEnd - _yyMatchStart > pending;
                 }
             }

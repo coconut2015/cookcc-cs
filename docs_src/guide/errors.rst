@@ -54,7 +54,7 @@ is an error again and the parser gets back to the same place, it skips the token
 
 There are no more messages until the parser has gone on and completed a rule, which is usually the one with ``error``.
 ``YyClearError ()`` ends that at once. ``YyPeekLookahead ()`` gets the token that comes next, and ``YyPopLookahead ()`` drops it:
-in a rule that ends with ``error``, that is the token that the error was at.
+in a rule that ends with ``error``, that is the token that the error was at. The end of the input is never dropped.
 
 Errors in the lexer
 -------------------

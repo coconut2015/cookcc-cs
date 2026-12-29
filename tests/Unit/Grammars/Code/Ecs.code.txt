@@ -154,13 +154,13 @@ partial class Ecs
                         return YyEndParse (1);
                     }
                     failed = lookahead;
-                    YyPopLookahead ();
+                    YyDropLookahead ();
                     lookahead = ref failed;
                 }
                 // shift
                 lookahead.State = state;
                 YyPush (ref _yyStack, ref _yyStackSize, lookahead);
-                YyPopLookahead ();
+                YyDropLookahead ();
                 continue;
             }
             if (state == 0)
@@ -193,7 +193,7 @@ partial class Ecs
                     {
                         return YyEndParse (1);
                     }
-                    YyPopLookahead ();
+                    YyDropLookahead ();
                 }
                 continue;
             }
