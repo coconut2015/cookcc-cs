@@ -122,6 +122,7 @@ public class GrammarMessagesTest : GrammarBuilderTest
         Assert.Equal (
         [
             "Grammar.cs(3,15,3,20): warning COOKCC101: The following states do not have patterns that cover all character sets: [INITIAL]",
+            "Grammar.cs(3,15,3,20): warning COOKCC107: The following states have no <<EOF>> rule: [INITIAL]",
             "Grammar.cs(7,6,7,34): warning COOKCC104: Following patterns can never be matched: <INITIAL>abc",
             "Grammar.cs(3,15,3,20): warning COOKCC112: Following terminals are specified but not used: MINUS B",
             "Grammar.cs(8,6,8,27): warning COOKCC110: shift/reduce conflict on '+', resolved as a shift; "
@@ -129,6 +130,23 @@ public class GrammarMessagesTest : GrammarBuilderTest
                 + "example with two meanings: e '+' e . '+' e; shift:  e '+' [e: e . '+' e]; reduce: [e: e '+' e .] '+' e; "
                 + "hint: declare the precedence and associativity of '+'",
         ], messages);
+    }
+
+    /// <summary>The error is the only message; CookCC has a warning for the same thing.</summary>
+    [Fact]
+    public void EndlessSymbolHasOneMessage ()
+    {
+        using TempDirectory temp = new TempDirectory ();
+
+        (XtxFile? tables, string[] messages) = Build (temp, """
+            [CookCCOption] partial class G {
+            [Rule ("s", "'s' | x")] void S () { }
+            [Rule ("x", "'(' x ')'")] void X () { } }
+            """);
+
+        Assert.Null (tables);
+        Assert.StartsWith ("Grammar.cs(4,", Assert.Single (messages));
+        Assert.Contains ("error COOKCC073: ", messages[0]);
     }
 
     [Fact]

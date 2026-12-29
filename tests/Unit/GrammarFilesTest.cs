@@ -131,6 +131,7 @@ public class GrammarFilesTest : GrammarBuilderTest
         [
             $"{source}(2,60,2,60): error COOKCC120: pattern: é中(, parse error.",
             $"{source}(3,37,3,42): warning COOKCC101: The following states do not have patterns that cover all character sets: [INITIAL]",
+            $"{source}(3,37,3,42): warning COOKCC107: The following states have no <<EOF>> rule: [INITIAL]",
             $"{source}(4,29,4,39): error COOKCC001: The grammar class 'NotPartial' must be partial, since CookCC writes the rest of it",
         ], error.ReplaceLineEndings ("\n").TrimEnd ().Split ('\n'));
         Assert.True (File.Exists (Path.Combine (folder, "App.中.Größe{T}", "grammar.xtx")));

@@ -50,8 +50,8 @@ The parser
   Java. All grammars of a project share the two classes, and the nodes have no names, positions or rule numbers.
 - A value that can be null for a parameter that cannot is a warning (COOKCC074).
 - ``x?`` and ``(x | y)`` give the value of the symbol itself.
-- ``Args`` with a symbol that not every alternative of the rule has is an error (COOKCC072), and so is a symbol that no
-  input can match (COOKCC073).
+- ``Args`` with a symbol that not every alternative of the rule has is an error (COOKCC072).
+- A symbol that no input can match is an error (COOKCC073). In Java it is a warning, and only an error for the start symbol.
 - An action cannot call ``YyParse ()`` or ``Reset ()``, and after a parse, ``YyParse ()`` throws until ``Reset ()`` is called.
   An exception from an action or the lexer does not end the parse.
 - ``YySetValue ()`` works in lexer actions too, for an action that returns the token itself.

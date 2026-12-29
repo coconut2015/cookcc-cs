@@ -210,19 +210,22 @@ internal sealed class XccWriter
             string captured = Tokens (_model.Ignores.SelectMany (i => i.Captured));
             Line ($"\t\t<ignore list=\"{list}\"{(captured == "" ? "" : $" capture=\"{captured}\"")}/>", "i0");
         }
-        // the rules of a symbol are together, in the order in which the symbols come first
-        foreach (IGrouping<string, int> rules in Enumerable.Range (0, _model.Rules.Count).GroupBy (i => _model.Rules[i].Lhs))
+        // in the order of the source, because the first of two rules in conflict is used
+        for (int i = 0; i < _model.Rules.Count; ++i)
         {
-            Line ($"\t\t<grammar rule=\"{rules.Key}\">");
-            foreach (int i in rules)
+            RuleModel rule = _model.Rules[i];
+            if (i == 0 || rule.Lhs != _model.Rules[i - 1].Lhs)
             {
-                RuleModel rule = _model.Rules[i];
-                string precedence = rule.Precedence.Kind == TokenRefKind.Name
-                    ? $" precedence=\"{rule.Precedence.Text}\"" : "";
-                Line ($"\t\t\t<!-- {_model.Methods[rule.Method].Name} -->");
-                Line ($"\t\t\t<rhs id=\"r{i}\"{precedence}>{Xml (Rule (rule.Rhs))}</rhs>", "r" + i);
+                Line ($"\t\t<grammar rule=\"{rule.Lhs}\">");
             }
-            Line ("\t\t</grammar>");
+            string precedence = rule.Precedence.Kind == TokenRefKind.Name
+                ? $" precedence=\"{rule.Precedence.Text}\"" : "";
+            Line ($"\t\t\t<!-- {_model.Methods[rule.Method].Name} -->");
+            Line ($"\t\t\t<rhs id=\"r{i}\"{precedence}>{Xml (Rule (rule.Rhs))}</rhs>", "r" + i);
+            if (i == _model.Rules.Count - 1 || rule.Lhs != _model.Rules[i + 1].Lhs)
+            {
+                Line ("\t\t</grammar>");
+            }
         }
         Line ("\t</parser>");
     }

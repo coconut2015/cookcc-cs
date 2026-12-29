@@ -128,6 +128,35 @@ public class XtxReaderTest
         Assert.Contains ("cannot read the tables", Assert.Throws<ToolException> (() => XtxReader.Read ("no such.xtx")).Message);
     }
 
+    /// <summary>The tables for the state after a rule changed without a new version, so they have to look like the new ones.</summary>
+    [Theory]
+    [InlineData ("0 2", true)]
+    [InlineData ("0 3", false)]
+    [InlineData ("", false)]
+    [InlineData ("0", false)]
+    [InlineData ("0 0 0", false)]
+    [InlineData (null, false)]
+    [InlineData ("", false, "")]
+    public void ParserTablesOfAnOlderCookCC (string? states, bool good, string count = " nonterminals=\"2\"")
+    {
+        int size = states?.Split (' ', StringSplitOptions.RemoveEmptyEntries).Length ?? 0;
+        string array = states == null ? "" : $"<array name=\"gotodefault\" size=\"{size}\" min=\"0\" max=\"3\">{states}</array>";
+        string text = Good.Replace ("parser table=\"ecs\"", "parser table=\"compressed\"")
+            .Replace ("<stats states=\"1\"/><symbol", $"<stats states=\"3\"{count}/><symbol")
+            .Replace ("</parser>", "<array name=\"base\" size=\"1\" min=\"0\" max=\"0\">0</array>"
+                + "<array name=\"check\" size=\"1\" min=\"0\" max=\"0\">0</array>" + array + "</parser>");
+        if (good)
+        {
+            Assert.Equal ("compressed", Read (text).Parser!.Table);
+            return;
+        }
+
+        ToolException ex = Assert.Throws<ToolException> (() => Read (text));
+
+        Assert.Equal (ToolException.CookCCFailed, ex.Id);
+        Assert.EndsWith ("has the parser tables of an older CookCC: use a newer CookCC", ex.Message);
+    }
+
     // ---- files that do not fit the grammar, and messages ----
 
     private static (GrammarResult Grammar, MessageMapper Mapper) Grammar (TempDirectory temp)

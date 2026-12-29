@@ -62,7 +62,6 @@ internal sealed partial class ParserWriter
             _parser.Ignore,
             _parser.Capture,
             HasDefault = Has ("default"),
-            HasGotoDefault = Has ("gotodefault"),
             HasMeta = Has ("meta"),
             Columns = _parser.Table == "ecs" ? _parser.Arrays["next"].Columns : 0,
             TableStates = _parser.Stats["states"],

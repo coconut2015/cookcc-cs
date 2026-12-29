@@ -43,6 +43,57 @@ public class ParserTest
         Assert.Equal ("FormatException: - is not expected here.", Run (parser, "1 - 2"));
     }
 
+    // ---- conflicts and tables ----
+
+    /// <summary>The first rule in the source is used, also if another rule of its symbol comes before it.</summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void FirstRuleOfAConflict (string table)
+    {
+        const string S = "[Rule (\"s\", \"x\")] void S () => Console.Write (\"x\"); ";
+        const string X = "[Rule (\"x\", \"NUMBER\")] void X () => Console.Write (\"X \"); ";
+        const string Number = "[Rule (\"s\", \"NUMBER\")] void Direct () => Console.Write (\"number\"); ";
+        string options = $"ParserTable = \"{table}\"";
+
+        Assert.Equal ("X x=0", Run (Parser (Numbers + Rest + Result + S + X + Number, options), "1"));
+        Assert.Equal ("number=0", Run (Parser (Numbers + Rest + Result + S + Number + X, options), "1"));
+    }
+
+    /// <summary>
+    /// The state after a rule depends on the state before it: e, t and f can come at the start, after a parenthesis and after
+    /// an operator. So the compressed table has a usual state for each of them and exceptions.
+    /// </summary>
+    [Fact]
+    public void CompressedTableIsAsGoodAsTheOther ()
+    {
+        const string Rules = """
+            [Rule ("s", "e")] void S (string e) => Console.Write (e);
+            [Rule ("e", "e '+' t")] [Rule ("t", "t '*' f")] string Operator (string a, object? o, string b) => "[" + a + b + "]";
+            [Rule ("e", "t")] [Rule ("t", "f")] string Pass (string a) => a;
+            [Rule ("f", "'(' e ')'", Args = new[] { 2 })] string Parentheses (string e) => "(" + e + ")";
+            [Rule ("f", "NUMBER")] string Number (long n) => n.ToString ();
+            [Rule ("f", "'(' error ')'")] string Error () => "?";
+            """;
+        GeneratedLexer compressed = Parser (Numbers + Rest + Result + Rules, "ParserTable = \"compressed\"");
+        GeneratedLexer ecs = Parser (Numbers + Rest + Result + Rules, "ParserTable = \"ecs\"");
+
+        Assert.Equal ("[1([[23]4])]=0", Run (compressed, "1+(2*3+4)"));
+        Assert.Equal ("[[1([2([34])])]5]=0", Run (compressed, "1*(2+(3*4))+5"));
+        Assert.EndsWith ("[1?]=0", Run (compressed, "1+(2+)"));
+        List<string> inputs = [""];
+        for (int start = 0, length = 0; length < 5; ++length)
+        {
+            int end = inputs.Count;
+            for (; start < end; ++start)
+            {
+                inputs.AddRange ("1+*()".Select (c => inputs[start] + c));
+            }
+        }
+        Assert.Equal (3906, inputs.Count);
+        Assert.All (inputs, i => Assert.Equal (Run (ecs, i), Run (compressed, i)));
+    }
+
     // ---- int ends the parse ----
 
     [Fact]

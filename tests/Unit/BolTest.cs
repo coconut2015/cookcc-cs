@@ -240,13 +240,13 @@ public class BolTest
     /// next call still has the value of SetBol ().
     /// </summary>
     [Theory]
-    [InlineData ("compressed", "", "A B")]
-    [InlineData ("compressed", "SetBol (true);", "A B")]
-    [InlineData ("compressed", "SetBol (false);", "B B")]
-    [InlineData ("ecs", "", "A B")]
-    [InlineData ("ecs", "SetBol (true);", "A B")]
-    [InlineData ("ecs", "SetBol (false);", "B B")]
-    public void ExceptionAfterYyWrap (string table, string setBol, string expected)
+    [InlineData ("compressed", "", "THROWN A B", "C THROWN B B")]
+    [InlineData ("compressed", "SetBol (true);", "THROWN A B", "C THROWN A B")]
+    [InlineData ("compressed", "SetBol (false);", "THROWN B B", "C THROWN B B")]
+    [InlineData ("ecs", "", "THROWN A B", "C THROWN B B")]
+    [InlineData ("ecs", "SetBol (true);", "THROWN A B", "C THROWN A B")]
+    [InlineData ("ecs", "SetBol (false);", "THROWN B B", "C THROWN B B")]
+    public void ExceptionAfterYyWrap (string table, string setBol, string atStart, string afterToken)
     {
         // b? makes the lexer read on after the a
         GeneratedLexer lexer = new GeneratedLexer ("""
@@ -275,6 +275,7 @@ public class BolTest
                 private bool _isWrapped;
                 [Lex (@"^ab?")] int Bol () { Console.Write ("A "); return 1; }
                 [Lex (@"ab?")] int Any () { Console.Write ("B "); return 1; }
+                [Lex (@"c")] int First () { Console.Write ("C "); return 1; }
                 private bool YyWrap ()
                 {
                     if (_isWrapped)
@@ -304,7 +305,8 @@ public class BolTest
             }
             """.Replace ("TABLE", table).Replace ("SETBOL", setBol));
 
-        Assert.Equal ("THROWN " + expected, lexer.Run (new StringReader ("")).TrimEnd ());
+        Assert.Equal (atStart, lexer.Run (new StringReader ("")).TrimEnd ());
+        Assert.Equal (afterToken, lexer.Run (new StringReader ("c")).TrimEnd ());
     }
 
     /// <summary>IsBol () in a lexer without ^, and Reset () after everything that it has to clear.</summary>
