@@ -264,6 +264,27 @@ public class BuildTest
         }
     }
 
+    /// <summary>The first target framework that has the package does the work for all.</summary>
+    [Fact]
+    public void PackageForOneOfSeveralFrameworks ()
+    {
+        string framework = TestProject.Framework + "-windows";
+        using TestProject project = new TestProject ("<EnableWindowsTargeting>true</EnableWindowsTargeting>",
+            $"{TestProject.Framework};{framework}");
+        string condition = $"Condition=\"'$(TargetFramework)' == '{framework}'\"";
+        project.Edit ("App.csproj", "PrivateAssets=\"all\"", "PrivateAssets=\"all\" " + condition);
+        project.Edit ("App.csproj", "</ItemGroup>", $"</ItemGroup><ItemGroup {condition.Replace ("==", "!=")}>"
+            + "<Compile Remove=\"*.cs\" /><Compile Include=\"Other.txt\" /></ItemGroup>");
+        project.Write ("Other.txt", "System.Console.WriteLine (\"other\");");
+
+        project.Run ("build");
+
+        Assert.Equal ("1 22 = 0", project.Run ("exec", $"bin/Debug/{framework}/App.dll"));
+        Assert.True (Directory.Exists (project["obj/Debug/cookcc"]));
+        project.Run ("clean");
+        Assert.False (Directory.Exists (project["obj/Debug/cookcc"]));
+    }
+
     [Fact]
     public void CodeInAFolderOfTheProject ()
     {
