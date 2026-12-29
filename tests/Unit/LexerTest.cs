@@ -275,4 +275,82 @@ public class LexerTest
 
         Assert.Equal ("7bx", lexer.Run (new StringReader ("abcxd")));
     }
+
+    /// <summary>
+    /// The position of a token does not change when its action changes the input. The next token starts in the new input.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void PositionAfterTheActionChangedTheInput (string table)
+    {
+        GeneratedLexer lexer = new GeneratedLexer ($$"""
+            using System; using CookCC;
+            [CookCCOption (Position = true, LexerTable = "{{table}}")]
+            public partial class Lexer
+            {
+                [Lex ("<push>")] void Push () { Print (); YyPushInput ("x\ny", "in"); Print (); }
+                [Lex ("<twice>")] void Twice () { Print (); YyPushInput ("x", "in"); YyPushInput ("y", "deep"); Print (); }
+                [Lex ("<set>")] void Set () { Print (); SetInput ("z", "next"); Print (); }
+                [Lex ("[a-z]")] void Letter () => Print ();
+                [Lex (@"\n")] void Line () { }
+                bool YyWrap ()
+                {
+                    if (YyInputStackSize () == 0)
+                    {
+                        return true;
+                    }
+                    YyPopInput ();
+                    return false;
+                }
+                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()}-{YyEndLine ()}:{YyEndColumn ()}@{YyEndOffset ()} ");
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (input, "f");
+                    lexer.YyLex ();
+                }
+            }
+            """);
+
+        foreach (int size in new[] { 1, 2, 3, 4096 })
+        {
+            Assert.Equal ("f:1:1@0-1:2@1 f:2:1@2-2:7@8 f:2:1@2-2:7@8 in:1:1@0-1:2@1 in:2:1@2-2:2@3 f:2:7@8-2:8@9 ",
+                lexer.Run (new StringReader ("a\n<push>b"), size));
+            Assert.Equal ("f:1:1@0-1:8@7 f:1:1@0-1:8@7 deep:1:1@0-1:2@1 in:1:1@0-1:2@1 f:1:8@7-1:9@8 ",
+                lexer.Run (new StringReader ("<twice>b"), size));
+            Assert.Equal ("f:1:1@0-1:6@5 f:1:1@0-1:6@5 next:1:1@0-1:2@1 ", lexer.Run (new StringReader ("<set>"), size));
+        }
+        // the b is in the buffer already, and still from the old input
+        Assert.Equal ("f:1:1@0-1:6@5 f:1:1@0-1:6@5 f:1:6@5-1:7@6 next:1:1@0-1:2@1 ", lexer.Run (new StringReader ("<set>b")));
+    }
+
+    /// <summary>Reset () drops what is left of the old input, so the position is at the start of the new one.</summary>
+    [Fact]
+    public void PositionAfterReset ()
+    {
+        GeneratedLexer lexer = new GeneratedLexer ("""
+            using System; using CookCC;
+            [CookCCOption (Position = true)]
+            public partial class Lexer
+            {
+                [Lex ("[a-z]+")] int Word () => 1;
+                [Lex (@"[ \n]")] void Space () { }
+                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()} ");
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput ("ab cd", "first");
+                    lexer.YyLex ();
+                    lexer.SetInput ("\nef", "second");
+                    lexer.Reset ();
+                    lexer.Print ();
+                    lexer.YyLex ();
+                    lexer.Print ();
+                    lexer.Reset ();
+                    lexer.Print ();
+                }
+            }
+            """);
+
+        Assert.Equal ("second:1:1@0 second:2:1@1 second:1:1@0 ", lexer.Run (new StringReader ("")));
+    }
 }
