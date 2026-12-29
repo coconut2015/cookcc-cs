@@ -324,6 +324,63 @@ public class LexerTest
         Assert.Equal ("f:1:1@0-1:6@5 f:1:1@0-1:6@5 f:1:6@5-1:7@6 next:1:1@0-1:2@1 ", lexer.Run (new StringReader ("<set>b")));
     }
 
+    /// <summary>
+    /// YyLess () and YyResetBuffer () in an action, also after SetInput (): what is given back is still from the old input,
+    /// and what is dropped is not a part of the token, but counts for the next one.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void PositionOfShorterTokensAndDroppedText (string table)
+    {
+        GeneratedLexer lexer = new GeneratedLexer ($$"""
+            using System; using CookCC;
+            [CookCCOption (Position = true, LexerTable = "{{table}}")]
+            public partial class Lexer
+            {
+                [Lex ("abc")] void Less () { Print (); SetInput ("z", "next"); Print (); YyLess (1); Print (); }
+                [Lex (@"a\nc")] void Lines () { Print (); SetInput ("y", "one"); SetInput ("z", "two"); YyLess (2); Print (); YyLess (1); Print (); }
+                [Lex ("<drop>")] void Drop () { YyResetBuffer (); Print (); YyResetBuffer (); Print (); }
+                [Lex ("<both>")] void Both () { SetInput ("z", "next"); YyResetBuffer (); Print (); }
+                [Lex ("<push>")] void Push () { YyResetBuffer (); YyPushInput ("x", "in"); Print (); }
+                [Lex ("[a-z]")] void Letter () => Print ();
+                [Lex (@"\n")] void Line () { }
+                [Lex ("<<EOF>>")] int End () { Console.Write ("end "); Print (); return 0; }
+                bool YyWrap ()
+                {
+                    if (YyInputStackSize () == 0)
+                    {
+                        return true;
+                    }
+                    YyPopInput ();
+                    return false;
+                }
+                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()}-{YyEndLine ()}:{YyEndColumn ()}@{YyEndOffset ()} ");
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (input, "f");
+                    lexer.YyLex ();
+                }
+            }
+            """);
+
+        // nothing of the input "one" was read
+        foreach (int size in new[] { 1, 2, 3, 4096 })
+        {
+            Assert.Equal ("f:1:1@0-1:4@3 f:1:1@0-1:4@3 f:1:1@0-1:2@1 f:1:2@1-1:3@2 f:1:3@2-1:4@3 next:1:1@0-1:2@1 end next:1:2@1-1:2@1 ",
+                lexer.Run (new StringReader ("abc"), size));
+            Assert.Equal ("f:1:1@0-2:2@3 f:1:1@0-2:1@2 f:1:1@0-1:2@1 f:2:1@2-2:2@3 two:1:1@0-1:2@1 end two:1:2@1-1:2@1 ",
+                lexer.Run (new StringReader ("a\nc"), size));
+        }
+        // the rest is in the buffer
+        Assert.Equal ("f:1:1@0-1:4@3 f:1:1@0-1:4@3 f:1:1@0-1:2@1 f:1:2@1-1:3@2 f:1:3@2-1:4@3 f:1:4@3-1:5@4 next:1:1@0-1:2@1 end next:1:2@1-1:2@1 ",
+            lexer.Run (new StringReader ("abcd")));
+        Assert.Equal ("f:1:1@0-1:7@6 f:1:1@0-1:7@6 end f:2:2@9-2:2@9 ", lexer.Run (new StringReader ("<drop>b\nc")));
+        Assert.Equal ("f:1:1@0-1:7@6 f:1:1@0-1:7@6 end f:1:7@6-1:7@6 ", lexer.Run (new StringReader ("<drop>")));
+        Assert.Equal ("f:1:1@0-1:7@6 next:1:1@0-1:2@1 end next:1:2@1-1:2@1 ", lexer.Run (new StringReader ("<both>b\nc")));
+        Assert.Equal ("f:1:1@0-1:7@6 in:1:1@0-1:2@1 end f:2:2@9-2:2@9 ", lexer.Run (new StringReader ("<push>b\nc")));
+    }
+
     /// <summary>Reset () drops what is left of the old input, so the position is at the start of the new one.</summary>
     [Fact]
     public void PositionAfterReset ()

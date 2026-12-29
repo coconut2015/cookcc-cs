@@ -311,7 +311,7 @@ internal static class ApiTemplate
         public void SetInput (global::System.IO.TextReader input, string? name = null)
         {
             global::System.ArgumentNullException.ThrowIfNull (input);
-            YyEndToken ();
+            // the text of the current token stays in the buffer, so YyLess () can still change its end
             YyAddInput (new YyPosition (name));
             _yyInput = input;
         }
@@ -408,10 +408,15 @@ internal static class ApiTemplate
             }
             %end
             %if position
-            // the dropped characters still count
+            // the dropped characters are not a part of the current token, but the next one starts after them
             YyEndToken ();
+            YyPosition end = _yyEnd.Copy ();
             YyAdvance (_yyMatchStart, _yyBufferEnd, true);
             YyEnterInputs (_yyBufferEnd - _yyMatchStart);
+            YyPosition next = _yyEnd.Copy ();
+            next.Next = _yyNextInput;
+            _yyNextInput = next;
+            _yyEnd.Set (end);
             %end
             %if wrapbol
             YyCutWrapBols ();
@@ -1281,7 +1286,7 @@ internal static class ApiTemplate
         // Gets where the next token starts.
         private YyPosition YyNextStart ()
         {
-            YyFindEnd ();
+            YyEndToken ();
             YyPosition position = _yyEnd;
             for (YyPosition? input = _yyNextInput; input != null && input.Distance == 0; input = input.Next)
             {
@@ -1352,7 +1357,8 @@ internal static class ApiTemplate
         // Continues at a position after the characters that are still in the buffer.
         private void YyAddInput (YyPosition position)
         {
-            int distance = _yyBufferEnd - _yyMatchStart;
+            // from the place that the first one in the list counts from
+            int distance = _yyBufferEnd - (_yyTokenOpen ? _yyTextStart : _yyMatchStart);
             YyPosition? last = null;
             for (YyPosition? input = _yyNextInput; input != null; input = input.Next)
             {
@@ -1368,7 +1374,6 @@ internal static class ApiTemplate
             {
                 last.Next = position;
             }
-            YyEnterInputs (0);
         }
         %end
         %end
