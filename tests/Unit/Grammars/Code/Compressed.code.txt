@@ -580,9 +580,9 @@ partial class Compressed
         public static int Goto (int state, int rule)
         {
             int symbol = ParserLeft[rule] - 13;
-            int row = state + 23;
-            int place = symbol + ParserBase[row];
-            return ParserCheck[place] == row ? ParserNext[place] : 0;
+            int row = symbol + 23;
+            int place = state + ParserBase[row];
+            return ParserCheck[place] == row ? ParserNext[place] : ParserGotoDefault[symbol];
         }
 
         // The name of a token in the grammar, or null.
@@ -655,6 +655,11 @@ partial class Compressed
         };
 
         public static global::System.ReadOnlySpan<byte> ParserDefault => new byte[]
+        {
+            ...
+        };
+
+        public static global::System.ReadOnlySpan<byte> ParserGotoDefault => new byte[]
         {
             ...
         };

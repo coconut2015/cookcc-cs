@@ -228,9 +228,23 @@ internal sealed class XtxReader
             "compressed" => ["ecs", "reverse", "rules", "lhs", "base", "next", "check"],
             _ => throw Wrong (element, $"unknown table \"{table}\""),
         });
+        if (stats == null)
+        {
+            throw Wrong (element, "no <stats>");
+        }
+        // CookCC changed the meaning of these tables without a new version, and the parser would go to wrong states with the
+        // old ones. Now there is a state for each non-terminal. Before, there was nothing or a number for each state, which
+        // was the index of a row after those of the states.
+        if (table == "compressed"
+            && (!arrays.TryGetValue ("gotodefault", out XtxArray? defaults)
+                || defaults.Values.Length != stats.GetValueOrDefault ("nonterminals", -1)
+                || defaults.Values.Any (s => s >= stats.GetValueOrDefault ("states"))))
+        {
+            throw new ToolException (ToolException.CookCCFailed,
+                $"{_file} has the parser tables of an older CookCC: use a newer CookCC");
+        }
         return new XtxParser (table, Flag (element, "recovery"), Flag (element, "parseerror"), Flag (element, "ignore"),
-            Flag (element, "capture"), OptionalNumber (element, "baseadd"), stats ?? throw Wrong (element, "no <stats>"),
-            symbols, rules, arrays);
+            Flag (element, "capture"), OptionalNumber (element, "baseadd"), stats, symbols, rules, arrays);
     }
 
     private XtxRule Rule (XElement element)

@@ -168,7 +168,8 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
         XtxFile? old = ReadOld (folder, text);
         XtxFile tables = old ?? Run (folder, text);
         MessageMapper mapper = new MessageMapper (compilation, grammar, lines);
-        messages = tables.Messages.Select (mapper.Map).ToList ();
+        // the check of the rules finds the same symbols as "unfinished-rule", and for us they are an error (COOKCC073)
+        messages = tables.Messages.Where (m => m.Type != "unfinished-rule").Select (mapper.Map).ToList ();
         if (tables.Messages.Any (m => m.IsError))
         {
             return null;

@@ -99,7 +99,7 @@ gives
    :language: text
 
 ``Begin (COMMENT)`` changes the state too, without keeping the current one. Every state should have a
-pattern ``<<EOF>>`` for an input that ends there. Without one, the lexer returns 0, and the build warns (COOKCC101).
+pattern ``<<EOF>>`` for an input that ends there. Without one, the lexer returns 0, and the build warns (COOKCC107).
 
 Named groups
 ------------

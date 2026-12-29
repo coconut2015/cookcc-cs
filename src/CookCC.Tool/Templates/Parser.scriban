@@ -382,17 +382,9 @@ private static partial class YyTables
         return ParserNext[state * {{ columns }} + ParserLeft[rule]];
         {{~ else ~}}
         int symbol = ParserLeft[rule] - {{ used_terminals }};
-        int row = state + {{ base_add }};
-        {{~ if !has_goto_default ~}}
-        int place = symbol + ParserBase[row];
-        return ParserCheck[place] == row ? ParserNext[place] : 0;
-        {{~ else ~}}
-        while (ParserCheck[symbol + ParserBase[row]] != row)
-        {
-            row = ParserGotoDefault[row - {{ base_add }}];
-        }
-        return ParserNext[symbol + ParserBase[row]];
-        {{~ end ~}}
+        int row = symbol + {{ base_add }};
+        int place = state + ParserBase[row];
+        return ParserCheck[place] == row ? ParserNext[place] : ParserGotoDefault[symbol];
         {{~ end ~}}
     }
 

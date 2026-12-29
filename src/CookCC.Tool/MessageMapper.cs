@@ -50,6 +50,7 @@ internal sealed partial class MessageMapper (
         ["unreachable"] = "COOKCC104",
         ["empty-head"] = "COOKCC105",
         ["backup"] = "COOKCC106",
+        ["no-eof-rule"] = "COOKCC107",
         ["shift-reduce"] = "COOKCC110",
         ["reduce-reduce"] = "COOKCC111",
         ["unused-token"] = "COOKCC112",

@@ -164,8 +164,8 @@ public class ValueTypesTest : GrammarBuilderTest
     [InlineData ("'a' ('b' | ('c' '\\u0004')?)+")]
     public void ReservedCharacters (string rhs)
     {
-        Assert.Equal (["error COOKCC029: A character token must be from '\\u0005' to '\\u00ff'"],
-            Errors ($"[«Rule (\"s\", \"{rhs}\")»] void S () {{ }}"));
+        string error = Assert.Single (Errors ($"[«Rule (\"s\", \"{rhs}\")»] void S () {{ }}"));
+        Assert.StartsWith ("error COOKCC121: terminal '\\x0" + rhs[rhs.IndexOf ("000", StringComparison.Ordinal) + 3] + "' has a value", error);
         Assert.Empty (Errors ($"[Rule (\"s\", \"{rhs.Replace ("000", "001")}\")] void S () {{ }}"));
         Assert.Empty (Errors ($"[Rule (\"s\", \"{rhs.Replace ("0002", "0005").Replace ("0003", "0005").Replace ("0004", "0005")}\")] void S () {{ }}"));
     }
@@ -174,7 +174,10 @@ public class ValueTypesTest : GrammarBuilderTest
     public void EndlessSymbols ()
     {
         Assert.Equal (["error COOKCC073: No input can match 'x': every one of its rules leads back to it"],
-            Errors ("[Rule («\"x\"», \"'(' x ')'\")] [Rule (\"x\", \"'[' x ']'\")] void X () { }  [Rule (\"s\", \"'s' | x\")] void S () { }"));
+            Errors ("[Rule (\"s\", \"'s' | x\")] void S () { } [Rule («\"x\"», \"'(' x ')'\")] [Rule (\"x\", \"'[' x ']'\")] void X () { }"));
+        // for the start symbol, CookCC finds it
+        Assert.StartsWith ("error COOKCC121: the start symbol x ",
+            Assert.Single (Errors ("[«Rule (\"x\", \"'(' x ')'\")»] void X () { }")));
         Assert.Empty (Errors ("[Rule (\"x\", \"'(' x ')'\")] [Rule (\"x\", \"'x'?\")] void X () { }" + Other));
     }
 
