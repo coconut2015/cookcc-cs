@@ -1,5 +1,7 @@
 # Python packages needed to build the documentation, the same as for CookCC:
 #   pip install -r docs_src/requirements.txt
 #   Sphinx 9.2 requires Python 3.13 or later.
+#   Pygments 2.21.1 does not understand C# strings such as @"\/", which gives warnings.
 sphinx==9.2.0
 sphinx-rtd-theme==3.1.0
+pygments==2.21.0
