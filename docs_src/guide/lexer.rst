@@ -138,6 +138,9 @@ past a token to see where it ends, so ``YyWrap ()`` can be called before the act
 ``Begin ()`` in that action then comes after the one in ``YyWrap ()``. If the lexer looked at more text than the token has, the
 rest of it is matched in the new state too.
 
+A token can go on in an input from ``SetInput ()`` or ``YyPopInput ()``. The input of ``YyPushInput ()`` comes before the text
+of such a token, and ``YyResetBuffer ()`` drops that text, so the lexer starts the token again with what comes next.
+
 Call ``Reset ()`` before another input is read with the same object. It is ``protected``, so add a public method that
 calls it if you need that.
 

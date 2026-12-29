@@ -96,10 +96,14 @@ internal static class ApiWriter
     public static HashSet<string> Members (GrammarModel model)
     {
         HashSet<string> features = Features (model);
-        if (features.Contains ("lexer") && features.Contains ("bol"))
+        if (features.Contains ("lexer"))
         {
             // the names are needed to find out whether the class has a YyWrap ()
-            features.Add ("wrapbol");
+            features.Add ("wrap");
+            if (features.Contains ("bol"))
+            {
+                features.Add ("wrapbol");
+            }
         }
         // the code itself says what its members are, so there is no list to keep up to date
         return _members.GetOrAdd (string.Join (" ", features.OrderBy (f => f, StringComparer.Ordinal)),
@@ -136,6 +140,7 @@ internal static class ApiWriter
         Add (!position, "noposition");
         Add (model.Options.LineMode, "linemode");
         Add (model.Options.Bol, "bol");
+        Add (model.HasWrap, "wrap");
         Add (model.HasWrapBol, "wrapbol");
         Add (!model.HasWrapBol, "nowrapbol");
         foreach (string hook in _hooks.Keys)

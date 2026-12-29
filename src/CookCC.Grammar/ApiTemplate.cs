@@ -34,6 +34,11 @@ internal static class ApiTemplate
         private int _yyLength;
         private global::System.Collections.Generic.Stack<int>? _yyLexerStack;
         private global::System.Collections.Generic.Stack<YySavedInput>? _yyInputStack;
+        %if wrap
+        // while YyRefreshBuffer () runs: the number of inputs below the one with the text that is being matched, or -1 if
+        // the text was dropped
+        private int _yyMatchInput;
+        %end
 
         private bool _yyIsNextBol = true;
         private bool _yyBol = true;
@@ -48,6 +53,8 @@ internal static class ApiTemplate
         // are not matched yet, and the value for the token that starts there
         private readonly global::System.Collections.Generic.SortedList<int, bool> _yyWrapBols =
             new global::System.Collections.Generic.SortedList<int, bool> ();
+        // while YyWrap () runs: the one for the end of the buffer, from an input that ended there before, or null
+        private (int Place, bool Bol)? _yyEndBol;
         %end
         // the case of the current token if its pattern has named groups, or 0
         private int _yyGroupCase;
@@ -362,6 +369,13 @@ internal static class ApiTemplate
                 throw new global::System.InvalidOperationException ("There is no input to go back to.");
             }
             YySavedInput saved = _yyInputStack.Pop ();
+            %if wrap
+            if (_yyMatchInput > _yyInputStack.Count)
+            {
+                // the text that is being matched comes before that of the saved input
+                _yyMatchInput = _yyInputStack.Count;
+            }
+            %end
             %if position
             YyEndToken ();
             YyAddInput (saved.Position);
@@ -398,6 +412,18 @@ internal static class ApiTemplate
         /// <summary>Drops the characters that are in the buffer.</summary>
         public void YyResetBuffer ()
         {
+            %if wrap
+            if (_yyMatchInput == YyInputStackSize ())
+            {
+                _yyMatchInput = -1;
+                %if wrapbol
+                if (_yyEndBol?.Place > 0)
+                {
+                    _yyEndBol = null;
+                }
+                %end
+            }
+            %end
             %if linemode
             for (int i = _yyMatchStart; i < _yyBufferEnd; ++i)
             {
@@ -750,6 +776,9 @@ internal static class ApiTemplate
             %end
             %if lexer
             YyClearBuffer ();
+            %if wrap
+            _yyMatchInput = -1;
+            %end
             _yyBaseState = 0;
             _yyLength = 0;
             %if lexeronly
@@ -764,6 +793,7 @@ internal static class ApiTemplate
             %end
             %if wrapbol
             _yyWrapBols.Clear ();
+            _yyEndBol = null;
             %end
             %if linemode
             _yyLineNumber = 1;
@@ -945,6 +975,9 @@ internal static class ApiTemplate
             YyEndToken ();
             %end
             int pending = _yyBufferEnd - _yyMatchStart;
+            %if wrap
+            _yyMatchInput = YyInputStackSize ();
+            %end
             while (true)
             {
                 _yyBuffer ??= new char[_yyBufferSize];
@@ -975,7 +1008,12 @@ internal static class ApiTemplate
                 %if nowrapbol
                 bool last = YyWrap ();
                 %end
+                %if wrap
+                if (_yyBufferEnd - _yyMatchStart > (YyIsMatchGone () ? 0 : pending))
+                %end
+                %if default YyWrap()
                 if (_yyBufferEnd - _yyMatchStart > pending)
+                %end
                 {
                     // YyWrap () brought characters back, which come before anything else that the input has
                     return true;
@@ -987,6 +1025,15 @@ internal static class ApiTemplate
             }
         }
 
+        %if wrap
+        // Checks whether YyWrap () took the text that is being matched away from the start of the buffer, with YyPushInput (),
+        // YyResetBuffer () or Reset (). The lexer starts the match again then.
+        private bool YyIsMatchGone ()
+        {
+            return _yyMatchInput != YyInputStackSize ();
+        }
+
+        %end
         %if wrapbol
         // Calls YyWrap (). A SetBol () call in it is for the first token after the switch to another input, which may come
         // after the token that is being matched and others.
@@ -996,7 +1043,7 @@ internal static class ApiTemplate
             bool bolSet = _yyBolSet;
             int end = _yyBufferEnd;
             // the input before this one may have ended here too
-            bool found = _yyWrapBols.TryGetValue (end, out bool bol);
+            _yyEndBol = _yyWrapBols.TryGetValue (end, out bool bol) ? (end, bol) : null;
             _yyWrapBols.Remove (end);
             _yyBolCalled = false;
             try
@@ -1005,16 +1052,21 @@ internal static class ApiTemplate
             }
             finally
             {
+                if (end > 0 && YyIsMatchGone ())
+                {
+                    // the next input starts right here, and not after the text that was matched
+                    end = 0;
+                }
                 if (_yyBolCalled)
                 {
-                    found = true;
-                    bol = _yyIsNextBol;
+                    _yyEndBol = (end, _yyIsNextBol);
                 }
                 // YyPopInput () may have brought back the value of an input that ends here too, which comes later
-                if (found && !_yyWrapBols.ContainsKey (end))
+                if (_yyEndBol is (int place, bool isBol) && !_yyWrapBols.ContainsKey (place))
                 {
-                    _yyWrapBols.Add (end, bol);
+                    _yyWrapBols.Add (place, isBol);
                 }
+                _yyEndBol = null;
                 _yyIsNextBol = isNextBol;
                 _yyBolSet = bolSet;
             }
@@ -1184,6 +1236,15 @@ internal static class ApiTemplate
             %end
             %if wrapbol
             saved.WrapBols = YyCutWrapBols ();
+            if (_yyEndBol is (int place, bool isBol) && place > 0)
+            {
+                // it is for what comes after the text
+                if (!saved.WrapBols.ContainsKey (place))
+                {
+                    saved.WrapBols.Add (place, isBol);
+                }
+                _yyEndBol = null;
+            }
             if (_yyWrapBols.TryGetValue (0, out bool bol))
             {
                 // the new input comes before the place that was just reached

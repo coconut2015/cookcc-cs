@@ -79,11 +79,22 @@ public partial int YyLex ()
             {
                 int length = at - _yyMatchStart;
                 bool more = YyRefreshBuffer ();
+                {{~ if has_wrap ~}}
+                if (YyIsMatchGone ())
+                {
+                    length = 0;
+                }
+                {{~ end ~}}
                 at = _yyMatchStart + length;
-                {{~ if has_wrap_bol || has_wrap_state ~}}
+                {{~ if has_wrap ~}}
                 if (length == 0)
                 {
-                    // this token has no characters yet, so what YyWrap () set is for it
+                    // this token has no characters yet, or starts again, so what YyWrap () set is for it
+                    {{~ if line_mode ~}}
+                    // as well as the lines that it dropped
+                    _yyLineNumber += _yyNewLines;
+                    _yyNewLines = 0;
+                    {{~ end ~}}
                     {{~ if has_wrap_bol ~}}
                     if (YyReachWrapBol () is (_, bool isWrapBol))
                     {
@@ -91,11 +102,10 @@ public partial int YyLex ()
                         _yyIsNextBol = isWrapBol;
                     }
                     {{~ end ~}}
-                    {{~ if bol_states || has_wrap_state ~}}
                     state = {{ start_state }};
                     {{~ if backup ~}}
                     acceptState = state;
-                    {{~ end ~}}
+                    acceptLength = 0;
                     {{~ end ~}}
                 }
                 {{~ end ~}}
