@@ -160,8 +160,8 @@ internal sealed class XccWriter
         {
             // CookCC gives a first group that is nonassoc no precedence, but for us each [TokenGroup] starts one. So
             // there is a group before it. It has a character, which takes no number of a named token, and which CookCC
-            // does not report as unused.
-            Line ($"\t<tokens>'{Character ('\u0002')}'</tokens>");
+            // does not report as unused. It is the first one that CookCC's parsers do not use themselves.
+            Line ($"\t<tokens>'{Character ('\u0005')}'</tokens>");
         }
         foreach (TokenGroupModel group in _model.Tokens.Groups)
         {

@@ -155,6 +155,21 @@ public class ValueTypesTest : GrammarBuilderTest
         Assert.Empty (Errors ("[Rule (\"s\", \"'a' 'b' | 'c'\")] void S (object? a) { }"));
     }
 
+    /// <summary>CookCC's parsers use the numbers 2 to 4 for tokens that no rule has, so a rule cannot have these characters.</summary>
+    [Theory]
+    [InlineData ("'\\u0002'")]
+    [InlineData ("'a' '\\u0003'")]
+    [InlineData ("'a' | '\\u0004'")]
+    [InlineData ("('a' '\\u0004')*")]
+    [InlineData ("'a' ('b' | ('c' '\\u0004')?)+")]
+    public void ReservedCharacters (string rhs)
+    {
+        Assert.Equal (["error COOKCC029: A character token must be from '\\u0005' to '\\u00ff'"],
+            Errors ($"[«Rule (\"s\", \"{rhs}\")»] void S () {{ }}"));
+        Assert.Empty (Errors ($"[Rule (\"s\", \"{rhs.Replace ("000", "001")}\")] void S () {{ }}"));
+        Assert.Empty (Errors ($"[Rule (\"s\", \"{rhs.Replace ("0002", "0005").Replace ("0003", "0005").Replace ("0004", "0005")}\")] void S () {{ }}"));
+    }
+
     [Fact]
     public void EndlessSymbols ()
     {

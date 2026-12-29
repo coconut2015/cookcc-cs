@@ -128,7 +128,7 @@ public class GrammarTablesTest : GrammarBuilderTest
     [InlineData ("'\\t'", '\t')]
     [InlineData ("'\\\\\\n'", '\n')]
     [InlineData ("'\\\\n'", '\n')]
-    [InlineData ("'\\u0002'", '\u0002')]
+    [InlineData ("'\\u0005'", '\u0005')]
     [InlineData ("'\\\\\\u001f'", '\u001f')]
     [InlineData ("' '", ' ')]
     [InlineData ("'<'", '<')]

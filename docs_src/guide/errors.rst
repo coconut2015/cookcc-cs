@@ -49,12 +49,16 @@ What the parser does
 2. It drops symbols that it has read until a rule with ``error`` can go on from there. If there is none, it ends with 1.
 3. It skips tokens until one fits after ``error``. At the end of the input it ends with 1.
 
-There are no more messages until the parser has completed a rule, which is usually the one with ``error``.
+A rule that ends with ``error`` keeps the token that the error was at, since the next rule may start with it. If the token
+is an error again and the parser gets back to the same place, it skips the token instead of repeating the same steps.
+
+There are no more messages until the parser has gone on and completed a rule, which is usually the one with ``error``.
 ``YyClearError ()`` ends that at once. ``YyPeekLookahead ()`` gets the token that comes next, and ``YyPopLookahead ()`` drops it:
 in a rule that ends with ``error``, that is the token that the error was at.
 
 Errors in the lexer
 -------------------
 
-``[Lex (".", Token = "error")]`` makes a character that nothing else matches a syntax error, so it gets to the same rules.
-Or report it in the action and return no token, as ``Unknown`` in the :doc:`../getting-started/quick-start` does.
+``[Lex (".", Token = "error")]`` makes a character that nothing else matches a syntax error: the parser calls
+``YyParseError (1)``, where 1 is the error token, and goes on with the same rules. An ``int`` action that returns 1 does the
+same. Or report it in the action and return no token, as ``Unknown`` in the :doc:`../getting-started/quick-start` does.

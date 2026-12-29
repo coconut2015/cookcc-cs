@@ -81,6 +81,10 @@ internal sealed class SymbolValues
         foreach (XtxRule production in _parser.Rules.Where (r => r.Internal == null))
         {
             RuleModel rule = Rule (production);
+            if (HasReservedCharacter (production, []))
+            {
+                messages.Add (Message (Messages.TokenCharacter, places["r" + production.Id![1..]]));
+            }
             for (int i = 0; i < rule.Args.Count; ++i)
             {
                 CheckArgument (production, rule, i, places, messages);
@@ -134,6 +138,13 @@ internal sealed class SymbolValues
             messages.Add (Message (Messages.ArgumentNull, place, parameter.Name, method.Name, parameter.Type.Name, Number (arg),
                 Name (symbol), missing.Type!, missing.Method!));
         }
+    }
+
+    // Finds out whether a rule has a character that CookCC's parsers use themselves, also in a list or a choice.
+    private bool HasReservedCharacter (XtxRule rule, HashSet<int> seen)
+    {
+        return rule.Symbols.Any (s => s is >= 2 and <= 4
+            || (seen.Add (s) && _rules![s].Any (r => r.Internal != null && HasReservedCharacter (r, seen))));
     }
 
     private bool Takes (TypeModel parameter, Source source)

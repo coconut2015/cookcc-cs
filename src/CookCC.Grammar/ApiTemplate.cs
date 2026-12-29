@@ -101,6 +101,10 @@ internal static class ApiTemplate
         private bool _yyInError;
         // whether YyParseError (int) has already printed a message for the token
         private bool _yyErrorPrinted;
+        // where the parser has recovered from an error at the current token: the size of the stack, or 0 for nowhere yet,
+        // and the states with that size or a bigger one
+        private int _yyFailedSize;
+        private readonly global::System.Collections.Generic.List<int> _yyFailedStates = [];
         %end
         %if lexer
 
@@ -666,7 +670,7 @@ internal static class ApiTemplate
 
         /// <summary>Finds out whether a token is one that no rule of the grammar has.</summary>
         /// <param name="token">the token.</param>
-        /// <returns>whether it is unknown.</returns>
+        /// <returns>whether it is unknown; false for 1, the error token.</returns>
         %build protected bool IsUnhandledTerminal (int token)
 
         /// <summary>Gets the next token, for an action of a rule with <c>error</c>: the one that the error was at.</summary>
@@ -780,6 +784,8 @@ internal static class ApiTemplate
         {
             // the token, or a negative number for the rule of another symbol
             public int Token;
+            // whether it is the error of the rules, which only the parser adds; a 1 from the lexer is not
+            public bool IsError;
             // the state of the parser after the symbol
             public int State;
             public YySymbolValue Value;
@@ -827,6 +833,24 @@ internal static class ApiTemplate
                 global::System.Array.Resize (ref stack, 2 * size);
             }
             stack[size++] = symbol;
+        }
+
+        // Notes that the parser goes on after an error in the current state. Returns false if it did so before for the same
+        // token. Further down in the stack is another place, where an outer rule can go on with the token.
+        private bool YyTryRecovery ()
+        {
+            int state = _yyStack[_yyStackSize - 1].State;
+            if (_yyFailedSize == 0 || _yyStackSize < _yyFailedSize)
+            {
+                _yyFailedSize = _yyStackSize;
+                _yyFailedStates.Clear ();
+            }
+            else if (_yyFailedStates.Contains (state))
+            {
+                return false;
+            }
+            _yyFailedStates.Add (state);
+            return true;
         }
 
         private int YyEndParse (int result)

@@ -570,8 +570,8 @@ internal sealed partial class ClassReader
                 }
                 break;
             case TypedConstantKind.Primitive when constant.Value is char c:
-                // 0 and 1 are the end of the input and the error token, and the tokens of the enum start at 256
-                if (c is >= '\u0002' and <= '\u00ff')
+                // 0 is the end of the input, CookCC's parsers use 1 to 4 themselves, and the tokens of the enum start at 256
+                if (c is >= '\u0005' and <= '\u00ff')
                 {
                     return new TokenRef (TokenRefKind.Character, c.ToString ());
                 }

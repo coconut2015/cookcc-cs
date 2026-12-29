@@ -129,8 +129,9 @@ internal sealed partial class ParserWriter
 
     private IEnumerable<Table> Tables ()
     {
+        // CookCC uses the numbers 1 to 4 for the classes themselves; from the lexer, no rule has them
+        IReadOnlyList<int> classes = _parser.Arrays["ecs"].Values.Select ((c, token) => token is >= 1 and <= 4 ? Unhandled : c).ToList ();
         // the tokens that an error message can list, in ascending order
-        int[] classes = _parser.Arrays["ecs"].Values;
         IEnumerable<int> known = Enumerable.Range (0, 256).Where (c => IsExpected (classes[c]))
             .Concat (Tokens.Where (t => IsExpected (Class (t))).Select (_tokens.Value));
         IEnumerable<(string Name, IReadOnlyList<int> Values)> tables =
