@@ -255,6 +255,240 @@ public class WrapStateTest
         Check (lexer, "56", "I:5 T:6");
     }
 
+    private static GeneratedLexer RestartLexer (string options, string bol, string wrap)
+    {
+        string Rules (string state) => (bol == "" ? "" : $"[Lex (\"^b\", State = \"{state}\")] void {state}Bol () => Add (\"{state}^\");\n")
+            + $"[Lex (\"ac(de)?\", State = \"{state}\")] [Lex (\".\", State = \"{state}\")] [Lex (@\"\\n\", State = \"{state}\")] void {state}Any () => Add (\"{state}\");\n"
+            + $"[Lex (\"<<EOF>>\", State = \"{state}\")] int {state}End () {{ Add (\"{state}\"); return 0; }}\n";
+        return new GeneratedLexer ($$"""
+            using System;
+            using CookCC;
+            [CookCCOption ({{options}})]
+            public partial class Lexer
+            {
+                private int _wraps;
+                [Lex ("<")] void Push () { Add ("INITIAL"); YyPushInput ("a"); }
+                {{Rules ("INITIAL")}}
+                {{Rules ("S")}}
+                void Add (string name) => Console.Write (name.Replace ("INITIAL", "I") + ":" + YyText ().Replace ("\n", "NL") + " ");
+                bool YyWrap ()
+                {
+                    if (++_wraps == 1) { {{wrap}} }
+                    if (YyInputStackSize () == 0) return true;
+                    YyPopInput ();
+                    return false;
+                }
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (input);
+                    lexer.YyLex ();
+                }
+            }
+            """);
+    }
+
+    /// <summary>
+    /// YyWrap () takes the text of a token that is only matched in part out of the buffer, so the match starts again with what
+    /// comes instead. The text of YyPushInput () comes before it, and YyResetBuffer () drops it.
+    /// </summary>
+    [Theory]
+    [MemberData (nameof (Options))]
+    public void TextOfTheTokenIsGone (string options, string bol)
+    {
+        GeneratedLexer lexer = RestartLexer (options, bol, "YyPushInput (\"cx\"); return false;");
+        Check (lexer, "a", "I:c I:x I:a I:");
+        Check (lexer, "xa", "I:x I:c I:x I:a I:");
+        // ac is matched already, but the lexer looks for acde
+        Check (lexer, "ac", "I:c I:x I:ac I:");
+        Check (lexer, "acd", "I:c I:x I:ac I:d I:");
+
+        lexer = RestartLexer (options, bol, "YyPushInput (\"\"); return false;");
+        Check (lexer, "a", "I:a I:");
+
+        // de would make it acde
+        lexer = RestartLexer (options, bol, "YyPushInput (\"de\"); Begin (S); return false;");
+        Check (lexer, "ac", "S:d S:e S:ac S:");
+
+        lexer = RestartLexer (options, bol, "YyResetBuffer (); SetInput (\"cx\"); return false;");
+        Check (lexer, "a", "I:c I:x I:");
+        Check (lexer, "ac", "I:c I:x I:");
+
+        foreach (string result in new[] { "false", "true" })
+        {
+            lexer = RestartLexer (options, bol, $"YyResetBuffer (); return {result};");
+            Check (lexer, "a", "I:");
+            Check (lexer, "ac", "I:");
+        }
+    }
+
+    /// <summary>The text of the token is still, or again, at the start of the buffer, so the match goes on in its state.</summary>
+    [Theory]
+    [MemberData (nameof (Options))]
+    public void TextOfTheTokenStays (string options, string bol)
+    {
+        Check (RestartLexer (options, bol, "SetInput (\"c\"); Begin (S); return false;"), "a", "I:ac S:");
+        Check (RestartLexer (options, bol, "YyPushInput (\"x\"); YyPopInput (); SetInput (\"c\"); Begin (S); return false;"), "a", "I:ac S:");
+        Check (RestartLexer (options, bol, "YyPushInput (\"x\"); YyResetBuffer (); YyPopInput (); SetInput (\"c\"); Begin (S); return false;"), "a", "I:ac S:");
+        // the a is from the input of the action
+        Check (RestartLexer (options, bol, "YyPopInput (); Begin (S); return false;"), "<c", "I:< I:ac S:");
+        Check (RestartLexer (options, bol, "YyPopInput (); YyPushInput (\"x\"); return false;"), "<c", "I:< I:x I:ac I:");
+        Check (RestartLexer (options, bol, "YyResetBuffer (); YyPopInput (); return false;"), "<c", "I:< I:c I:");
+    }
+
+    /// <summary>What comes instead of the text is at the beginning of a line if the text was, or as SetBol () says.</summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void BolWhenTheTextIsGone (string table)
+    {
+        string options = $"LexerTable = \"{table}\", Bol = true";
+        foreach (string change in new[] { "YyPushInput (\"bb\");", "YyResetBuffer (); SetInput (\"bb\");" })
+        {
+            string rest = change.Contains ("Push") ? "I:a I:" : "I:";
+            GeneratedLexer lexer = RestartLexer (options, "^", change + " return false;");
+            Check (lexer, "a", "I^:b I:b " + rest);
+            Check (lexer, "xa", "I:x I:b I:b " + rest);
+            foreach (string calls in new[] { "SetBol (true); " + change, change + " SetBol (true);" })
+            {
+                lexer = RestartLexer (options, "^", calls + " return false;");
+                Check (lexer, "xa", "I:x I^:b I:b " + rest);
+            }
+            lexer = RestartLexer (options, "^", change + " SetBol (false); return false;");
+            Check (lexer, "a", "I:b I:b " + rest);
+        }
+        // the text of the token stays, so SetBol () is for what comes after it
+        Check (RestartLexer (options, "^", "YyPushInput (\"x\"); YyPopInput (); SetInput (\"b\"); SetBol (true); return false;"), "xa", "I:x I:a I^:b I:");
+    }
+
+    /// <summary>Several calls of YyWrap () for one token: none is lost, and there is not one too many.</summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void SeveralWrapsForOneToken (string table)
+    {
+        string options = $"LexerTable = \"{table}\", Bol = true";
+        // the text comes back with the last input, so the second true is for the <<EOF>>
+        GeneratedLexer lexer = Lexer (options, "", "Console.Write (\"W \"); if (_wraps == 1) { YyPushInput (\"\"); return false; } "
+            + "if (_wraps == 2) YyPopInput (); return true;");
+        Check (lexer, "a", "W W I:a W I:");
+
+        // SetBol () is for the first token, also after an input without text
+        lexer = Lexer (options, "^", "if (_wraps == 1) { YyPushInput (\"\"); SetBol (false); return false; } "
+            + "if (_wraps == 2) { SetInput (\"a\"); return false; } return true;");
+        Check (lexer, "", "I:a I:");
+
+        // the text of the token goes away and comes back with the SetBol () for what comes after it
+        lexer = Lexer (options, "^", "switch (_wraps) { case 1: SetInput (\"\"); SetBol (true); return false; case 2: YyPushInput (\"\"); return false; "
+            + "case 3: YyPopInput (); return false; case 4: SetInput (\"a\"); return false; default: return true; }");
+        Check (lexer, "\n1", "I:NL I:1 I^:a I:");
+
+        // it does not come back, so the SetBol () does not count
+        foreach (string drop in new[] { "Reset ();", "YyResetBuffer ();" })
+        {
+            lexer = Lexer (options, "^", "switch (_wraps) { case 1: SetInput (\"\"); SetBol (true); return false; "
+                + $"case 2: {drop} SetInput (\"1aa\"); return false; default: return true; }}");
+            Check (lexer, "\n11", "I:NL I:1 I:1 I:a I:a I:");
+        }
+    }
+
+    /// <summary>
+    /// YyWrap () switches to an input without text, so its SetBol () is for the text of the token, which comes back after it.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed", "true", "I^:b")]
+    [InlineData ("compressed", "false", "I:b")]
+    [InlineData ("ecs", "true", "I^:b")]
+    [InlineData ("ecs", "false", "I:b")]
+    public void SetBolForTextThatComesBack (string table, string bol, string first)
+    {
+        string options = $"LexerTable = \"{table}\", Bol = true";
+        GeneratedLexer lexer = RestartLexer (options, "^", $"SetInput (\"b\"); YyPushInput (\"\"); SetBol ({bol}); return false;");
+        Check (lexer, "xb", $"I:x {first} I:b I:");
+        // the b is at the beginning of a line without SetBol ()
+        Check (lexer, "b", $"{first} I:b I:");
+
+        // the text comes back with the last input, and is not taken for the end
+        string token = first.Replace ('b', 'a');
+        lexer = Lexer (options, "^", $"if (_wraps == 1) {{ YyPushInput (\"\"); SetBol ({bol}); return false; }} if (_wraps == 2) YyPopInput (); return true;");
+        Check (lexer, "1a", $"I:1 {token} I:");
+        Check (lexer, "\na", $"I:NL {token} I:");
+
+        // the token goes on in the input after the text that comes back
+        lexer = RestartLexer (options, "^", $"SetInput (\"c\"); YyPushInput (\"\"); SetBol ({bol}); Begin (S); return false;");
+        Check (lexer, "a", "I:ac S:");
+
+        // only SetBol () is for the token, which keeps its state
+        foreach (string calls in new[] { "Begin (S); }} else if (_wraps == 2) {{ YyPopInput ();", "return false; }} if (_wraps == 2) {{ YyPopInput (); Begin (S);" })
+        {
+            string wrap = $"if (_wraps == 1) {{{{ YyPushInput (\"\"); SetBol ({bol}); {calls} }}}} return _wraps > 1;";
+            lexer = Lexer (options, "^", wrap.Replace ("{{", "{").Replace ("}}", "}"));
+            Check (lexer, "1a", $"I:1 {token} S:");
+        }
+
+        // YyWrap () does the same at each end, and the true still ends the input
+        lexer = Lexer (options, "^", "if (_wraps > 9) throw new InvalidOperationException (); "
+            + $"if (YyInputStackSize () == 0) {{ YyPushInput (\"\"); SetBol ({bol}); return false; }} YyPopInput (); return true;");
+        Check (lexer, "a", $"{token} I:");
+        Check (lexer, "1a", $"I:1 {token} I:");
+    }
+
+    /// <summary>Reset () drops the text of the token too.</summary>
+    [Theory]
+    [MemberData (nameof (Options))]
+    public void ResetInYyWrap (string options, string bol)
+    {
+        GeneratedLexer lexer = RestartLexer (options, bol, "Reset (); SetInput (\"cx\"); return false;");
+        Check (lexer, "a", "I:c I:x I:");
+        Check (lexer, "ac", "I:c I:x I:");
+
+        if (options.Contains ("Bol"))
+        {
+            // the start of an input is the beginning of a line, whatever was set before
+            foreach (string change in new[] { "SetInput (\"\");", "YyPushInput (\"\");" })
+            {
+                lexer = Lexer (options, bol, $"if (_wraps == 1) {{ {change} SetBol (false); return false; }} "
+                    + "if (_wraps == 2) { Reset (); SetInput (\"a\"); return false; } return true;");
+                Check (lexer, "", "I^:a I:");
+                Check (lexer, "1", "I^:a I:");
+            }
+        }
+    }
+
+    /// <summary>A line that YyWrap () drops counts for the token that starts after it.</summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void LineNumberAfterDroppedLine (string table)
+    {
+        GeneratedLexer lexer = new GeneratedLexer ($$"""
+            using System;
+            using CookCC;
+            [CookCCOption (LexerTable = "{{table}}", LineMode = true)]
+            public partial class Lexer
+            {
+                private int _wraps;
+                [Lex ("<")] void Push () { Print (); YyPushInput (""); }
+                [Lex (".")] void Any () => Print ();
+                [Lex (@"\n")] void Line () { }
+                void Print () => Console.Write (YyText () + GetLineNumber () + " ");
+                bool YyWrap ()
+                {
+                    if (++_wraps > 1) return true;
+                    YyPopInput ();
+                    YyResetBuffer ();
+                    SetInput ("b\nc");
+                    return false;
+                }
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput (input);
+                    lexer.YyLex ();
+                }
+            }
+            """);
+        Check (lexer, "<\nz", "<1 b2 c3");
+    }
+
     /// <summary>YyPopInput () and SetInput () in YyWrap () with Begin ().</summary>
     [Theory]
     [MemberData (nameof (Options))]
