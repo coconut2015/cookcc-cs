@@ -413,6 +413,10 @@ public class WrapStateTest
         Check (lexer, "1a", $"I:1 {token} I:");
         Check (lexer, "\na", $"I:NL {token} I:");
 
+        // the token goes on in the input after the text that comes back
+        lexer = RestartLexer (options, "^", $"SetInput (\"c\"); YyPushInput (\"\"); SetBol ({bol}); Begin (S); return false;");
+        Check (lexer, "a", "I:ac S:");
+
         // only SetBol () is for the token, which keeps its state
         foreach (string calls in new[] { "Begin (S); }} else if (_wraps == 2) {{ YyPopInput ();", "return false; }} if (_wraps == 2) {{ YyPopInput (); Begin (S);" })
         {
