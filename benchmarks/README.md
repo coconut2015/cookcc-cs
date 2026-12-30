@@ -68,13 +68,15 @@ the median of 21 processes, and the table has the lowest and the highest of thes
 ### What they say
 
 - **Large texts:** cookcc-cs is about as fast as GPLEX and GPPG in the calculator and faster in JSON with `"ecs"`, and two to
-  five times as fast as ANTLR. Parlot is two to three times as fast as cookcc-cs, and handwritten code two to five times.
+  five times as fast as ANTLR. Parlot is two to four times as fast as cookcc-cs, and handwritten code two to five times.
 - **Small texts:** cookcc-cs is about as fast as GPLEX and GPPG, but with `"compressed"` it was slower in JSON in two of the
   three runs. It needs the least memory of the generated ones. ANTLR takes two to three times as long in the calculator, and
-  from as long to three times in JSON. Parlot is one and a half to four times as fast as cookcc-cs.
-- **The lexer with `"ecs"`** is about as fast as the handwritten one, and more than twice as fast as with `"compressed"`.
-- **The first parse** is where the generated code of cookcc-cs is best: ANTLR, Parlot and csly need
-  about seven times as long or more.
+  from as long to three times in JSON. Parlot is one and a half to four times as fast as cookcc-cs, and handwritten code
+  three to seven times.
+- **The lexer with `"ecs"`** is about as fast as the handwritten one, and more than twice as fast as with `"compressed"`. With
+  `"compressed"`, it is about as fast as GPLEX, which has compressed tables too.
+- **The first parse** takes up to about twice as long as with handwritten code. GPLEX and GPPG need one and a half to two times
+  as long as cookcc-cs, and ANTLR, Parlot and csly six times as long or more.
 
 ## What is measured
 
@@ -85,8 +87,13 @@ the median of 21 processes, and the table has the lowest and the highest of thes
 - The large texts are random, but the same in every run ([Inputs.cs](Common/Inputs.cs)). They leave out what csly cannot
   read: exponents in JSON, and `--1`. The lexer of csly also does not check what is in a string, and the sign of a number is a
   token of its own. Parlot takes some numbers and strings that JSON does not have, such as `1.`, and does not know `"\/"`.
-- ANTLR reads the text through `CharStreams.fromString`, as its documentation has it. That makes a copy with an `int` for each
-  char, about 400 KB of the memory for a large text.
+- GPLEX has its default options for Unicode, with compressed tables. It can also write tables that are not compressed,
+  which would be a closer match for `"ecs"`, but these are not measured.
+- The source generator of Parlot, which is meant to make the first parse faster, is not measured either.
+- In a parse, the generated lexers make a string for the text of each number and string, while handwritten code reads it in
+  place. That is a part of their memory.
+- ANTLR has its default prediction mode. It reads the text through `CharStreams.fromString`, as its documentation has it. That
+  makes a copy with an `int` for each char, about 400 KB of the memory for a large text.
 - `check` makes sure that all tools give the same results, that these are right, and that they reject the same wrong texts. It
   tries only some wrong texts: csly also takes `- 1` in JSON, for example.
 
