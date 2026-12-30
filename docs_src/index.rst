@@ -26,6 +26,7 @@ It is in development, and there is no release yet. :doc:`getting-started/install
    :hidden:
 
    guide/lexer
+   guide/inputs
    guide/parser
    guide/errors
 

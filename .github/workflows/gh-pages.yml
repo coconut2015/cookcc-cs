@@ -1,0 +1,74 @@
+# Builds the documentation in docs_src and publishes it to https://coconut2015.github.io/cookcc-cs/.
+#
+# Pull requests only check that it builds without warnings. What is merged to master is published. The quick start shows code
+# from examples, so a change there builds it too.
+#
+# Setup: in Settings > Pages, "Source" is "GitHub Actions".
+name: Documentation
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs_src/**'
+      - 'examples/**'
+      - '.github/workflows/gh-pages.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs_src/**'
+      - 'examples/**'
+      - '.github/workflows/gh-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and one that has started can finish.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: docs_src/requirements.txt
+
+      - name: Install Sphinx
+        run: pip install -r docs_src/requirements.txt
+
+      # -W makes warnings errors, such as for a broken reference. -d keeps the work files out of the site.
+      - name: Build
+        run: sphinx-build -W --keep-going -b html -d "$RUNNER_TEMP/doctrees" docs_src site
+
+      - name: Upload the site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

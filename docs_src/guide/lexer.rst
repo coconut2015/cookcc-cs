@@ -118,28 +118,8 @@ Other inputs
 ``SetInput ()`` takes a ``TextReader`` or a ``string``. Without it, the lexer reads the standard input. Decoding is up to the
 reader: ``new StreamReader (path)`` reads UTF-8, and other encodings with a byte order mark.
 
-``YyPushInput ()`` reads another input first, such as an included file, and ``YyPopInput ()`` goes back. At the end of an
-input the lexer calls ``YyWrap ()``, and a method of this name in the class replaces the generated one:
-
-.. literalinclude:: ../examples/Include.cs
-   :language: csharp
-
-.. literalinclude:: ../examples/Include.in.txt
-   :language: text
-
-gives
-
-.. literalinclude:: ../examples/Include.out.txt
-   :language: text
-
-If ``YyWrap ()`` calls ``Begin ()``, the first token of the next input is matched in the new state, or ``<<EOF>>`` if there is no
-other input. A token that began before keeps its state, also if it goes on in the next input. The lexer may have to look
-past a token to see where it ends, so ``YyWrap ()`` can be called before the action of the last token of an input. A
-``Begin ()`` in that action then comes after the one in ``YyWrap ()``. If the lexer looked at more text than the token has, the
-rest of it is matched in the new state too.
-
-A token can go on in an input from ``SetInput ()`` or ``YyPopInput ()``. The input of ``YyPushInput ()`` comes before the text
-of such a token, and ``YyResetBuffer ()`` drops that text, so the lexer starts the token again with what comes next.
+``YyPushInput ()`` reads another input first, such as an included file, and ``YyPopInput ()`` goes back. :doc:`inputs` shows
+how to use them, and how to read several files or a text that comes in chunks.
 
 Call ``Reset ()`` before another input is read with the same object. It is ``protected``, so add a public method that
 calls it if you need that.
