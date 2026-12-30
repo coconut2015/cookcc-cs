@@ -1,0 +1,3 @@
+# of GPLEX, GPPG and ANTLR
+[Main/{Gplex,Antlr}/*.cs]
+generated_code = true

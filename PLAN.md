@@ -271,7 +271,7 @@ What differs from Java, for the documentation in M7:
   the owner to decide once CookCC 1.0 is out.
 - `examples/Calculator`, a README with quick start and tables of attributes and options.
 - The option for a file whose content is the header of the generated files (DESIGN.md, "File header").
-- A benchmark against CookCC's Java lexers on the same text.
+- A benchmark against CookCC's Java lexers on the same text. Another one, against other tools for C#, is in `benchmarks`.
 
 Done when: the example builds from the package alone on Linux and Windows, with no change in a
 second build. Tagging and publishing are not part of it.

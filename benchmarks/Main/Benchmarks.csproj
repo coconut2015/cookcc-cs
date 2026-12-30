@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Benchmarks</RootNamespace>
+    <!-- the generated files of ANTLR: no comments, and CLSCompliant without one for the assembly -->
+    <NoWarn>$(NoWarn);CS3021</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compressed/Compressed.csproj" />
+    <ProjectReference Include="../Ecs/Ecs.csproj" />
+    <ProjectReference Include="../Common/Common.csproj" />
+    <PackageReference Include="Antlr4.Runtime.Standard" Version="4.13.1" />
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="Parlot" Version="2.5.1" />
+    <PackageReference Include="sly" Version="3.8.2" />
+  </ItemGroup>
+</Project>
