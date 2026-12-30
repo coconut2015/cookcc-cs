@@ -1083,11 +1083,17 @@ internal static class ApiTemplate
             }
         }
 
+        // Checks whether there is a value for a place that the lexer has reached.
+        private bool YyIsWrapBolReached ()
+        {
+            return _yyWrapBols.Count > 0 && _yyWrapBols.Keys[0] <= _yyMatchStart;
+        }
+
         // Removes the values for the places that the lexer has reached, and returns the last one, or null if there is none.
         private (int Place, bool Bol)? YyReachWrapBol ()
         {
             (int Place, bool Bol)? last = null;
-            while (_yyWrapBols.Count > 0 && _yyWrapBols.Keys[0] <= _yyMatchStart)
+            while (YyIsWrapBolReached ())
             {
                 last = (_yyWrapBols.Keys[0], _yyWrapBols.Values[0]);
                 _yyWrapBols.RemoveAt (0);

@@ -23,6 +23,9 @@ to = next[symbol + bases[to]];
 {{ only_state ?? "YyTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }}
 {{~ end ~}}
 {{~ start_state = start_state | string.strip ~}}
+{{~ ## a match that starts again for a SetBol () in YyWrap () does so in the state that the token began in ## ~}}
+{{~ keeps_state = has_wrap_bol && !only_state ~}}
+{{~ restart_state = keeps_state ? (start_state | string.replace "_yyBaseState" "baseState") : start_state ~}}
 public partial int YyLex ()
 {
     {{~ if position ~}}
@@ -68,6 +71,13 @@ public partial int YyLex ()
         {{~ end ~}}
         int at = _yyMatchStart;
         bool atEnd = false;
+        {{~ if has_wrap_bol ~}}
+        // whether YyWrap () has said already that the input ends after this token
+        bool last = false;
+        {{~ end ~}}
+        {{~ if keeps_state ~}}
+        int baseState = _yyBaseState;
+        {{~ end ~}}
         global::System.ReadOnlySpan<char> buffer = new global::System.ReadOnlySpan<char> (_yyBuffer, 0, _yyBufferEnd);
         while (true)
         {
@@ -78,12 +88,27 @@ public partial int YyLex ()
             if ((uint)at >= (uint)buffer.Length)
             {
                 int length = at - _yyMatchStart;
-                bool more = YyRefreshBuffer ();
+                bool more = {{ if has_wrap_bol }}!last && {{ end }}YyRefreshBuffer ();
                 {{~ if has_wrap ~}}
                 if (YyIsMatchGone ())
                 {
                     length = 0;
                 }
+                {{~ if keeps_state ~}}
+                if (length == 0)
+                {
+                    baseState = _yyBaseState;
+                }
+                {{~ end ~}}
+                {{~ if has_wrap_bol ~}}
+                if (length > 0 && YyIsWrapBolReached ())
+                {
+                    // the text went away and came back, and SetBol () was called in between, so it is for this token
+                    length = 0;
+                    last = !more;
+                    more = true;
+                }
+                {{~ end ~}}
                 {{~ end ~}}
                 at = _yyMatchStart + length;
                 {{~ if has_wrap ~}}
@@ -102,7 +127,7 @@ public partial int YyLex ()
                         _yyIsNextBol = isWrapBol;
                     }
                     {{~ end ~}}
-                    state = {{ start_state }};
+                    state = {{ restart_state }};
                     {{~ if backup ~}}
                     acceptState = state;
                     acceptLength = 0;

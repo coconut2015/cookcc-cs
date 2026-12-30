@@ -391,6 +391,43 @@ public class WrapStateTest
         }
     }
 
+    /// <summary>
+    /// YyWrap () switches to an input without text, so its SetBol () is for the text of the token, which comes back after it.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed", "true", "I^:b")]
+    [InlineData ("compressed", "false", "I:b")]
+    [InlineData ("ecs", "true", "I^:b")]
+    [InlineData ("ecs", "false", "I:b")]
+    public void SetBolForTextThatComesBack (string table, string bol, string first)
+    {
+        string options = $"LexerTable = \"{table}\", Bol = true";
+        GeneratedLexer lexer = RestartLexer (options, "^", $"SetInput (\"b\"); YyPushInput (\"\"); SetBol ({bol}); return false;");
+        Check (lexer, "xb", $"I:x {first} I:b I:");
+        // the b is at the beginning of a line without SetBol ()
+        Check (lexer, "b", $"{first} I:b I:");
+
+        // the text comes back with the last input, and is not taken for the end
+        string token = first.Replace ('b', 'a');
+        lexer = Lexer (options, "^", $"if (_wraps == 1) {{ YyPushInput (\"\"); SetBol ({bol}); return false; }} if (_wraps == 2) YyPopInput (); return true;");
+        Check (lexer, "1a", $"I:1 {token} I:");
+        Check (lexer, "\na", $"I:NL {token} I:");
+
+        // only SetBol () is for the token, which keeps its state
+        foreach (string calls in new[] { "Begin (S); }} else if (_wraps == 2) {{ YyPopInput ();", "return false; }} if (_wraps == 2) {{ YyPopInput (); Begin (S);" })
+        {
+            string wrap = $"if (_wraps == 1) {{{{ YyPushInput (\"\"); SetBol ({bol}); {calls} }}}} return _wraps > 1;";
+            lexer = Lexer (options, "^", wrap.Replace ("{{", "{").Replace ("}}", "}"));
+            Check (lexer, "1a", $"I:1 {token} S:");
+        }
+
+        // YyWrap () does the same at each end, and the true still ends the input
+        lexer = Lexer (options, "^", "if (_wraps > 9) throw new InvalidOperationException (); "
+            + $"if (YyInputStackSize () == 0) {{ YyPushInput (\"\"); SetBol ({bol}); return false; }} YyPopInput (); return true;");
+        Check (lexer, "a", $"{token} I:");
+        Check (lexer, "1a", $"I:1 {token} I:");
+    }
+
     /// <summary>Reset () drops the text of the token too.</summary>
     [Theory]
     [MemberData (nameof (Options))]
