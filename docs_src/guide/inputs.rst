@@ -56,14 +56,17 @@ gives
 .. literalinclude:: ../examples/Include.out.txt
    :language: text
 
-The pattern takes the end of the line too, so the first file goes on at the start of a line. If yours leaves the rest of the
-line, call ``SetBol (false)`` after ``YyPopInput ()``.
+The pattern takes the complete line with its end, so the first file goes on at the start of a line. The end is optional,
+since the last line of a file may not have one, as in ``b``. If your pattern leaves the rest of the line, call
+``SetBol (false)`` after ``YyPopInput ()``.
 
 The lexer does not close a reader. If you opened one for the file, call ``GetInput ().Dispose ()`` before ``YyPopInput ()``.
 
 ``YyPushInput ()`` and ``YyPopInput ()`` do not change the state of the lexer. If a file can end in another state, such as one
 for comments, that state needs an action for ``<<EOF>>`` too. It has to go back to the right state for the first file as well
-as to its input, or report an error.
+as to its input, or report an error. To keep that state, call ``YyPushLexerState (INITIAL)`` with ``YyPushInput ()``, and
+``YyPopLexerState ()`` with ``YyPopInput ()``. This needs a ``YyPopLexerState ()`` for each other ``YyPushLexerState ()`` in
+the file.
 
 One text in chunks
 ------------------
@@ -102,6 +105,7 @@ These are not supported in ``YyWrap ()``, although some of them may work:
 - using what the action of the last token does, such as a field or a state that it sets
 
 If you need more than this, switch in the action for ``<<EOF>>``. All tokens before it have had their actions then.
+The exception is ``Reset ()`` in a class with a parser: it throws while ``YyParse ()`` is running.
 
 Be careful with ``Begin ()`` in ``YyWrap ()``. If the action of the last token calls ``Begin ()`` too, that call comes later, so
 its state is the one that counts. And if the lexer looked at more text than the token has, the rest of that text is matched in

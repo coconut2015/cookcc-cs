@@ -5,9 +5,9 @@ using CookCC;
 [CookCCOption (Position = true, Bol = true)]
 public partial class Include
 {
-    private readonly Dictionary<string, string> _files = new () { ["b"] = "two\nthree", ["c"] = "four\n" };
+    private readonly Dictionary<string, string> _files = new () { ["b"] = "two\n@c", ["c"] = "three" };
 
-    [Lex (@"^@(?<name>[a-z]+)\r?\n")]
+    [Lex (@"^@(?<name>[^\r\n]+)\r?\n?")]
     private void Open ()
     {
         string name = YyText ("name");
