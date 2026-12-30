@@ -64,6 +64,8 @@ public class BufferTest
                 public partial class Lexer
                 {
                 {{Rules}}
+                private string Where => {{(option.Contains ("Position") ? "$\"@{YyLine ()}:{YyColumn ()}:{YyOffset ()}\"" : "\"\"")}};
+                {{(option.Contains ("Bol") ? "[Lex (\"^b\")] private void LineStart () { Tokens.Add (\"^\"); }" : "")}}
                 {{rules}}
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
@@ -202,7 +204,7 @@ public class BufferTest
             """);
     }
 
-    /// <summary>The buffer grows in the middle of the second text, which must not change where its tokens are.</summary>
+    /// <summary>The second text needs a longer buffer, which must not change where its tokens are.</summary>
     [Fact]
     public void Positions ()
     {
@@ -279,6 +281,186 @@ public class BufferTest
                 _last = true;
                 SetInput (Words (20000));
                 return false;
+            }
+            """);
+    }
+
+    /// <summary>
+    /// A buffer that is left from a shorter text must not read less of the next one: what is in the buffer stays when an action
+    /// sets another input, and goes when it drops the buffer.
+    /// </summary>
+    [Fact]
+    public void ReadsAhead ()
+    {
+        Check ("oldnew,,olderthingsnew,,", """
+            foreach (string text in new[] { "#old", "!old", "#olderthings", "!olderthings" })
+            {
+                lexer = new Lexer ();
+                lexer.SetInput ("ab");
+                while (lexer.YyLex () != 0)
+                {
+                }
+                lexer.Reset ();
+                lexer.SetInput (text);
+                Tokens.Clear ();
+                while (lexer.YyLex () != 0)
+                {
+                }
+                Console.Write (string.Join (",", Tokens) + ",");
+            }
+            """, """
+            [Lex ("#")] private void Set () { SetInput ("new"); }
+            [Lex ("!")] private void Drop () { YyResetBuffer (); }
+            """);
+    }
+
+    [Fact]
+    public void PopBeforeTheFirstToken ()
+    {
+        Check ("2 2 4096", """
+            lexer.SetInput ("a");
+            lexer.YyPushInput ("b");
+            lexer.YyPopInput ();
+            lexer.Read ("a");
+
+            lexer = new Lexer ();
+            lexer.SetInput ("a");
+            lexer.YyPushInput ("b");
+            lexer.YyPopInput ();
+            lexer.SetBufferSize (8);
+            lexer.Read ("a");
+
+            lexer = new Lexer ();
+            lexer.SetInput (new System.IO.StringReader ("a"));
+            lexer.YyPushInput ("b");
+            lexer.YyPopInput ();
+            lexer.Read ("a");
+            """);
+    }
+
+    /// <summary>The buffer grows in the middle of a match that then goes back to a shorter token.</summary>
+    [Fact]
+    public void BackupWhenTheBufferGrows ()
+    {
+        foreach (string option in _options)
+        {
+            GeneratedLexer lexer = new GeneratedLexer ($$"""
+                using System;
+                using CookCC;
+
+                [CookCCOption{{option}}]
+                public partial class Lexer
+                {
+                [Lex ("a")] [Lex ("abc")] [Lex ("[a-z]")] private int Text () => 1;
+                [Lex ("<<EOF>>")] private int End () => 0;
+                private bool _last;
+                protected bool YyWrap ()
+                {
+                    if (_last)
+                    {
+                        return true;
+                    }
+                    _last = true;
+                    SetInput ("xyz");
+                    return false;
+                }
+                public static void Run (Lexer lexer, System.IO.TextReader input)
+                {
+                    lexer.SetInput ("zab");
+                    while (lexer.YyLex () != 0)
+                    {
+                        Console.Write (lexer.YyText () + " ");
+                    }
+                    Console.Write (lexer._yyBuffer!.Length);
+                }
+                }
+                """);
+
+            Assert.Equal ("z a b x y z 4096", lexer.Run (TextReader.Null));
+        }
+    }
+
+    /// <summary>
+    /// A text gives the same tokens as a reader, whose buffer always has the usual size, whatever the actions do with the
+    /// inputs.
+    /// </summary>
+    [Fact]
+    public void SameAsReader ()
+    {
+        Check ("same", """
+            for (int seed = 0; seed < 3000; ++seed)
+            {
+                string text = Script (seed, false);
+                string reader = Script (seed, true);
+                if (text != reader)
+                {
+                    Console.Write ($"seed {seed}: {text} but with a reader: {reader}");
+                    return;
+                }
+            }
+            Console.Write ("same");
+            """, """
+            private Random _random = null!;
+            private bool _isReader;
+            private int _inputs;
+            private string Next ()
+            {
+                char[] text = new char[_random.Next (_random.Next (2) == 0 ? 4 : 30)];
+                for (int i = 0; i < text.Length; ++i)
+                {
+                    text[i] = "aaabbbccc \n#!<>"[_random.Next (15)];
+                }
+                ++_inputs;
+                return new string (text);
+            }
+            private void Set ()
+            {
+                string text = Next ();
+                if (_isReader) SetInput (new System.IO.StringReader (text)); else SetInput (text);
+            }
+            private void Push ()
+            {
+                string text = Next ();
+                if (_isReader) YyPushInput (new System.IO.StringReader (text)); else YyPushInput (text);
+            }
+            [Lex ("[#]")] private void SetAction () { Tokens.Add ("#" + Where); if (_inputs < 20) Set (); }
+            [Lex ("[!]")] private void DropAction () { Tokens.Add ("!" + Where); YyResetBuffer (); }
+            [Lex ("[<]")] private void PushAction () { Tokens.Add ("<" + Where); if (_inputs < 20) Push (); }
+            [Lex ("[>]")] private void PopAction () { Tokens.Add (">" + Where); if (YyInputStackSize () > 0) YyPopInput (); }
+            protected bool YyWrap ()
+            {
+                if (YyInputStackSize () > 0)
+                {
+                    YyPopInput ();
+                    return false;
+                }
+                if (_inputs < 20 && _random.Next (3) > 0)
+                {
+                    Set ();
+                    return false;
+                }
+                return true;
+            }
+            private static string Script (int seed, bool isReader)
+            {
+                Tokens.Clear ();
+                Lexer lexer = new Lexer { _random = new Random (seed), _isReader = isReader };
+                if (seed % 3 > 0)
+                {
+                    lexer.SetBufferSize (seed % 3 == 1 ? 8 : 1);
+                }
+                for (int i = 0; i < 3; ++i)
+                {
+                    lexer._inputs = 0;
+                    lexer.Reset ();
+                    lexer.Set ();
+                    while (lexer.YyLex () != 0)
+                    {
+                        Tokens.Add (lexer.Where);
+                    }
+                    Tokens.Add ("end");
+                }
+                return string.Join (",", Tokens);
             }
             """);
     }

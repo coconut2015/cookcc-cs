@@ -27,7 +27,7 @@ internal static class ApiTemplate
         private global::System.IO.TextReader? _yyInput;
         private char[]? _yyBuffer;
         private int _yyBufferSize = 4096;
-        // what a new buffer needs for the input, with a place for its end: only a text says how long it is
+        // what is left to read of the input, with a place for its end: only a text says how long it is
         private int _yyNeededSize = int.MaxValue;
         private int _yyMatchStart;
         private int _yyBufferEnd;
@@ -389,17 +389,18 @@ internal static class ApiTemplate
             YyAddInput (saved.Position);
             %end
             _yyInput = saved.Input;
-            _yyNeededSize = int.MaxValue;
+            _yyNeededSize = saved.NeededSize;
 
             int length = _yyBufferEnd - _yyMatchStart;
             %if wrapbol
             YyAddWrapBols (YyCutWrapBols (), 0);
             YyAddWrapBols (saved.WrapBols, length);
             %end
-            char[] buffer = _yyBuffer ?? new char[_yyBufferSize];
-            if (length + saved.Text.Length > buffer.Length)
+            int newLength = length + saved.Text.Length;
+            char[]? buffer = _yyBuffer;
+            if (buffer == null || newLength > buffer.Length)
             {
-                buffer = new char[length + saved.Text.Length];
+                buffer = new char[global::System.Math.Max (newLength, YyGetFittingSize (newLength))];
             }
             if (length > 0)
             {
@@ -408,7 +409,7 @@ internal static class ApiTemplate
             saved.Text.CopyTo (buffer, length);
             YyClearBuffer ();
             _yyBuffer = buffer;
-            _yyBufferEnd = length + saved.Text.Length;
+            _yyBufferEnd = newLength;
         }
 
         /// <summary>Gets the number of inputs that <see cref="YyPopInput"/> can go back to.</summary>
@@ -991,6 +992,12 @@ internal static class ApiTemplate
             _yyGroupCase = 0;
         }
 
+        // Gets the size of a buffer for some characters and the rest of the input, but not more than the usual size.
+        private int YyGetFittingSize (int length)
+        {
+            return _yyNeededSize < _yyBufferSize - length ? length + _yyNeededSize : _yyBufferSize;
+        }
+
         // Reads more characters after those that are not matched yet, which move to the start of the buffer.
         private bool YyRefreshBuffer ()
         {
@@ -1003,14 +1010,14 @@ internal static class ApiTemplate
             %end
             while (true)
             {
-                _yyBuffer ??= new char[global::System.Math.Min (_yyBufferSize, _yyNeededSize)];
+                int length = _yyBufferEnd - _yyMatchStart;
+                _yyBuffer ??= new char[YyGetFittingSize (length)];
                 char[] buffer = _yyBuffer;
-                if (_yyBufferEnd == buffer.Length && buffer.Length < _yyBufferSize)
+                if (buffer.Length < YyGetFittingSize (length))
                 {
-                    // it was made for a short text, but there is more to read
+                    // it was made for a shorter text: read as far ahead as with a buffer of the usual size
                     _yyBuffer = new char[_yyBufferSize];
                 }
-                int length = _yyBufferEnd - _yyMatchStart;
                 if (_yyMatchStart > 0)
                 {
                     %if wrapbol
@@ -1033,6 +1040,10 @@ internal static class ApiTemplate
                 if (count > 0)
                 {
                     _yyBufferEnd += count;
+                    if (_yyNeededSize != int.MaxValue)
+                    {
+                        _yyNeededSize -= count;
+                    }
                     return true;
                 }
                 %if wrapbol
@@ -1268,7 +1279,7 @@ internal static class ApiTemplate
             {
                 global::System.Array.Copy (_yyBuffer!, _yyMatchStart, text, 0, text.Length);
             }
-            YySavedInput saved = new YySavedInput (GetInput (), text);
+            YySavedInput saved = new YySavedInput (GetInput (), text, _yyNeededSize);
             %if position
             saved.Position.Set (_yyEnd);
             saved.Position.Next = _yyNextInput;
@@ -1302,6 +1313,7 @@ internal static class ApiTemplate
         {
             public readonly global::System.IO.TextReader Input;
             public readonly char[] Text;
+            public readonly int NeededSize;
             %if position
             public readonly YyPosition Position = new YyPosition (null);
             %end
@@ -1310,10 +1322,11 @@ internal static class ApiTemplate
             public global::System.Collections.Generic.SortedList<int, bool> WrapBols = null!;
             %end
 
-            public YySavedInput (global::System.IO.TextReader input, char[] text)
+            public YySavedInput (global::System.IO.TextReader input, char[] text, int neededSize)
             {
                 Input = input;
                 Text = text;
+                NeededSize = neededSize;
             }
         }
         %if position
