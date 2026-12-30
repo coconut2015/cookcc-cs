@@ -52,7 +52,7 @@ Every class with a pattern has these methods.
    * - ``void YyResetBuffer ()``
      - Drops the characters that are in the buffer.
    * - ``void SetBufferSize (int size)``
-     - Sets the size of the buffer, which must be empty. It still grows for a longer token. ``size``: the number of chars.
+     - Sets the size of the buffer, which must be empty. It still grows for a longer token, and starts smaller for a shorter text. ``size``: the number of chars.
    * - ``void Reset ()``
      - Goes back to the state of a new object, to read another input. The input, the size of the buffer and the members that you wrote stay as they are.
 

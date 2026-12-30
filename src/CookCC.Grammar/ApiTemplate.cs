@@ -27,6 +27,8 @@ internal static class ApiTemplate
         private global::System.IO.TextReader? _yyInput;
         private char[]? _yyBuffer;
         private int _yyBufferSize = 4096;
+        // what a new buffer needs for the input, with a place for its end: only a text says how long it is
+        private int _yyNeededSize = int.MaxValue;
         private int _yyMatchStart;
         private int _yyBufferEnd;
         private int _yyBaseState;
@@ -283,6 +285,7 @@ internal static class ApiTemplate
         {
             global::System.ArgumentNullException.ThrowIfNull (input);
             _yyInput = input;
+            _yyNeededSize = int.MaxValue;
         }
 
         /// <summary>Sets a text as the input. Characters that are already in the buffer come first.</summary>
@@ -290,6 +293,7 @@ internal static class ApiTemplate
         public void SetInput (string text)
         {
             SetInput (new global::System.IO.StringReader (text));
+            _yyNeededSize = text.Length + 1;
         }
 
         /// <summary>Reads another input next, until <see cref="YyPopInput"/> goes back to the current one.</summary>
@@ -305,6 +309,7 @@ internal static class ApiTemplate
         public void YyPushInput (string text)
         {
             YyPushInput (new global::System.IO.StringReader (text));
+            _yyNeededSize = text.Length + 1;
         }
         %end
         %if position
@@ -321,6 +326,7 @@ internal static class ApiTemplate
             // the text of the current token stays in the buffer, so YyLess () can still change its end
             YyAddInput (new YyPosition (name));
             _yyInput = input;
+            _yyNeededSize = int.MaxValue;
         }
 
         /// <summary>
@@ -332,6 +338,7 @@ internal static class ApiTemplate
         public void SetInput (string text, string? name = null)
         {
             SetInput (new global::System.IO.StringReader (text), name);
+            _yyNeededSize = text.Length + 1;
         }
 
         /// <summary>
@@ -356,6 +363,7 @@ internal static class ApiTemplate
         public void YyPushInput (string text, string? name = null)
         {
             YyPushInput (new global::System.IO.StringReader (text), name);
+            _yyNeededSize = text.Length + 1;
         }
         %end
 
@@ -381,6 +389,7 @@ internal static class ApiTemplate
             YyAddInput (saved.Position);
             %end
             _yyInput = saved.Input;
+            _yyNeededSize = int.MaxValue;
 
             int length = _yyBufferEnd - _yyMatchStart;
             %if wrapbol
@@ -450,7 +459,10 @@ internal static class ApiTemplate
             YyClearBuffer ();
         }
 
-        /// <summary>Sets the size of the buffer, which must be empty. It still grows for a longer token.</summary>
+        /// <summary>
+        /// Sets the size of the buffer, which must be empty. It still grows for a longer token, and starts smaller for a
+        /// shorter text.
+        /// </summary>
         /// <param name="size">the number of chars.</param>
         public void SetBufferSize (int size)
         {
@@ -991,14 +1003,24 @@ internal static class ApiTemplate
             %end
             while (true)
             {
-                _yyBuffer ??= new char[_yyBufferSize];
+                _yyBuffer ??= new char[global::System.Math.Min (_yyBufferSize, _yyNeededSize)];
+                char[] buffer = _yyBuffer;
+                if (_yyBufferEnd == buffer.Length && buffer.Length < _yyBufferSize)
+                {
+                    // it was made for a short text, but there is more to read
+                    _yyBuffer = new char[_yyBufferSize];
+                }
                 int length = _yyBufferEnd - _yyMatchStart;
                 if (_yyMatchStart > 0)
                 {
                     %if wrapbol
                     YyAddWrapBols (YyCutWrapBols (), 0);
                     %end
-                    global::System.Array.Copy (_yyBuffer, _yyMatchStart, _yyBuffer, 0, length);
+                    global::System.Array.Copy (buffer, _yyMatchStart, _yyBuffer, 0, length);
+                }
+                else if (_yyBuffer != buffer)
+                {
+                    global::System.Array.Copy (buffer, _yyBuffer, length);
                 }
                 else if (length == _yyBuffer.Length)
                 {
@@ -1271,6 +1293,7 @@ internal static class ApiTemplate
             %end
             (_yyInputStack ??= new global::System.Collections.Generic.Stack<YySavedInput> ()).Push (saved);
             _yyInput = input;
+            _yyNeededSize = int.MaxValue;
             YyClearBuffer ();
         }
 
