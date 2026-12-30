@@ -97,7 +97,7 @@ partial class Compressed
             _yyMatchStart = at;
             _yyLength = at - _yyTextStart;
             _yyGroupCase = 0;
-            _yyStart.Set (_yyEnd);
+            YyStartToken ();
             _yyTokenOpen = true;
             _yyTokenNewLine = false;
             global::System.IO.TextReader? input = _yyInput;
@@ -218,8 +218,7 @@ partial class Compressed
         if (_yyStackSize == 0)
         {
             YySymbol bottom = default;
-            YyFindEnd ();
-            bottom.Start = _yyEnd.Copy ();
+            bottom.Start = YyNextStart ();
             bottom.End = bottom.Start;
             YyPush (ref _yyStack, ref _yyStackSize, bottom);
         }

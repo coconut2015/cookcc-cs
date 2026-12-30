@@ -115,7 +115,7 @@ partial class LexerAlone
             _yyMatchStart = at;
             _yyLength = at - _yyTextStart;
             _yyGroupCase = 0;
-            _yyStart.Set (_yyEnd);
+            YyStartToken ();
             _yyTokenOpen = true;
             _yyTokenNewLine = false;
             global::System.IO.TextReader? input = _yyInput;

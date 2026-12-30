@@ -185,7 +185,7 @@ public partial int YyLex ()
         _yyLength = at - _yyTextStart;
         _yyGroupCase = 0;
         {{~ if position ~}}
-        _yyStart.Set (_yyEnd);
+        YyStartToken ();
         _yyTokenOpen = true;
         _yyTokenNewLine = false;
         {{~ end ~}}
