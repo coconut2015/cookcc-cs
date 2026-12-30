@@ -6,8 +6,7 @@ private partial int YyRunParser ()
     {
         YySymbol bottom = default;
         {{~ if position ~}}
-        YyFindEnd ();
-        bottom.Start = _yyEnd.Copy ();
+        bottom.Start = YyNextStart ();
         bottom.End = bottom.Start;
         {{~ end ~}}
         YyPush (ref _yyStack, ref _yyStackSize, bottom);

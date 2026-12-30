@@ -33,6 +33,8 @@ public partial class Lexer
         string name = YyText ()[9..];
         Print ("INCLUDE");
         YyPushInput (Open (name), name);
+        // the token keeps its position
+        Print ("PUSHED");
     }
 
     [Lex ("[a-z]+")]

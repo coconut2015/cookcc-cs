@@ -416,6 +416,33 @@ public class ParserTest
         Assert.Equal ("[main:1:1@0-1:1@0 ] main: line 2, column 1: syntax error: unexpected ')', expecting ',' or ';'\n=1", Run (parser, "5\n)"));
     }
 
+    /// <summary>
+    /// A parse that starts after a token of YyLex (). The lexer reads past that token, so the switch to another input is known
+    /// already, and a symbol without text at the start is where the first token is.
+    /// </summary>
+    [Fact]
+    public void PositionOfAParseAfterAToken ()
+    {
+        GeneratedLexer parser = Parser ("""
+            bool _wrapped;
+            [Lex ("a+")] int A () => 'a';
+            [Lex ("b")] int B () => 'b';
+            bool YyWrap () { if (_wrapped) return true; _wrapped = true; SetInput ("b", "new"); return false; }
+            string Place (int arg) => $"{YyGetInputName (arg)}:{YyGetLine (arg)}:{YyGetColumn (arg)}@{YyGetOffset (arg)} ";
+            [Rule ("s", "empty 'b' 'b'?")] void S () => Console.Write (Place (1) + Place (2));
+            [Rule ("empty", "")] void Empty () { }
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                parser.SetInput (input, "old");
+                Console.Write ((char)parser.YyLex () + parser.YyEndOffset ().ToString () + " ");
+                Console.Write ("=" + parser.YyParse () + " ");
+            }
+            """, "Position = true");
+
+        Assert.Equal ("a2 new:1:1@0 new:1:1@0 =0 ", Run (parser, "aa"));
+        Assert.Equal ("a2 old:1:3@2 old:1:3@2 =0 ", Run (parser, "aab"));
+    }
+
     // ---- several parses and mistakes ----
 
     [Fact]
