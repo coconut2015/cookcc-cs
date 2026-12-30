@@ -14,68 +14,67 @@ Compares the lexers and parsers of cookcc-cs with those of other tools for C#, o
 ## Results
 
 .NET 10.0.15 on an Intel Core Ultra 9 275HX with Windows 11, on 2026-12-30. **All times are in ms, and less is better.** Each
-has the lowest and the highest mean of three runs. They are far apart for the small texts, so do not read much into small
-differences. The memory is what one measurement allocates. Parlot's JSON was
-measured on its own after the others.
+has the lowest and the highest mean of three runs. They are far apart, and other programs were running too, so do not read
+much into small differences. The memory is what one measurement allocates.
 
 **Calculator:** adds up statements such as `1 + 2 * (3.5 - 4) / 5;`.
 
 | | 1000 texts of 28 chars, ms | KB | One text of about 100,000 chars, ms | KB |
 |---|---:|---:|---:|---:|
-| Handwritten | 0.14 - 0.25 | 0 | 0.63 - 0.87 | 0 |
-| Parlot | 0.30 - 0.44 | 242 | 1.0 - 1.1 | 7 |
-| CookCCEcs | 1.1 - 1.7 | 9289 | 1.9 - 2.2 | 469 |
-| CookCC | 1.2 - 1.8 | 9289 | 2.2 - 2.4 | 469 |
-| GplexGppg | 0.83 - 1.3 | 1492 | 2.2 - 2.6 | 1001 |
-| Antlr | 1.8 - 3.1 | 5891 | 5.3 - 6.2 | 10247 |
-| Csly | 20 - 30 | 92637 | 150 - 187 | 196200 |
+| Handwritten | 0.17 - 0.30 | 0 | 0.86 - 1.0 | 0 |
+| Parlot | 0.38 - 0.52 | 242 | 1.2 - 1.4 | 7 |
+| CookCCEcs | 0.90 - 1.1 | 1352 | 2.5 - 3.2 | 469 |
+| CookCC | 0.97 - 1.2 | 1352 | 3.1 - 3.3 | 469 |
+| GplexGppg | 0.90 - 1.3 | 1492 | 2.7 - 3.3 | 1001 |
+| Antlr | 2.3 - 3.0 | 5891 | 6.3 - 7.8 | 10247 |
+| Csly | 27 - 33 | 92637 | 191 - 204 | 196200 |
 
 **JSON:** makes dictionaries, lists, strings and numbers.
 
 | | 1000 texts of 65 chars, ms | KB | One text of about 100,000 chars, ms | KB |
 |---|---:|---:|---:|---:|
-| Handwritten | 0.29 - 0.39 | 875 | 0.35 - 0.36 | 625 |
-| Parlot | 0.40 - 0.62 | 1078 | 0.39 - 0.59 | 640 |
-| CookCCEcs | 1.3 - 2.1 | 10281 | 0.91 - 1.0 | 928 |
-| CookCC | 1.5 - 2.7 | 10281 | 1.1 - 1.4 | 928 |
-| GplexGppg | 1.4 - 1.8 | 2750 | 1.3 - 1.5 | 1129 |
-| Antlr | 2.5 - 3.1 | 7875 | 4.2 - 6.3 | 6095 |
-| Csly | 26 - 29 | 84833 | 64 - 85 | 69932 |
+| Handwritten | 0.33 - 0.43 | 875 | 0.38 - 0.48 | 625 |
+| Parlot | 0.54 - 0.80 | 1078 | 0.50 - 0.66 | 640 |
+| CookCCEcs | 1.2 - 1.8 | 2414 | 1.2 - 1.3 | 928 |
+| CookCC | 1.7 - 2.3 | 2414 | 1.7 - 1.9 | 928 |
+| GplexGppg | 1.6 - 2.0 | 2750 | 1.4 - 1.9 | 1129 |
+| Antlr | 2.2 - 3.4 | 7875 | 5.4 - 6.0 | 6095 |
+| Csly | 29 - 33 | 84833 | 68 - 74 | 69932 |
 
 **Only the lexer:** counts the tokens of the large JSON text, and makes no values.
 
 | | ms | KB |
 |---|---:|---:|
-| Handwritten | 0.17 - 0.18 | 0 |
-| CookCCEcs | 0.19 - 0.22 | 8 |
-| CookCC | 0.48 - 0.54 | 8 |
-| GplexGppg | 0.52 - 0.61 | 0.2 |
-| Antlr | 0.95 - 1.1 | 1673 |
-| Csly | 20 - 22 | 31198 |
+| Handwritten | 0.22 - 0.26 | 0 |
+| CookCCEcs | 0.20 - 0.27 | 8 |
+| CookCC | 0.57 - 0.72 | 8 |
+| Gplex | 0.65 - 0.75 | 0.2 |
+| Antlr | 1.2 - 1.3 | 1673 - 1682 |
+| Csly | 25 - 29 | 31198 |
 
 **The first parse** of a small text in a new process, with the time that .NET needs to compile the code. Each run gives
 the median of 21 processes, and the table has the lowest and the highest of these.
 
 | | Calculator, ms | JSON, ms |
 |---|---:|---:|
-| Handwritten | 1.5 - 1.7 | 2.8 - 3.6 |
-| CookCCEcs | 2.8 - 3.2 | 3.7 - 4.5 |
-| CookCC | 3.2 - 3.7 | 3.8 - 4.9 |
-| GplexGppg | 4.8 - 5.7 | 5.8 - 6.8 |
-| Antlr | 35 - 43 | 29 - 34 |
-| Parlot | 39 - 52 | 42 - 58 |
-| Csly | 151 - 181 | 150 - 170 |
+| Handwritten | 1.7 - 2.0 | 3.2 - 3.8 |
+| CookCCEcs | 3.2 - 3.8 | 4.5 - 5.0 |
+| CookCC | 3.6 - 4.2 | 4.8 - 5.7 |
+| GplexGppg | 5.7 - 6.8 | 6.9 - 8.6 |
+| Antlr | 40 - 51 | 33 - 43 |
+| Parlot | 41 - 59 | 47 - 60 |
+| Csly | 157 - 180 | 166 - 181 |
 
 ### What they say
 
 - **Large texts:** cookcc-cs is about as fast as GPLEX and GPPG in the calculator and faster in JSON with `"ecs"`, and two to
-  seven times as fast as ANTLR. Parlot is about twice as fast as cookcc-cs, and handwritten code two to four times.
-- **The lexer with `"ecs"`** is nearly as fast as the handwritten one, and more than twice as fast as with `"compressed"`.
-- **Small texts are a weak point of cookcc-cs.** Each new lexer makes a buffer of 4096 chars, which is most of the 9 KB for
-  each parse. With `SetBufferSize (64)` the small calculator texts took 0.8 - 0.9 ms and 1414 KB, in one run in which GPLEX and
-  GPPG took 1.0 ms.
+  five times as fast as ANTLR. Parlot is two to three times as fast as cookcc-cs, and handwritten code two to five times.
+- **Small texts:** cookcc-cs is about as fast as GPLEX and GPPG, but with `"compressed"` it was slower in JSON in two of the
+  three runs. It needs the least memory of the generated ones. ANTLR takes two to three times as long in the calculator, and
+  from as long to three times in JSON. Parlot is one and a half to four times as fast as cookcc-cs.
+- **The lexer with `"ecs"`** is about as fast as the handwritten one, and more than twice as fast as with `"compressed"`.
 - **The first parse** is where the generated code of cookcc-cs is best: ANTLR, Parlot and csly need
-  about six times as long or more.
+  about seven times as long or more.
 
 ## What is measured
 
@@ -86,7 +85,10 @@ the median of 21 processes, and the table has the lowest and the highest of thes
 - The large texts are random, but the same in every run ([Inputs.cs](Common/Inputs.cs)). They leave out what csly cannot
   read: exponents in JSON, and `--1`. The lexer of csly also does not check what is in a string, and the sign of a number is a
   token of its own. Parlot takes some numbers and strings that JSON does not have, such as `1.`, and does not know `"\/"`.
-- `check` makes sure that all tools give the same results, that these are right, and that they reject the same wrong texts.
+- ANTLR reads the text through `CharStreams.fromString`, as its documentation has it. That makes a copy with an `int` for each
+  char, about 400 KB of the memory for a large text.
+- `check` makes sure that all tools give the same results, that these are right, and that they reject the same wrong texts. It
+  tries only some wrong texts: csly also takes `- 1` in JSON, for example.
 
 ## Running them
 
@@ -104,6 +106,7 @@ dotnet Main/bin/Release/net10.0/Benchmarks.dll first
 
 After a new `pack`, delete `local/nuget/cookcc` first: the version is always the same, so NuGet would use the old package.
 
-[generate.sh](generate.sh) writes the code of GPLEX, GPPG and ANTLR again after a change of their grammars in
-[Main/Gplex](Main/Gplex) and [Main/Antlr](Main/Antlr). It is checked in, so a build does not need these tools. The code of
-GPLEX and GPPG has licenses of its own: [GPLEX](Main/Gplex/LICENSE-GPLEX.md), [GPPG](Main/Gplex/LICENSE-GPPG.md).
+`bash generate.sh`, with the paths that [the script](generate.sh) lists, writes the code of GPLEX,
+GPPG and ANTLR again after a change of their grammars in [Main/Gplex](Main/Gplex) and [Main/Antlr](Main/Antlr). It is
+checked in, so a build does not need these tools. The code of these tools has licenses of its own: [GPLEX](Main/Gplex/LICENSE-GPLEX.md), [GPPG](Main/Gplex/LICENSE-GPPG.md) and
+[ANTLR](Main/Antlr/LICENSE-ANTLR.md).
