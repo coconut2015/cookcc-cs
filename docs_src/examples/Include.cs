@@ -2,32 +2,32 @@ using System;
 using System.Collections.Generic;
 using CookCC;
 
-[CookCCOption (Position = true)]
+[CookCCOption (Position = true, Bol = true)]
 public partial class Include
 {
-    private readonly Dictionary<string, string> _files = new () { ["b"] = "two\nthree\n" };
+    private readonly Dictionary<string, string> _files = new () { ["b"] = "two\nthree", ["c"] = "four\n" };
 
-    [Lex (@"@(?<name>[a-z]+)\n")]
+    [Lex (@"^@(?<name>[a-z]+)\r?\n")]
     private void Open ()
     {
         string name = YyText ("name");
         YyPushInput (_files[name], name);
+        SetBol (true);
     }
 
     [Lex ("[a-z]+")]
     private void Word () => Console.WriteLine ($"{YyInputName () ?? "main"}:{YyLine ()}: {YyText ()}");
 
     [Lex (@"\n|.")]
-    [Lex ("<<EOF>>", Token = "$")]
     private void Skip () { }
 
-    private bool YyWrap ()
+    [Lex ("<<EOF>>")]
+    private void EndOfFile ()
     {
-        if (YyInputStackSize () == 0)
+        if (YyInputStackSize () > 0)
         {
-            return true;
+            YyPopInput ();
+            SetBol (true);
         }
-        YyPopInput ();
-        return false;
     }
 }
