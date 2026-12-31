@@ -61,8 +61,9 @@ You need the .NET SDK 8 or newer, and Java 8 or newer (`JAVA_HOME`, or `java` on
 1. The package is not on nuget.org yet, so build it. It contains CookCC: build a jar from the commit that
    [ci.yml](.github/workflows/ci.yml) names as `COOKCC_COMMIT`, copy it to `local/cookcc.jar`, and run
    `dotnet pack src/CookCC.Package -o local/packages`. The version is always the same for now, so after you pack it again,
-   delete the old package that NuGet keeps, usually in `~/.nuget/packages/cookcc`.
-2. Add that folder to the package sources of your project, as [examples/nuget.config](examples/nuget.config) does, and
+   delete the old one that NuGet keeps: the folder `cookcc` in the one that `dotnet nuget locals global-packages --list`
+   shows in the folder of your project.
+2. Add `local/packages` to the package sources of your project, as [examples/nuget.config](examples/nuget.config) does, and
    the package:
 
    ```xml
