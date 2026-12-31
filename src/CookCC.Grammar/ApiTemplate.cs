@@ -49,9 +49,9 @@ internal static class ApiTemplate
         private bool _yyBolSet;
         %end
         %if wrapbol
-        // whether SetBol () was called, to notice a call in YyWrap ()
+        // whether SetBol () or Reset () was called, to notice a call in YyWrap ()
         private bool _yyBolCalled;
-        // the SetBol () calls in YyWrap (): where in the buffer the next input starts, which can be after characters that
+        // the SetBol () and Reset () calls in YyWrap (): where in the buffer the next input starts, which can be after characters that
         // are not matched yet, and the value for the token that starts there
         private readonly global::System.Collections.Generic.SortedList<int, bool> _yyWrapBols =
             new global::System.Collections.Generic.SortedList<int, bool> ();
@@ -812,6 +812,8 @@ internal static class ApiTemplate
             %if wrapbol
             _yyWrapBols.Clear ();
             _yyEndBol = null;
+            // in YyWrap (), this is for the first token of the next input, as with SetBol ()
+            _yyBolCalled = true;
             %end
             %if linemode
             _yyLineNumber = 1;
