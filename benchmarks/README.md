@@ -13,6 +13,10 @@ Compares the lexers and parsers of cookcc-cs with those of other tools for C#, o
 
 ## Results
 
+![Bars of the times to parse JSON. For a large text, cookcc-cs is about as fast as GPLEX and GPPG, faster than ANTLR, and slower
+than Parlot and handwritten code. For the first parse, only handwritten code is faster than cookcc-cs, and ANTLR and Parlot
+take many times as long.](results.svg)
+
 .NET 10.0.15 on an Intel Core Ultra 9 275HX with Windows 11, on 2026-12-30. **All times are in ms, and less is better.** Each
 has the lowest and the highest mean of three runs, or one number if these are the same after rounding. The computer was
 otherwise idle, except for a program in the background that used about one of the 24 cores. The runs still differ by up to a
@@ -113,6 +117,8 @@ dotnet Main/bin/Release/net10.0/Benchmarks.dll check
 dotnet Main/bin/Release/net10.0/Benchmarks.dll --filter "*"
 dotnet Main/bin/Release/net10.0/Benchmarks.dll first
 ```
+
+`python chart.py` draws the chart again from the tables above, after a change of them.
 
 After a new `pack`, delete `local/nuget/cookcc` first: the version is always the same, so NuGet would use the old package.
 
