@@ -191,11 +191,11 @@ the lexers can differ. ``ß`` does not match ``ss`` with any version.
   one does not match the other, and ``.`` matches one character, not a letter with its accents. Write both
   forms, or write the patterns with U+00E9 and call ``string.Normalize ()`` on the input first, which makes one character of
   the two. Positions are then those in the new text.
-- Unicode properties, such as ``\p{L}`` in .NET's ``Regex``. They are an error (COOKCC120), and the named classes, such as
-  ``[:alpha:]``, have only ASCII characters, and with ``NoCase`` also those that match them. Write the ranges, or match more
-  and check the text in the action. ``([A-Za-z]|[\x80-\u{10ffff}])+`` matches words of any script, but also symbols and
-  punctuation outside of ASCII, such as all of ``a—b``. The action can go through ``YyText ().EnumerateRunes ()`` with
-  ``Rune.IsLetter``, which is false for an accent that is a character of its own.
+- Unicode properties, such as ``\p{L}`` in .NET's ``Regex``. They are an error (COOKCC120), and ``\w`` and the named
+  classes, such as ``[:alpha:]``, have only ASCII characters, and with ``NoCase`` also those that match them. Write the
+  ranges, or match more and check the text in the action. ``([A-Za-z]|[\x80-\u{10ffff}])+`` matches words of any script, but
+  also symbols and punctuation outside of ASCII, such as all of ``a—b``. The action can go through
+  ``YyText ().EnumerateRunes ()`` with ``Rune.IsLetter``, which is false for an accent that is a character of its own.
 
 Speed
 -----

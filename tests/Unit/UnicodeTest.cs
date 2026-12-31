@@ -53,6 +53,7 @@ public class UnicodeTest
     [InlineData ("σ", "σ Σ ς s", "[σ] [Σ] [ς] s")]
     [InlineData ("i", "i I \u0130 \u0131 j", "[i] [I] [\u0130] [\u0131] j")]
     // other scripts, and above U+FFFF
+    [InlineData (@"\w", "k K \u212a \u017f é", "[k] [K] [\u212a] [\u017f] é")]
     [InlineData ("[[:alpha:]]", "k K \u212a \u017f é", "[k] [K] [\u212a] [\u017f] é")]
     [InlineData ("éж", "éж ÉЖ eж", "[éж] [ÉЖ] eж")]
     [InlineData ("\U00010400", "\U00010400 \U00010428 \U00010401", "[\U00010400] [\U00010428] \U00010401")]
@@ -92,6 +93,7 @@ public class UnicodeTest
     public void NamedClassesAreAscii ()
     {
         Assert.Equal ("[aZ]é5ж", Mark ("[[:alpha:]]+", "aZé5ж"));
+        Assert.Equal ("[aZ]é[5]ж\u212a", Mark (@"\w+", "aZé5ж\u212a"));
     }
 
     [Fact]
