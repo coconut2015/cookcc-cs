@@ -53,14 +53,14 @@ public class WrapStateTest
                 {{Rules ("S")}}
                 void Add (string name) => Console.Write (name.Replace ("INITIAL", "I") + ":" + YyText ().Replace ("\n", "NL") + " ");
                 bool YyWrap () { ++_wraps; {{wrap}} }
-                // gives one character at a time, and fails once before the second one
-                private sealed class Failing (string text) : System.IO.TextReader
+                // gives one character at a time, and fails once before one of them, which is the second one by default
+                private sealed class Failing (string text, int place = 1) : System.IO.TextReader
                 {
                     private int _at;
                     private bool _failed;
                     public override int Read (char[] buffer, int index, int count)
                     {
-                        if (_at == 1 && !_failed)
+                        if (_at == place && !_failed)
                         {
                             _failed = true;
                             throw new FormatException ();
@@ -451,6 +451,23 @@ public class WrapStateTest
                 Check (lexer, "", "I^:a I:");
                 Check (lexer, "1", "I^:a I:");
             }
+        }
+    }
+
+    /// <summary>
+    /// Reset () in YyWrap () is also for the first token of the next input if reading it fails at first, and SetBol () after
+    /// it still decides.
+    /// </summary>
+    [Theory]
+    [InlineData ("compressed")]
+    [InlineData ("ecs")]
+    public void ResetBeforeAFailure (string table)
+    {
+        foreach ((string calls, string first) in new[] { ("Reset ();", "I^:a"), ("SetBol (false); Reset ();", "I^:a"), ("Reset (); SetBol (false);", "I:a") })
+        {
+            GeneratedLexer lexer = Lexer ($"LexerTable = \"{table}\", Bol = true", "^", $"if (_wraps > 1) return true; {calls} SetInput (new Failing (\"aa\", 0)); return false;");
+            // Reset () drops the a, which is not at the beginning of a line
+            Check (lexer, "1a", $"I:1 THROWN {first} I:a I:");
         }
     }
 
