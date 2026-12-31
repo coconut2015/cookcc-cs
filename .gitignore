@@ -8,3 +8,5 @@ TestResults/
 /local/
 # the built documentation
 /docs_src/_build/
+# the reports of the benchmarks
+BenchmarkDotNet.Artifacts/

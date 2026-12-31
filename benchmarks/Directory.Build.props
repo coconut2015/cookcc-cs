@@ -1,0 +1,9 @@
+<!-- Projects of their own, without the settings of this repository. -->
+<Project>
+  <PropertyGroup>
+    <!-- the newest one that BenchmarkDotNet and all the libraries know -->
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

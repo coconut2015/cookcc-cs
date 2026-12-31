@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Benchmarks</RootNamespace>
+    <AssemblyName>Benchmarks.CookCCCompressed</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the same grammars for both formats of the tables -->
+    <Compile Include="../CookCC/*.cs" />
+    <PackageReference Include="CookCC" Version="0.1.0-dev" PrivateAssets="all" />
+    <ProjectReference Include="../Common/Common.csproj" />
+  </ItemGroup>
+</Project>

@@ -106,6 +106,11 @@ They are in the namespace `CookCC`.
 | `CookCCGenerate` | `false` uses the files of that folder as they are, without Java. A warning says if they are out of date |
 | `CookCCHeaderFile` | a file with comments for the top of the generated files; otherwise the comments at the top of the grammar |
 
+## Benchmarks
+
+[benchmarks](benchmarks) compares the generated lexers and parsers with GPLEX and GPPG, ANTLR, Parlot, csly and handwritten
+code.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
