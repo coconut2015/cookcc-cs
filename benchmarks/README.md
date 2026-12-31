@@ -14,69 +14,72 @@ Compares the lexers and parsers of cookcc-cs with those of other tools for C#, o
 ## Results
 
 .NET 10.0.15 on an Intel Core Ultra 9 275HX with Windows 11, on 2026-12-30. **All times are in ms, and less is better.** Each
-has the lowest and the highest mean of three runs. They are far apart, and other programs were running too, so do not read
-much into small differences. The memory is what one measurement allocates.
+has the lowest and the highest mean of three runs, or one number if these are the same after rounding. The computer was
+otherwise idle, except for a program in the background that used about one of the 24 cores. The runs still differ by up to a
+quarter, and two results of csly by more, so do not read much into small differences. The memory is what one measurement
+allocates, at most, in the three runs.
 
 **Calculator:** adds up statements such as `1 + 2 * (3.5 - 4) / 5;`.
 
 | | 1000 texts of 28 chars, ms | KB | One text of about 100,000 chars, ms | KB |
 |---|---:|---:|---:|---:|
-| Handwritten | 0.17 - 0.30 | 0 | 0.86 - 1.0 | 0 |
-| Parlot | 0.38 - 0.52 | 242 | 1.2 - 1.4 | 7 |
-| CookCCEcs | 0.90 - 1.1 | 1352 | 2.5 - 3.2 | 469 |
-| CookCC | 0.97 - 1.2 | 1352 | 3.1 - 3.3 | 469 |
-| GplexGppg | 0.90 - 1.3 | 1492 | 2.7 - 3.3 | 1001 |
-| Antlr | 2.3 - 3.0 | 5891 | 6.3 - 7.8 | 10247 |
-| Csly | 27 - 33 | 92637 | 191 - 204 | 196200 |
+| Handwritten | 0.11 - 0.13 | 0 | 0.52 - 0.57 | 0 |
+| Parlot | 0.23 - 0.29 | 242 | 0.72 - 0.76 | 7 |
+| CookCCEcs | 0.62 - 0.70 | 1352 | 1.8 | 469 |
+| CookCC | 0.67 - 0.71 | 1352 | 1.9 - 2.0 | 469 |
+| GplexGppg | 0.68 - 0.71 | 1492 | 1.7 - 1.8 | 1001 |
+| Antlr | 1.6 | 5891 | 4.0 - 4.5 | 10247 |
+| Csly | 19 - 32 | 92637 | 116 - 132 | 196200 |
 
 **JSON:** makes dictionaries, lists, strings and numbers.
 
 | | 1000 texts of 65 chars, ms | KB | One text of about 100,000 chars, ms | KB |
 |---|---:|---:|---:|---:|
-| Handwritten | 0.33 - 0.43 | 875 | 0.38 - 0.48 | 625 |
-| Parlot | 0.54 - 0.80 | 1078 | 0.50 - 0.66 | 640 |
-| CookCCEcs | 1.2 - 1.8 | 2414 | 1.2 - 1.3 | 928 |
-| CookCC | 1.7 - 2.3 | 2414 | 1.7 - 1.9 | 928 |
-| GplexGppg | 1.6 - 2.0 | 2750 | 1.4 - 1.9 | 1129 |
-| Antlr | 2.2 - 3.4 | 7875 | 5.4 - 6.0 | 6095 |
-| Csly | 29 - 33 | 84833 | 68 - 74 | 69932 |
+| Handwritten | 0.20 - 0.24 | 875 | 0.25 - 0.27 | 625 |
+| Parlot | 0.39 - 0.46 | 1078 | 0.36 - 0.42 | 640 |
+| CookCCEcs | 1.0 | 2414 | 0.85 - 0.87 | 928 |
+| CookCC | 1.2 | 2414 | 1.1 | 928 |
+| GplexGppg | 1.0 - 1.1 | 2750 | 1.1 | 1129 |
+| Antlr | 1.8 - 2.1 | 7875 | 3.2 - 3.6 | 6095 |
+| Csly | 21 - 24 | 84895 | 51 - 61 | 69932 |
 
 **Only the lexer:** counts the tokens of the large JSON text, and makes no values.
 
 | | ms | KB |
 |---|---:|---:|
-| Handwritten | 0.22 - 0.26 | 0 |
-| CookCCEcs | 0.20 - 0.27 | 8 |
-| CookCC | 0.57 - 0.72 | 8 |
-| Gplex | 0.65 - 0.75 | 0.2 |
-| Antlr | 1.2 - 1.3 | 1673 - 1682 |
-| Csly | 25 - 29 | 31198 |
+| Handwritten | 0.15 | 0 |
+| CookCCEcs | 0.14 | 8 |
+| CookCC | 0.37 - 0.38 | 8 |
+| Gplex | 0.43 | 0.2 |
+| Antlr | 0.75 - 0.81 | 1673 |
+| Csly | 17 - 22 | 31199 |
 
 **The first parse** of a small text in a new process, with the time that .NET needs to compile the code. Each run gives
-the median of 21 processes, and the table has the lowest and the highest of these.
+the median of 21 processes, and the table has the lowest and the highest of these, or one number if they are the
+same after rounding.
 
 | | Calculator, ms | JSON, ms |
 |---|---:|---:|
-| Handwritten | 1.7 - 2.0 | 3.2 - 3.8 |
-| CookCCEcs | 3.2 - 3.8 | 4.5 - 5.0 |
-| CookCC | 3.6 - 4.2 | 4.8 - 5.7 |
-| GplexGppg | 5.7 - 6.8 | 6.9 - 8.6 |
-| Antlr | 40 - 51 | 33 - 43 |
-| Parlot | 41 - 59 | 47 - 60 |
-| Csly | 157 - 180 | 166 - 181 |
+| Handwritten | 1.2 - 1.5 | 2.3 - 2.7 |
+| CookCCEcs | 2.2 | 2.9 |
+| CookCC | 2.4 - 2.6 | 3.1 - 3.2 |
+| GplexGppg | 3.6 - 3.7 | 4.4 - 4.9 |
+| Antlr | 28 | 23 - 24 |
+| Parlot | 30 - 32 | 32 - 33 |
+| Csly | 105 - 109 | 107 - 109 |
 
 ### What they say
 
-- **Large texts:** cookcc-cs is about as fast as GPLEX and GPPG in the calculator and faster in JSON with `"ecs"`, and two to
-  five times as fast as ANTLR. Parlot is two to four times as fast as cookcc-cs, and handwritten code two to five times.
-- **Small texts:** cookcc-cs is about as fast as GPLEX and GPPG, but with `"compressed"` it was slower in JSON in two of the
-  three runs. It needs the least memory of the generated ones. ANTLR takes two to three times as long in the calculator, and
-  from as long to three times in JSON. Parlot is one and a half to four times as fast as cookcc-cs, and handwritten code
-  three to seven times.
-- **The lexer with `"ecs"`** is about as fast as the handwritten one, and more than twice as fast as with `"compressed"`. With
-  `"compressed"`, it is about as fast as GPLEX, which has compressed tables too.
-- **The first parse** takes up to about twice as long as with handwritten code. GPLEX and GPPG need one and a half to two times
-  as long as cookcc-cs, and ANTLR, Parlot and csly six times as long or more.
+- **Large texts:** cookcc-cs is about as fast as GPLEX and GPPG, and faster in JSON with `"ecs"`: there GPLEX and GPPG take
+  about a quarter longer. ANTLR takes two to two and a half times as long in the calculator, and three to four times in JSON.
+  Parlot is two to three times as fast as cookcc-cs, and handwritten code three to four and a half times.
+- **Small texts:** cookcc-cs is about as fast as GPLEX and GPPG, but with `"compressed"` it takes about 10 to 15% longer in JSON. It
+  needs the least memory of the generated ones. ANTLR takes two to three times as long in the calculator, and one and a half
+  to two times in JSON. Parlot is two to three times as fast as cookcc-cs, and handwritten code four to six times.
+- **The lexer with `"ecs"`** is about as fast as the handwritten one, and almost three times as fast as with `"compressed"`.
+  With `"compressed"`, it is a little faster than GPLEX, which has compressed tables too.
+- **The first parse** takes up to about twice as long as with handwritten code. GPLEX and GPPG need about one and a half times
+  as long as cookcc-cs, and ANTLR, Parlot and csly seven times as long or more.
 
 ## What is measured
 
