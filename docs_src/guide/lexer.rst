@@ -27,8 +27,8 @@ How matching works
 - Text that no pattern matches is printed, and the build warns that this can happen (COOKCC101). End the list with a
   pattern such as ``.|\n`` to handle it yourself.
 
-The patterns are those of CookCC, which are close to those of flex: see :cookcc:`lexer/patterns` for all of them. The
-lexer reads UTF-16, and ``.`` or ``[^a]`` match a character above U+FFFF as one.
+The patterns are those of CookCC, which are close to those of flex: see :cookcc:`lexer/patterns` for all of them. They can
+have any Unicode character: see :ref:`lexer-unicode`.
 
 Write patterns as verbatim strings, ``@"\s+"``, so that a backslash does not have to be doubled. An error in a pattern
 (COOKCC120) is shown at its place in the string.
@@ -132,6 +132,70 @@ above. Lines and columns start at 1, and each ``char`` is a column.
 
 The option ``LineMode`` is for input that someone types: the lexer handles a line when it ends, and does not wait for the
 next one. No pattern can match across lines then.
+
+.. _lexer-unicode:
+
+Unicode
+-------
+
+Patterns can have every character from U+0000 to U+10FFFF, in text, classes and ranges. ``NoCase`` works for the letters of
+other scripts too, not only for ASCII.
+
+**Upper and lower case.** ``NoCase`` compares one character with one, and never one with two, even where Unicode has such a
+rule:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 35 35
+
+   * - Pattern with ``NoCase``
+     - Matches
+     - Does not match
+   * - ``ß``
+     - ``ß``, ``ẞ`` (U+1E9E)
+     - ``ss``, ``SS``
+   * - ``ss``
+     - ``ss``, ``SS``, ``sS``, also with ``ſ`` (U+017F) for an ``s``
+     - ``ß``, ``ẞ``
+   * - ``ﬁ`` (U+FB01, one character)
+     - ``ﬁ``
+     - ``fi``, ``FI``
+   * - ``σ``
+     - ``σ``, ``Σ``, ``ς``
+     -
+   * - ``i``
+     - ``i``, ``I``, ``İ`` (U+0130), ``ı`` (U+0131)
+     -
+
+Write both forms in the few patterns that need them: ``stra(ß|ss)e`` with ``NoCase`` matches ``Straße``, ``STRAẞE`` and
+``STRASSE``. The rules are the same for every language, so ``i`` and ``I`` match each other in Turkish text too.
+
+Which letters belong together comes from the Java version that runs CookCC in the build, not from .NET. Each version
+of Java knows the letters of one version of Unicode: Java 8 does not know that ``ა`` (U+10D0) got the capital letter U+1C90 in
+Unicode 11, and Java 17 does. If a pattern with ``NoCase`` has such letters, build with the same Java version everywhere, or
+the lexers can differ. ``ß`` does not match ``ss`` with any version.
+
+**Characters above U+FFFF.** The lexer reads the ``char`` values of UTF-16, where such a character is two, a surrogate pair:
+
+- In patterns it is one character. ``.`` and ``[^a]`` match all of ``😀``, never only a half of it.
+- In lengths, columns and offsets it counts as two, as in ``string.Length``. ``YyLess ()`` counts the same way, so it can
+  split a pair.
+- A half without the other one is an error in the text. ``.``, ``[^a]`` and ranges such as ``[\x80-\u{10ffff}]`` do not match
+  it, so the lexer prints it as text that no pattern matches, even with ``.|\n`` at the end of the list. Add
+  ``[\ud800-\udfff]`` to handle halves yourself. They can be in a ``string``, but not in what a ``StreamReader`` gets from
+  UTF-8: it replaces wrong bytes with U+FFFD, unless its encoding is set to throw.
+
+**Not supported:**
+
+- Equivalent forms. ``é`` can be one character (U+00E9), or an ``e`` and U+0301. They look the same, but a pattern for
+  one does not match the other, and ``.`` matches one character, not a letter with its accents. Write both
+  forms, or write the patterns with U+00E9 and call ``string.Normalize ()`` on the input first, which makes one character of
+  the two. Positions are then those in the new text.
+- Unicode properties, such as ``\p{L}`` in .NET's ``Regex``. They are an error (COOKCC120), and the named classes, such as
+  ``[:alpha:]``, have only ASCII characters, and with ``NoCase`` also those that match them. Write the ranges, or match more
+  and check the text in the action. ``([A-Za-z]|[\x80-\u{10ffff}])+`` matches words of any script, but also symbols and
+  punctuation outside of ASCII, such as all of ``a—b``. The action can go through ``YyText ().EnumerateRunes ()`` with
+  ``Rune.IsLetter``, which is false for an accent that is a character of its own.
 
 Speed
 -----
