@@ -56,19 +56,19 @@ The documentation is at <https://coconut2015.github.io/cookcc-cs/>. To build it 
 
 ## Quick start
 
-You need the .NET SDK 8 or newer, Java 8 or newer (`JAVA_HOME`, or `java` on the `PATH`), and a CookCC jar with the
-XML Table Exchange format ([cookcc#93](https://github.com/coconut2015/cookcc/issues/93)), which is on its master branch
-but not in a release yet.
+You need the .NET SDK 8 or newer, and Java 8 or newer (`JAVA_HOME`, or `java` on the `PATH`).
 
-1. Build the package: `dotnet pack src/CookCC.Package -o local/packages`.
+1. The package is not on nuget.org yet, so build it. It contains CookCC: build a jar from the commit that
+   [ci.yml](.github/workflows/ci.yml) names as `COOKCC_COMMIT`, copy it to `local/cookcc.jar`, and run
+   `dotnet pack src/CookCC.Package -o local/packages`. The version is always the same for now, so after you pack it again,
+   delete the old package that NuGet keeps, usually in `~/.nuget/packages/cookcc`.
 2. Add that folder to the package sources of your project, as [examples/nuget.config](examples/nuget.config) does, and
    the package:
 
    ```xml
    <PackageReference Include="CookCC" Version="0.1.0-dev" PrivateAssets="all" />
    ```
-3. Set the environment variable `COOKCC_JAR`, or the property `CookCCJar` of the project, to the path of the jar.
-4. Write a grammar class, such as the one above, and build.
+3. Write a grammar class, such as the one above, and build.
 
 [examples/Calculator](examples/Calculator) is a whole project.
 
@@ -101,7 +101,7 @@ They are in the namespace `CookCC`.
 
 | Property | Meaning |
 |---|---|
-| `CookCCJar` | the CookCC jar; otherwise the environment variable `COOKCC_JAR` |
+| `CookCCJar` | another CookCC jar than the one in the package; the environment variable `COOKCC_JAR` does the same for all projects |
 | `CookCCCodeFolder` | a folder for the `*.cookcc.cs` files, for example to check them in; otherwise they are in `obj` |
 | `CookCCGenerate` | `false` uses the files of that folder as they are, without Java. A warning says if they are out of date |
 | `CookCCHeaderFile` | a file with comments for the top of the generated files; otherwise the comments at the top of the grammar |

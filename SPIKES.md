@@ -149,9 +149,10 @@ Not possible from the command line, and about ten minutes for each editor. In th
 dotnet pack src/CookCC.Package -o local/packages
 ```
 
-Set the environment variable `COOKCC_JAR` to the path of `local/cookcc.jar`, and start the editor after that. Delete
-`examples/Calculator/obj`, and open `examples/Calculator/Calculator.csproj` in Visual Studio 2026 (and 2022 17.8, if there
-is one), or the folder `examples/Calculator` in VS Code with the C# Dev Kit.
+This puts `local/cookcc.jar` into the package. The environment variable `COOKCC_JAR` must not be set when the editor starts,
+so that it uses that one. Delete `local/nuget/cookcc`, where an older package may be, and `examples/Calculator/obj`. Open
+`examples/Calculator/Calculator.csproj` in Visual Studio 2026 (and 2022 17.8, if there is one), or the folder
+`examples/Calculator` in VS Code with the C# Dev Kit.
 
 1. Do not build. After the packages are restored, the error list is empty, `YyText` completes inside `Calculator`, and
    `obj/Debug/cookcc` does not exist.

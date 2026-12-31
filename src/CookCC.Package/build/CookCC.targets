@@ -2,7 +2,7 @@
   The build step: runs cookcc-cs, which runs CookCC, before the compiler.
 
   Properties of a project:
-    CookCCJar         the CookCC jar; otherwise the COOKCC_JAR environment variable
+    CookCCJar         another CookCC jar than the one in the package; the COOKCC_JAR environment variable does the same
     CookCCCodeFolder  a folder for the *.cookcc.cs files, for example to check them in; otherwise they are in obj
     CookCCHeaderFile  a file with comments that go to the top of the generated files
     CookCCGenerate    false to use the *.cookcc.cs files as they are, without Java
@@ -20,7 +20,8 @@
 
     <_CookCCJar>$(CookCCJar)</_CookCCJar>
     <_CookCCJar Condition="'$(_CookCCJar)' == ''">$(COOKCC_JAR)</_CookCCJar>
-    <_CookCCJar Condition="'$(_CookCCJar)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(_CookCCJar)'))</_CookCCJar>
+    <_CookCCJar Condition="'$(_CookCCJar)' == ''">$(MSBuildThisFileDirectory)../tools/cookcc.jar</_CookCCJar>
+    <_CookCCJar>$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(_CookCCJar)'))</_CookCCJar>
     <_CookCCHeader Condition="'$(CookCCHeaderFile)' != ''">$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(CookCCHeaderFile)'))</_CookCCHeader>
 
     <!-- the Roslyn of the SDK: SPIKES.md, spike 3 -->
@@ -83,7 +84,7 @@
       <!-- In the folder of the compiler, which each build has for itself. The other one is for all, so a build for two
            runtimes at the same time uses it twice: the tool lets one in after the other. -->
       <_CookCCResponse>$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'cookcc.rsp'))</_CookCCResponse>
-      <_CookCCJarTime Condition="'$(_CookCCJar)' != '' and Exists ('$(_CookCCJar)')">$([System.IO.File]::GetLastWriteTime ('$(_CookCCJar)').Ticks)</_CookCCJarTime>
+      <_CookCCJarTime Condition="Exists ('$(_CookCCJar)')">$([System.IO.File]::GetLastWriteTime ('$(_CookCCJar)').Ticks)</_CookCCJarTime>
     </PropertyGroup>
     <ItemGroup>
       <_CookCCSource Include="@(Compile->'%(FullPath)')" />

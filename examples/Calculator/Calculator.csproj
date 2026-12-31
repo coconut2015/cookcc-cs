@@ -4,7 +4,6 @@
     <TargetFramework>net8.0</TargetFramework>
     <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
-    <!-- <CookCCJar>path/to/cookcc.jar</CookCCJar>, or set the COOKCC_JAR environment variable -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CookCC" Version="0.1.0-dev" PrivateAssets="all" />

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <PackageId>CookCC</PackageId>
-    <Description>Lexers and LALR(1) parsers for C#, from patterns and grammar rules written as attributes. Needs Java and CookCC to build.</Description>
+    <Description>Lexers and LALR(1) parsers for C#, from patterns and grammar rules written as attributes. Needs Java to build.</Description>
     <PackageTags>lexer parser lalr parser-generator lexer-generator source-generator cookcc</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/coconut2015/cookcc-cs</PackageProjectUrl>
@@ -17,6 +17,10 @@
     <!-- there is no lib folder -->
     <NoWarn>$(NoWarn);NU5128</NoWarn>
     <IsPackable>true</IsPackable>
+    <!-- the CookCC jar that goes into the package, only to pack -->
+    <CookCCPackageJar Condition="'$(CookCCPackageJar)' == ''">$(COOKCC_JAR)</CookCCPackageJar>
+    <CookCCPackageJar Condition="'$(CookCCPackageJar)' == ''">../../local/cookcc.jar</CookCCPackageJar>
+    <CookCCPackageJar>$([MSBuild]::NormalizePath ('$(MSBuildProjectDirectory)', '$(CookCCPackageJar)'))</CookCCPackageJar>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../CookCC.Generator/CookCC.Generator.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
@@ -29,5 +33,15 @@
     <None Include="../CookCC.Generator/bin/$(Configuration)/netstandard2.0/CookCC.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.dll;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.runtimeconfig.json;../CookCC.Tool/bin/$(Configuration)/net8.0/cookcc-cs.deps.json;../CookCC.Tool/bin/$(Configuration)/net8.0/Scriban.dll"
           Pack="true" PackagePath="tools/net8.0/" Visible="false" />
+    <None Include="$([MSBuild]::Escape ('$(CookCCPackageJar)'))" Pack="true" PackagePath="tools/cookcc.jar" Visible="false" />
   </ItemGroup>
+  <Target Name="CheckPackageJar" BeforeTargets="GenerateNuspec">
+    <Error Condition="!$([System.IO.File]::Exists ('$(CookCCPackageJar)'))"
+           Text="There is no CookCC jar at $(CookCCPackageJar) to put into the package. Set COOKCC_JAR to its full path, or copy it to local/cookcc.jar." />
+    <!-- Pack compares only the times of the files, so with another jar that is older than the last package, it would keep
+         that one. An input that is never there makes the package each time. -->
+    <ItemGroup>
+      <NuGetPackInput Include="$(IntermediateOutputPath)always-pack" />
+    </ItemGroup>
+  </Target>
 </Project>

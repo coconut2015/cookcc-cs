@@ -118,6 +118,9 @@ internal sealed class TestProject : IDisposable
     /// <summary>The packed package.</summary>
     public static string PackageFile => Directory.GetFiles (_shared.Value, "CookCC.*.nupkg").Single ();
 
+    /// <summary>What the last build in Debug told the tool.</summary>
+    public string Response => File.ReadAllText (this[$"obj/Debug/{Framework}/cookcc.rsp"]).ReplaceLineEndings ("\n");
+
     public string this[string name] => Path.Combine (Folder, name);
 
     /// <summary>Writes a file of the project.</summary>
@@ -226,12 +229,22 @@ internal sealed class TestProject : IDisposable
         return (process.ExitCode, output + error.GetAwaiter ().GetResult ());
     }
 
+    /// <summary>Packs cookcc-cs.</summary>
+    /// <param name="folder">the folder for the package.</param>
+    /// <param name="jar">the jar to put into it, or null for the usual one.</param>
+    /// <returns>the exit code and all that it printed.</returns>
+    public static (int ExitCode, string Output) Pack (string folder, string? jar)
+    {
+        return Dotnet (Repository, jar, "pack", "src/CookCC.Package", "--no-build", "-c", Metadata ("Configuration"), "-o", folder);
+    }
+
     // Packs cookcc-cs into a folder that stays until the tests end.
     private static string Pack ()
     {
         string folder = Directory.CreateTempSubdirectory ("cookcc packages 5% ").FullName;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Directory.Delete (folder, true);
-        (int exitCode, string output) = Dotnet (Repository, null, "pack", "src/CookCC.Package", "--no-build", "-c", Metadata ("Configuration"), "-o", folder);
+        // as it is, so that the tests also show whether the jar in local/ is found
+        (int exitCode, string output) = Pack (folder, Environment.GetEnvironmentVariable ("COOKCC_JAR"));
         Assert.True (exitCode == 0, output);
         return folder;
     }
