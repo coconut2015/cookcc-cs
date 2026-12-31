@@ -83,8 +83,9 @@ Errors of the build step
      - There is no Java in ``JAVA_HOME`` or on the ``PATH``, or it does not start. Install Java 8 or newer. If ``JAVA_HOME`` is
        set, only that one counts.
    * - COOKCC902
-     - The CookCC jar was not given, or is not there. Set ``CookCCJar`` in the project or the environment variable
-       ``COOKCC_JAR``. An editor or a build server that was running before has to be started again to see the variable.
+     - The CookCC jar is not there. ``CookCCJar`` in the project or the environment variable ``COOKCC_JAR`` names a wrong
+       file: correct it, or remove it to use the jar in the package. An editor or a build server that was running before has to
+       be started again to see the variable.
    * - COOKCC903
      - CookCC failed without a message about the grammar, or its answer cannot be read. If the jar is too old or not CookCC,
        the message says so: see :doc:`../getting-started/installation`.

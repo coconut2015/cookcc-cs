@@ -107,7 +107,7 @@ same after rounding.
 ## Running them
 
 They are not a part of `cookcc-cs.sln`. You need the .NET SDK 10 or newer with the .NET 10 runtime, and what cookcc-cs needs:
-Java, and `COOKCC_JAR` with the full path of the CookCC jar, also while they run. In the root of the repository:
+Java, and for `pack` a CookCC jar in `local/cookcc.jar`, or its full path in `COOKCC_JAR`. In the root of the repository:
 
 ```
 dotnet pack src/CookCC.Package -c Release -o local/packages

@@ -200,17 +200,81 @@ public class BuildTest
     }
 
     [Fact]
-    public void NoJarAndNoJava ()
+    public void OtherJar ()
     {
         using TestProject project = new TestProject ();
 
-        Assert.StartsWith ("cookcc-cs : error COOKCC902: the CookCC jar was not given. Set the CookCCJar property", project.Fail (null)[0]);
+        // a wrong name is an error, and does not mean the jar in the package
         Assert.StartsWith ("cookcc-cs : error COOKCC902: there is no CookCC jar at ", project.Fail (TestProject.Jar, "-p:CookCCJar=none.jar")[0]);
 
         // the property wins over the variable, and is relative to the project
         File.Copy (TestProject.Jar, project["my jar.jar"]);
         (int exitCode, string output) = project.Start ("none.jar", "build", "-p:CookCCJar=my jar.jar");
         Assert.True (exitCode == 0, output);
+        Assert.Contains ("jar=" + project["my jar.jar"] + "\n", project.Response);
+    }
+
+    /// <summary>Only Java is needed: the package has CookCC, with the licenses of what is in it.</summary>
+    [Fact]
+    public void JarInThePackage ()
+    {
+        using (ZipArchive package = ZipFile.OpenRead (TestProject.PackageFile))
+        {
+            using MemoryStream jar = new MemoryStream ();
+            using (Stream entry = package.GetEntry ("tools/cookcc.jar")!.Open ())
+            {
+                entry.CopyTo (jar);
+            }
+            Assert.Equal (File.ReadAllBytes (TestProject.Jar), jar.ToArray ());
+            Assert.Single (package.Entries, e => e.Name.EndsWith (".jar"));
+            using StreamReader reader = new StreamReader (package.GetEntry ("THIRD-PARTY-NOTICES.txt")!.Open ());
+            string notices = reader.ReadToEnd ();
+            Assert.All (new[] { "Scriban", "CookXml", "FreeMarker", "Xerces", "XML APIs", "Copyright 2015-2018 The Apache Software Foundation", "World Wide Web Consortium" }, n => Assert.Contains (n, notices));
+        }
+
+        using TestProject project = new TestProject ();
+        (int exitCode, string output) = project.Start (null, "run");
+        Assert.True (exitCode == 0, output);
+        Assert.Equal ("1 22 = 0", output.Trim ());
+        Assert.Matches (@"\njar=.*[/\\]tools[/\\]cookcc\.jar\n", project.Response);
+
+        // nothing to do in a second build, and the same jar given by its name is another option
+        string times = project.Times ();
+        Assert.Equal (0, project.Start (null, "build").ExitCode);
+        Assert.Equal (times, project.Times ());
+        project.Run ("build");
+        Assert.NotEqual (times, project.Times ());
+    }
+
+    /// <summary>A package has the jar that was given last, even if that one is older than the package before.</summary>
+    [Fact]
+    public void JarToPack ()
+    {
+        string folder = Directory.CreateTempSubdirectory ("cookcc jars ").FullName;
+        try
+        {
+            string jar = Path.Combine (Directory.CreateDirectory (Path.Combine (folder, "a;b 5% c")).FullName, "some.jar");
+            (int exitCode, string output) = TestProject.Pack (Path.Combine (folder, "one"), jar);
+            Assert.NotEqual (0, exitCode);
+            Assert.Contains ("error : There is no CookCC jar at " + jar, output);
+            Assert.False (Directory.Exists (Path.Combine (folder, "one")));
+
+            // the last one is for a folder with an older package, after a package of the same jar in another folder
+            foreach ((string text, string packages) in new[] { ("first", "one"), ("second", "one"), ("third", "two"), ("third", "one") })
+            {
+                File.WriteAllText (jar, text);
+                File.SetLastWriteTimeUtc (jar, new DateTime (2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+                (exitCode, output) = TestProject.Pack (Path.Combine (folder, packages), jar);
+                Assert.True (exitCode == 0, output);
+                using ZipArchive package = ZipFile.OpenRead (Directory.GetFiles (Path.Combine (folder, packages)).Single ());
+                using StreamReader reader = new StreamReader (package.GetEntry ("tools/cookcc.jar")!.Open ());
+                Assert.Equal (text, reader.ReadToEnd ());
+            }
+        }
+        finally
+        {
+            Directory.Delete (folder, true);
+        }
     }
 
     /// <summary>Both use the files of one run, and other configurations have their own.</summary>

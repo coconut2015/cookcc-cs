@@ -267,8 +267,7 @@ What differs from Java, for the documentation in M7:
   the model in the file: hot reload, a file checked in too early, a rule inside `#if` for another target
   framework.
 - The checks in Visual Studio and VS Code that SPIKES.md lists, by a person.
-- The jar: `CookCCJar`, else the `COOKCC_JAR` environment variable. Whether the package carries the jar is for
-  the owner to decide once CookCC 1.0 is out.
+- The jar: `CookCCJar`, else the `COOKCC_JAR` environment variable, else the one in the package.
 - `examples/Calculator`, a README with quick start and tables of attributes and options.
 - The option for a file whose content is the header of the generated files (DESIGN.md, "File header").
 - A benchmark against CookCC's Java lexers on the same text. Another one, against other tools for C#, is in `benchmarks`.
@@ -291,7 +290,8 @@ How it was done, where the list above left it open:
 - With `#if`, a grammar has to be the same for all target frameworks; COOKCC080 tells if not.
 - A reference without `PrivateAssets="all"` passes the package on to the users of a library. `dotnet add package` writes
   it, since the package is a development dependency; the README shows it.
-- The package does not have the jar. That is still for the owner to decide.
+- The package has the jar, so users need only Java (the owner decided this on 2026-12-31). `dotnet pack` takes the one of
+  `COOKCC_JAR` or `local/cookcc.jar`, which the CI builds from its pinned commit. It becomes that of CookCC 1.0 once this is out.
 
 ### M7. Documentation
 

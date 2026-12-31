@@ -32,23 +32,24 @@ Properties
      - A file with comments for the top of the generated files. Without it they get the comments at the top of the file with
        the grammar.
    * - ``CookCCJar``
-     - The CookCC jar, relative to the project. Without it, the environment variable ``COOKCC_JAR`` says where it is.
+     - Another CookCC jar than the one in the package, relative to the project. The environment variable ``COOKCC_JAR`` does
+       the same for all projects; the property wins over it.
 
 .. _build-check-in:
 
 Building without Java
 ---------------------
 
-To let others build without Java and CookCC, check the generated code in:
+To let others build without Java, check the generated code in:
 
 .. code-block:: xml
 
    <PropertyGroup>
      <CookCCCodeFolder>Generated</CookCCCodeFolder>
-     <CookCCGenerate Condition="'$(COOKCC_JAR)' == ''">false</CookCCGenerate>
+     <CookCCGenerate Condition="'$(JAVA_HOME)' == ''">false</CookCCGenerate>
    </PropertyGroup>
 
-Here, a build with the environment variable ``COOKCC_JAR`` writes the files, and one without it uses them. ``dotnet clean``
+Here, a build with the environment variable ``JAVA_HOME`` writes the files, and one without it uses them. ``dotnet clean``
 leaves the folder as it is. The next build deletes the generated file of a grammar that is gone.
 
 COOKCC080 warns if somebody changed the grammar and did not build with CookCC. Make it an error where that must not
