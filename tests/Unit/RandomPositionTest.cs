@@ -49,8 +49,16 @@ public class RandomPositionTest
             void End ()
             {
                 Token ();
-                if (YyInputStackSize () > 0) YyPopInput ();
+                if (YyInputStackSize () > 0) Pop ();
                 Print ("after", "");
+            }
+
+            // stops if the input is still there, or YyWrap () would go on for ever
+            void Pop ()
+            {
+                int size = YyInputStackSize ();
+                YyPopInput ();
+                if (YyInputStackSize () != size - 1) throw new InvalidOperationException ("YyPopInput () did not remove the input.");
             }
 
             [Lex ("#(inner|last|f[1-3]);")]
@@ -94,7 +102,7 @@ public class RandomPositionTest
             bool YyWrap ()
             {
                 if (YyInputStackSize () == 0) return true;
-                YyPopInput ();
+                Pop ();
                 return false;
             }
 
@@ -168,7 +176,10 @@ public class RandomPositionTest
             string output = lexer.Run (new StringReader (inputs[Main]), size);
             string expected = Expect (output, inputs);
 
-            Assert.True (expected == output, $"{test}, buffer size {size}, text {isText}: {string.Join (", ", inputs)}\nexpected:\n{expected}\nfound:\n{output}");
+            if (expected != output)
+            {
+                Assert.Fail ($"{test}, buffer size {size}, text {isText}: {string.Join (", ", inputs)}\nexpected:\n{expected}\nfound:\n{output}");
+            }
         }
     }
 
@@ -188,10 +199,24 @@ public class RandomPositionTest
             string end = Position (Main, inputs[Main].Length);
             string start = $"{Main} {end}";
             string characterText = text.Replace ("\\n", "\n");
+            string change = "";
+            if (characters.TryPeek (out (string Name, int Offset) first) && inputs[first.Name][first.Offset] == '#')
+            {
+                // what changes the input has to be one token
+                string next = string.Concat (characters.Take (7).Select (c => inputs[c.Name][c.Offset]));
+                change = Regex.Match (next, "^#(inner|last|end|f[1-3]);").Value;
+                if (change != "" && change != text)
+                {
+                    return string.Concat (lines) + $"the token {change}\n";
+                }
+            }
             for (int i = 0; i < characterText.Length; ++i)
             {
-                (string name, int offset) = characters.Pop ();
-                Assert.Equal (inputs[name][offset], characterText[i]);
+                if (!characters.TryPop (out (string Name, int Offset) character) || inputs[character.Name][character.Offset] != characterText[i])
+                {
+                    return string.Concat (lines) + $"another text than {text}\n";
+                }
+                (string name, int offset) = character;
                 if (i == 0)
                 {
                     start = $"{name} {Position (name, offset)}";
@@ -200,14 +225,14 @@ public class RandomPositionTest
                 end = Position (name, offset + 1);
             }
             lines.Add ($"{kind}|{start} {end}|{text}\n");
-            if (text.Length > 2 && text[0] == '#')
+            if (change != "")
             {
                 // the action changes the input, and the token keeps its position
                 lines.Add ($"after|{start} {end}|\n");
                 // what follows "#end;" is in the buffer already, and is read all the same
-                if (text != "#end;")
+                if (change != "#end;")
                 {
-                    Push (text[1..^1]);
+                    Push (change[1..^1]);
                 }
             }
             if (kind == "return")
@@ -216,9 +241,7 @@ public class RandomPositionTest
             }
         }
         // the last token is the end of the input, and everything was read
-        Assert.Equal ("", last);
-        Assert.Empty (characters);
-        return string.Concat (lines);
+        return string.Concat (lines) + (last == "" && characters.Count == 0 ? "" : "the rest of the inputs\n");
 
         void Push (string name)
         {

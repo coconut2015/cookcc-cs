@@ -40,7 +40,7 @@ public class RandomPatternTest
             TheoryData<int, string> seeds = [];
             int[] range = (Environment.GetEnvironmentVariable ("COOKCC_RANDOM") ?? "1-3").Split ('-')
                 .Select (n => int.Parse (n, CultureInfo.InvariantCulture)).ToArray ();
-            for (int seed = range[0]; seed <= range[1]; ++seed)
+            foreach (int seed in Enumerable.Range (range[0], range[1] - range[0] + 1))
             {
                 seeds.Add (seed, "compressed");
                 seeds.Add (seed, "ecs");
@@ -90,7 +90,6 @@ public class RandomPatternTest
             {
                 string input = Input (random);
                 string expected = Read (states[state], input);
-                string rules = string.Join ("\n", states[state].Select (r => (r.NoCase ? "NoCase " : "") + r));
                 lexer.Set ("Text", input);
                 Check (0);
                 lexer.Set ("Text", null!);
@@ -102,7 +101,12 @@ public class RandomPatternTest
                 void Check (int size)
                 {
                     string found = lexer.Run (new StringReader (input), size);
-                    Assert.True (expected == found, $"""
+                    if (expected == found)
+                    {
+                        return;
+                    }
+                    string rules = string.Join ("\n", states[state].Select (r => (r.NoCase ? "NoCase " : "") + r));
+                    Assert.Fail ($"""
                         seed {seed}, {table}, state {state}, buffer size {size}
                         rules:
                         {rules}
