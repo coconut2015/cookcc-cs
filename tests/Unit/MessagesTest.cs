@@ -65,7 +65,9 @@ public class MessagesTest
         ("007", "[TokenGroup] has no effect here: it goes on a constant of the token enum", "class G { [«TokenGroup»] int a; }"),
         ("007", "[TokenName] has no effect", "class G { [«TokenName (\"a\")»] int a; }"),
 
-        ("010", "LexerTable must be \"compressed\", \"ecs\" or \"full\", not \"fast\"",
+        ("010", "LexerTable must be \"compressed\" or \"ecs\", not \"full\"",
+            "[CookCCOption (LexerTable = «\"full\"»)] partial class G { }"),
+        ("010", "LexerTable must be \"compressed\" or \"ecs\", not \"fast\"",
             "[CookCCOption (LexerTable = «\"fast\"»)] partial class G { }"),
         ("010", "ParserTable must be \"compressed\" or \"ecs\", not \"full\"",
             "[CookCCOption (LineMode = true, ParserTable = «\"full\"»)] partial class G { }"),

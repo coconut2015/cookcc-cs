@@ -37,8 +37,8 @@ The lexer
 - The generated ``YyWrap ()`` only returns true. The one of a Java grammar with annotations goes back to the input before
   ``yyPushInput ()``. In C#, do that in the action for ``<<EOF>>``: see :doc:`../guide/inputs`.
 - ``IsBol ()`` and ``SetBol ()`` need the option ``Bol``. ``^`` in patterns does not.
-- The table format ``"full"`` is the same as ``"ecs"``: with Unicode it would be very large, and not faster. There is no option
-  for the end-of-buffer marker either.
+- There is no table format ``"full"``. Java has it for byte lexers only: for Unicode it would be very large, and not faster
+  than ``"ecs"``. There is no option for the end-of-buffer marker either.
 
 The parser
 ----------

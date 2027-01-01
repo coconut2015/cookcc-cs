@@ -217,15 +217,14 @@ public class GrammarTablesTest : GrammarBuilderTest
     [Theory]
     [InlineData ("compressed", "compressed")]
     [InlineData ("ecs", "ecs")]
-    [InlineData ("full", "ecs")]
+    [InlineData ("ecs", "compressed")]
     public void Options (string lexerTable, string parserTable)
     {
         XtxFile tables = Tables ($"[CookCCOption (LexerTable = \"{lexerTable}\", ParserTable = \"{parserTable}\", LineMode = true, "
             + "Bol = true, Start = \"t\")] partial class G { [Lex (\"^a\", State = \"INITIAL, B\")] [Lex (\"A\", NoCase = true, State = \"C\")] "
             + "void L () { } [Rule (\"s\", \"'a'\")] void S () { } [Rule (\"t\", \"s\")] void T () { } }");
 
-        // "full" is no faster for Unicode, so it means "ecs"
-        Assert.Equal (lexerTable == "full" ? "ecs" : lexerTable, tables.Lexer!.Table);
+        Assert.Equal (lexerTable, tables.Lexer!.Table);
         Assert.Equal (parserTable, tables.Parser!.Table);
         Assert.True (tables.Lexer.LineMode);
         Assert.True (tables.Lexer.Bol);

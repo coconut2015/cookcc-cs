@@ -295,7 +295,7 @@ internal sealed partial class ClassReader
             Report (Messages.UnknownStart, NamedSyntax (_option, "Start"), start);
         }
         return new GrammarOptions (
-            Choice ("LexerTable", "compressed", "ecs", "full"),
+            Choice ("LexerTable", "compressed", "ecs"),
             Choice ("ParserTable", "compressed", "ecs"),
             Flag (_option, "LineMode"),
             Flag (_option, "Position"),

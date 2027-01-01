@@ -96,6 +96,7 @@ public class XtxReaderTest
     [InlineData ("name=\"next\" size=\"4\"", "name=\"other\" size=\"4\"", "no array \"next\"")]
     [InlineData ("name=\"reverse\"", "name=\"other\"", "no array \"reverse\"")]
     [InlineData ("lexer table=\"ecs\"", "lexer table=\"small\"", "unknown table \"small\"")]
+    [InlineData ("lexer table=\"ecs\"", "lexer table=\"full\"", "unknown table \"full\"")]
     [InlineData ("lexer table=\"ecs\"", "lexer table=\"compressed\"", "no array \"base\"")]
     [InlineData ("lexer table=\"ecs\"", "lexer table=\"small\"", "which is not a mistake in the grammar: ")]
     [InlineData ("parser table=\"ecs\"", "parser table=\"full\"", "unknown table \"full\"")]

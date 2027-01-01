@@ -54,10 +54,7 @@ internal static class AttributeSource
             [global::System.AttributeUsage (global::System.AttributeTargets.Class)]
             internal sealed class CookCCOptionAttribute : global::System.Attribute
             {
-                /// <summary>
-                /// The format of the lexer tables: "compressed" (the default) is small and "ecs" is fast. "full" means the
-                /// same as "ecs": with a column for each Unicode character, it would be large and not faster.
-                /// </summary>
+                /// <summary>The format of the lexer tables: "compressed" (the default) is small and "ecs" is fast.</summary>
                 public string LexerTable { get; set; } = "compressed";
 
                 /// <summary>The format of the parser tables: "compressed" (the default) or "ecs".</summary>
