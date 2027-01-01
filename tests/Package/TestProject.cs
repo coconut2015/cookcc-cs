@@ -221,6 +221,8 @@ internal sealed class TestProject : IDisposable
         }
         info.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
         info.Environment["DOTNET_NOLOGO"] = "true";
+        // a build that cannot reach this server says so in its output, and a server would stay after the tests
+        info.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
         info.Environment["COOKCC_JAR"] = jar ?? "";
         using Process process = Process.Start (info)!;
         Task<string> error = process.StandardError.ReadToEndAsync ();
