@@ -95,6 +95,8 @@ internal static class ApiTemplate
         // the tokens that come next, the first one last; there is more than one only after a syntax error
         private YySymbol[] _yyLookaheads = new YySymbol[2];
         private int _yyLookaheadCount;
+        // the captured tokens before the next token; YyLex () can throw before it returns that one
+        private global::System.Collections.Generic.List<(int Token, object? Value)>? _yyCaptured;
         // the place in the stack before the first symbol of the current rule
         private int _yyRuleBase;
         %if position
@@ -933,6 +935,7 @@ internal static class ApiTemplate
             global::System.Array.Clear (_yyLookaheads);
             _yyStackSize = 0;
             _yyLookaheadCount = 0;
+            _yyCaptured = null;
             _yyRuleBase = 0;
         }
         %if position

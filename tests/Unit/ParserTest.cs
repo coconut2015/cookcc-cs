@@ -466,6 +466,107 @@ public class ParserTest
             .Replace ("ENDED", "The parse has ended. Call Reset () before another one."), Run (parser, "1;|2|13;|3;"));
     }
 
+    /// <summary>
+    /// The input throws between its parts, and the next YyParse () goes on. Each symbol still has all captured tokens before it.
+    /// A '^' calls Reset () after the exception instead, and the next input has none of them.
+    /// </summary>
+    [Theory]
+    [InlineData ("#a\nx;", "x[#a] ;[] =0")]
+    [InlineData ("#a\n |x;", "THROWN x[#a] ;[] =0")]
+    [InlineData ("#a\n |#b\nx;", "THROWN x[#a #b] ;[] =0")]
+    [InlineData ("#a\n#b\n |#c\n ||#d\nx;", "THROWN THROWN THROWN x[#a #b #c #d] ;[] =0")]
+    [InlineData ("#a\nx |;", "THROWN x[#a] ;[] =0")]
+    [InlineData ("x #a\n |#b\n; #c\n |y;", "THROWN THROWN x[] ;[#a #b] y[#c] ;[] =0")]
+    // the action of '!' throws
+    [InlineData ("#a\n!#b\nx;", "THROWN x[#a #b] ;[] =0")]
+    [InlineData ("#a\n |^x;", "THROWN x[] ;[] =0")]
+    [InlineData ("#a\n |^#b\nx;", "THROWN x[#b] ;[] =0")]
+    [InlineData ("x #a\n |^y #b\n;", "THROWN y[] ;[#b] =0")]
+    public void CapturedTokensAfterAnException (string input, string expected)
+    {
+        foreach (string options in new[] { "", "Position = true, ParserTable = \"ecs\"" })
+        {
+            GeneratedLexer parser = Parser ("""
+                private sealed class Parts (string text) : System.IO.TextReader
+                {
+                    private readonly System.Collections.Generic.Queue<string> _parts = new (text.Split ('|'));
+                    private bool _isStarted;
+                    public override int Read (char[] buffer, int index, int count)
+                    {
+                        if (_parts.Count == 0) return 0;
+                        if (_isStarted) { _isStarted = false; throw new FormatException (); }
+                        string part = _parts.Dequeue ();
+                        _isStarted = _parts.Count > 0;
+                        part.CopyTo (0, buffer, index, part.Length);
+                        return part.Length > 0 ? part.Length : Read (buffer, index, count);
+                    }
+                }
+                [CookCCToken] enum T { WORD = 256, COMMENT, SPACE }
+                [Lex ("[a-z]", Token = T.WORD)] [Lex ("#[a-z]\\n", Token = T.COMMENT)] string Text () => YyText ().Trim ();
+                [Lex (" ", Token = T.SPACE)] void Space () { }
+                [Lex (";")] int Semicolon () => ';';
+                [Lex ("!")] void Fail () => throw new FormatException ();
+                [Lex ("<<EOF>>", Token = "$")] void End () { }
+                [Ignore (T.SPACE, Capture = new object[] { T.COMMENT })] [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
+                [Rule ("stmt", "WORD ';'")] void Statement (string word, object? semicolon) => Console.Write ($"{word}[{Captured (1)}] ;[{Captured (2)}] ");
+                string Captured (int arg) => string.Join (" ", GetCapturedTerminals (arg).Select (t => t.Token == (int)T.COMMENT ? t.Value : "?"));
+                public static void Run (Lexer parser, System.IO.TextReader input)
+                {
+                    string[] inputs = input.ReadToEnd ().Split ('^');
+                    parser.SetInput (new Parts (inputs[0]));
+                    while (true)
+                    {
+                        try
+                        {
+                            Console.Write ("=" + parser.YyParse ());
+                            return;
+                        }
+                        catch (FormatException)
+                        {
+                            Console.Write ("THROWN ");
+                            if (inputs.Length > 1)
+                            {
+                                parser.Reset ();
+                                parser.SetInput (new Parts (inputs[1]));
+                            }
+                        }
+                    }
+                }
+                """, options);
+
+            Assert.Equal (expected, Run (parser, input));
+        }
+    }
+
+    /// <summary>The same with a YyLex () of the user, which throws once at each 0.</summary>
+    [Fact]
+    public void CapturedTokensAfterAnExceptionWithoutALexer ()
+    {
+        GeneratedLexer parser = Parser ("""
+            private string _text = "";
+            private int _place;
+            int YyLex ()
+            {
+                if (_place == _text.Length) return 0;
+                char c = _text[_place++];
+                return c == '0' ? throw new FormatException () : c;
+            }
+            object? YyValue () => _text[_place - 1];
+            [Ignore (' ', Capture = new object[] { '#', '%' })] [Rule ("s", "'x'")] void S () =>
+                Console.Write (string.Join (" ", GetCapturedTerminals (1).Select (t => t.Token + ":" + t.Value)));
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                parser._text = input.ReadToEnd ();
+                while (true)
+                {
+                    try { Console.Write ("=" + parser.YyParse ()); return; } catch (FormatException) { Console.Write ("THROWN "); }
+                }
+            }
+            """);
+
+        Assert.Equal ("THROWN THROWN 35:# 37:% 35:#=0", Run (parser, "# 0%0#x"));
+    }
+
     /// <summary>Everything that the parser calls would change the stacks under it.</summary>
     [Theory]
     [InlineData ("YyParse ()", "1;")]
