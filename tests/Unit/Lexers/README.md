@@ -7,8 +7,8 @@ a time.
 
 What is different from CookCC:
 
-- Left out: the tests of byte lexers, of debug output, of the messages of CookCC, and `compress`, which looks at
-  CookCC's own tables.
+- Left out: the tests of byte lexers, of the table format `full`, of debug output, of the messages of CookCC, and
+  `compress`, which looks at CookCC's own tables.
 - `api/api.output` and `group/group.output` have other texts for the exceptions.
 - `fastwc/test.input` is the start of the original, which has 5 MB. The expected counts of lines, words and characters
   were made with Python.

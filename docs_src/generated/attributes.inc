@@ -20,7 +20,7 @@ Goes on a class.
    * - ``LexerTable``
      - ``string``
      - ``"compressed"``
-     - The format of the lexer tables: "compressed" (the default) is small and "ecs" is fast. "full" means the same as "ecs": with a column for each Unicode character, it would be large and not faster.
+     - The format of the lexer tables: "compressed" (the default) is small and "ecs" is fast.
    * - ``ParserTable``
      - ``string``
      - ``"compressed"``

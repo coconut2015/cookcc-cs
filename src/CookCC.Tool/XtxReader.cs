@@ -131,7 +131,6 @@ internal sealed class XtxReader
         string table = Text (element, "table");
         CheckArrays (element, arrays, table switch
         {
-            "full" => ["accept", "next"],
             "ecs" => ["accept", "ecs", "next"],
             // CookCC can leave out "default", but only lexers for bytes have been seen without it, and the tool always
             // asks for Unicode

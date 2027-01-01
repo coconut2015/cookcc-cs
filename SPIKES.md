@@ -240,7 +240,7 @@ With the usual buffer of 4096 characters, the numbers for `-eob off`, `ecs` and 
 
 - **The end-of-buffer marker is not used.** It saves a test for each character in Java, but in C# the test of the loop
   is also the bounds check of the span, so there is nothing to save. The tool always runs CookCC with `-eob off`.
-- **`full` means `ecs`.** With a column for each of the 65536 characters it is not faster, and it took 100 MB here. It
+- **There is no `full` table.** With a column for each of the 65536 characters it is not faster, and it took 100 MB here. It
   had to be made at startup too, since the source cannot hold it.
 - `ecs` is about twice as fast as `compressed`. For this lexer, the generated file has 260 KB with `ecs` and 192 KB with
   `compressed`; 131 KB of both are the character classes.
