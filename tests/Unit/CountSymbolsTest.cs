@@ -41,7 +41,7 @@ public class CountSymbolsTest
     [InlineData ("a (b | c d)", 2)]
     [InlineData ("((a | b c) d) e", 3)]
     [InlineData ("(a (b | c) d | e) f", 2)]
-    [InlineData ("(a b) c | d (e f) g", 4)]
+    [InlineData ("(a b) c | d (e f) g", 1)]
     [InlineData ("(a | (b c)) d", 2)]
     [InlineData ("(a | b (c d)) e", 2)]
     [InlineData ("'(' a ')'", 3)]
@@ -53,8 +53,15 @@ public class CountSymbolsTest
     [InlineData ("(a | ) b", -1)]
     [InlineData ("(| a) b", -1)]
     [InlineData ("(a | | b) c", -1)]
-    [InlineData ("a | b c d | e f", 3)]
-    [InlineData ("a b |", 2)]
+    [InlineData ("a | b c d | e f", 1)]
+    [InlineData ("a b c | d", 1)]
+    [InlineData ("a? | (b | c d)+", 1)]
+    [InlineData ("(a b) | 'c'", 1)]
+    [InlineData ("(a b | c)", 1)]
+    [InlineData ("a b |", -1)]
+    [InlineData ("| a", -1)]
+    [InlineData ("a | | b", -1)]
+    [InlineData ("|", -1)]
     [InlineData ("(a", -1)]
     [InlineData ("a)", -1)]
     [InlineData ("'a", -1)]
@@ -64,6 +71,20 @@ public class CountSymbolsTest
     [InlineData ("1", -1)]
     public void Counts (string rhs, int expected)
     {
-        Assert.Equal (expected, ClassReader.CountSymbols (rhs));
+        Assert.Equal (expected, ClassReader.CountSymbols (rhs, out _));
+    }
+
+    [Theory]
+    [InlineData ("a b | c", true)]
+    [InlineData ("(a | b) c | d", true)]
+    [InlineData ("a", false)]
+    [InlineData ("(a | b) c", false)]
+    [InlineData ("a '|' b", false)]
+    [InlineData ("a |", false)]
+    public void IsChoice (string rhs, bool expected)
+    {
+        ClassReader.CountSymbols (rhs, out bool isChoice);
+
+        Assert.Equal (expected, isChoice);
     }
 }

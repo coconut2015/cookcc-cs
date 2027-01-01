@@ -103,12 +103,6 @@ internal sealed class SymbolValues
         ParameterModel parameter = method.Parameters[index];
         SourceRange place = places["r" + production.Id![1..]];
         int arg = rule.Args[index];
-        if (arg > production.Symbols.Length)
-        {
-            messages.Add (Message (Messages.ArgumentMissing, place, parameter.Name, method.Name, Number (arg),
-                Number (production.Symbols.Length)));
-            return;
-        }
         int symbol = production.Symbols[arg - 1];
         List<Source> sources = Sources (symbol);
         if (sources.Count == 0)

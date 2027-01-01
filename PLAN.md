@@ -31,15 +31,15 @@ tell each step is done.
 | 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` uses pre-multiplied rows, as in Java and C++, and **`full` means `ecs`**: for Unicode it is not faster and much larger (SPIKES.md, M4). The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
 | 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types has only the `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). `object` takes every value, and `T?` takes the value type `T`. A symbol that can have no value needs a parameter that can be null. Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0 and M5 |
-| 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | decided by the owner; **to be looked at again after M6** |
+| 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | owner; confirmed on 2026-12-31 |
 | 12 | Test library | xUnit. | proposed |
 | 13 | Templates | **Scriban** writes the lexer and the parser in the tool, and not the API in the source generator (DESIGN.md, Templates). It adds about 60 ms to a run of the tool. | owner, 2026-12-19 |
 
 **Decision 11.** It is a feature in inner rules too, for example for a QUIT command. Only `int` itself counts:
 `int?`, `long`, `uint` and enums are values, and so is the `int` of a lexer action with a `Token`. But `int` is the
 natural type for a value in C#, so the mistake must not be silent. `int` in an inner rule gives no message, since it
-is allowed; a parameter that takes a symbol whose rules all return `int` is an error (COOKCC071). The owner wants to look at
-this rule again once M6 is done.
+is allowed; a parameter that takes a symbol whose rules all return `int` is an error (COOKCC071). The owner looked at
+it again on 2026-12-31 and kept it: the actions of a grammar typically return objects.
 
 ## 3. Scope of the first version (0.1)
 
@@ -236,8 +236,8 @@ What differs from Java, for the documentation in M7:
   `ASTListNode`, which says that the value is a list. All grammars of a project share the two classes, in the namespace
   `CookCC` (owner, 2026-12-19). They have no name, position or rule number, which Java's have. `x?` and `(x | y)` give the
   value of the symbol itself. A group that is the whole rule is no group: its symbols are those of the rule.
-- `Args` with a symbol that not every alternative of a rule has is an error (COOKCC072), and so is a symbol that no input
-  can match (COOKCC073).
+- A choice is one symbol, as in CookCC, also if it is the whole rule without parentheses. A parameter for a second one is an
+  error (COOKCC058). A symbol that no input can match is an error too (COOKCC073).
 - All tokens that the API gives or takes are the numbers of `YyLex ()`, so values of the enum if those are 256 or more.
 - An action cannot call `YyParse ()` or `Reset ()`. After the parse has ended, `YyParse ()` throws until `Reset ()` is called. An action or lexer that throws does not end
   the parse.

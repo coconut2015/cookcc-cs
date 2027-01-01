@@ -170,7 +170,7 @@ grammar:
       -:
         Method: 3
         Lhs: "other"
-        Rhs: "'\\'' | (LAST 'x')* int?"
+        Rhs: "('\\'' | (LAST 'x')*) int?"
         Args:
           -: 1
           -: 2
@@ -273,13 +273,13 @@ grammar:
       Range: Everything.cs(53,63,53,77)
     -:
       Part: "r0"
-      Range: Everything.cs(52,14,52,56)
+      Range: Everything.cs(52,14,52,58)
     -:
       Part: "r0.lhs"
       Range: Everything.cs(52,20,52,27)
     -:
       Part: "r0.rhs"
-      Range: Everything.cs(52,29,52,55)
+      Range: Everything.cs(52,29,52,57)
     -:
       Part: "m4.0"
       Range: Everything.cs(56,36,56,83)

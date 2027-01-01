@@ -147,11 +147,22 @@ public class ValueTypesTest : GrammarBuilderTest
         Assert.Empty (Errors ("[Rule (\"x\", \"'x'\")] int X () => 1; [Rule (\"s\", \"x\")] void Y () { }"));
     }
 
+    /// <summary>The compiler reports the Args, but only after the build step, which must not fail on them.</summary>
+    [Theory]
+    [InlineData ("")]
+    [InlineData ("'a'")]
+    [InlineData ("'a' 'b' | 'c'")]
+    [InlineData ("'a' 'b'")]
+    public void ArgsOfAWrongType (string rhs)
+    {
+        Assert.Empty (Errors ($"[Rule (\"s\", \"{rhs}\", Args = \"1\")] void S (object? a, object? b) {{ }}"));
+    }
+
+    /// <summary>A choice is one symbol, as in CookCC.</summary>
     [Fact]
     public void AlternativesOfDifferentLengths ()
     {
-        Assert.Equal (["error COOKCC072: The parameter 'b' of 'S' takes symbol 2, but an alternative of the rule has only 1"],
-            Errors ("[«Rule (\"s\", \"'a' 'b' | 'c'\")»] void S (object? a, object? b) { }"));
+        Assert.Empty (Errors ("[Rule (\"s\", \"'a' 'b' | 'c'\", Args = new[] { 1 })] void S (object? a) { }"));
         Assert.Empty (Errors ("[Rule (\"s\", \"'a' 'b' | 'c'\")] void S (object? a) { }"));
     }
 

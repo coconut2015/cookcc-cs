@@ -112,6 +112,9 @@
    * - COOKCC057
      - Error
      - A rule cannot have the character U+... here: a control character has to be a character token in quotes
+   * - COOKCC058
+     - Error
+     - A choice is one symbol, so this rule has only symbol 1: write a [Rule] for each alternative to pass their symbols
    * - COOKCC060
      - Error
      - The action '...' cannot be generic
@@ -142,9 +145,6 @@
    * - COOKCC071
      - Error
      - The parameter '...' of '...' gets no value: all rules of ... return int, which ends the parse. Return another type there, such as long
-   * - COOKCC072
-     - Error
-     - The parameter '...' of '...' takes symbol ..., but an alternative of the rule has only ...
    * - COOKCC073
      - Error
      - No input can match '...': every one of its rules leads back to it

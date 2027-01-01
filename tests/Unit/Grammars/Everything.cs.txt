@@ -49,7 +49,7 @@ namespace @namespace
 
             private bool YyWrap () => YyInputStackSize () == 0;
 
-            [Rule ("other", "'\\'' | (LAST 'x')* int?")]
+            [Rule ("other", "('\\'' | (LAST 'x')*) int?")]
             private (int A, string? B) Pair (object? @params, @event[]? list) => (1, null);
 
             [Rule ("all", "other+", Precedence = T.LAST)]
