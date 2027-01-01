@@ -274,19 +274,26 @@ internal sealed partial class ClassReader
         AddPosition (id + ".lhs", ArgumentSyntax (attribute, 0, "lhs"));
         AddPosition (id + ".rhs", ArgumentSyntax (attribute, 1, "rhs"));
         _rules.Add (new RuleModel (_methods.Count - 1, lhs, rhs,
-            new EquatableArray<int> (ReadArgs (attribute, method, CountSymbols (rhs))), token));
+            new EquatableArray<int> (ReadArgs (attribute, method, CountSymbols (rhs, out bool isChoice), isChoice)), token));
     }
 
-    private IEnumerable<int> ReadArgs (AttributeData attribute, IMethodSymbol method, int symbols)
+    private IEnumerable<int> ReadArgs (AttributeData attribute, IMethodSymbol method, int symbols, bool isChoice)
     {
         int count = method.Parameters.Length;
         TypedConstant constant = Named (attribute, "Args");
         ExpressionSyntax? syntax = NamedSyntax (attribute, "Args");
         if (constant.Kind != TypedConstantKind.Array || constant.IsNull)
         {
-            // an Args that the compiler reports is not "no Args"
-            bool wrong = syntax != null && constant.Kind != TypedConstantKind.Array;
-            if (!wrong && symbols >= 0 && count > symbols)
+            if (syntax != null && constant.Kind != TypedConstantKind.Array)
+            {
+                // The compiler reports this Args, but after the build step, which needs symbols that the rule has.
+                return Enumerable.Range (1, symbols >= 0 ? Math.Min (count, symbols) : count);
+            }
+            if (isChoice && count > 1)
+            {
+                Report (Messages.ChoiceSymbol, Syntax (attribute));
+            }
+            else if (symbols >= 0 && count > symbols)
             {
                 Report (Messages.TooManyParameters, Syntax (attribute), method.Name, Number (count), Number (symbols));
             }
@@ -299,7 +306,11 @@ internal sealed partial class ClassReader
         }
         for (int i = 0; i < args.Count; ++i)
         {
-            if (args[i] < 1 || (symbols >= 0 && args[i] > symbols))
+            if (isChoice && args[i] > 1)
+            {
+                Report (Messages.ChoiceSymbol, ElementSyntax (syntax, i));
+            }
+            else if (args[i] < 1 || (symbols >= 0 && args[i] > symbols))
             {
                 Report (Messages.ArgsRange, ElementSyntax (syntax, i), Number (args[i]), Number (Math.Max (symbols, 0)));
             }
@@ -308,14 +319,15 @@ internal sealed partial class ClassReader
     }
 
     /// <summary>
-    /// Counts the symbols on the right side of a rule: those of its longest alternative. A group with an operator and a choice
-    /// in parentheses are one symbol; CookCC ignores other parentheses, so each symbol inside counts.
+    /// Counts the symbols on the right side of a rule. A group with an operator and a choice are one symbol, also a choice
+    /// without parentheses, which is the whole right side; CookCC ignores other parentheses, so each symbol inside counts.
     /// </summary>
     /// <param name="rhs">the right side.</param>
+    /// <param name="isChoice">whether it is a choice without parentheses. Only if the rule is well formed.</param>
     /// <returns>the number, or -1 if the rule is not well formed, which CookCC reports.</returns>
-    public static int CountSymbols (string rhs)
+    public static int CountSymbols (string rhs, out bool isChoice)
     {
-        int most = 0;
+        isChoice = false;
         int count = 0;
         bool choice = false;
         // what comes before each open parenthesis: the number of symbols, and whether it is in a choice
@@ -351,18 +363,11 @@ internal sealed partial class ClassReader
                     choice = outerChoice;
                     break;
                 case '|':
-                    if (outer.Count == 0)
-                    {
-                        most = Math.Max (most, count);
-                    }
-                    else if (count == 0)
+                    if (count == 0)
                     {
                         return -1;
                     }
-                    else
-                    {
-                        choice = true;
-                    }
+                    choice = true;
                     count = 0;
                     break;
                 case char c when IsNameStart (c):
@@ -376,7 +381,12 @@ internal sealed partial class ClassReader
                     return -1;
             }
         }
-        return outer.Count == 0 ? Math.Max (most, count) : -1;
+        if (outer.Count > 0 || (choice && count == 0))
+        {
+            return -1;
+        }
+        isChoice = choice;
+        return choice ? 1 : count;
     }
 
     private static bool IsBeforeOperator (string rhs, int index)

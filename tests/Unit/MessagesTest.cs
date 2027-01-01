@@ -161,6 +161,12 @@ public class MessagesTest
         ("056", "[Ignore] takes", "[Ignore (Capture = new object[] { 'a', «null!» })] void L () { }"),
         ("057", "the character U+0001 here", "[Rule (\"a\", «\"'b' \\x1 'c'\"»)] void R () { }"),
         ("057", "the character U+000C here", "[Rule (\"a\", «\"b\\fc\"»)] void R () { }"),
+        ("058", "A choice is one symbol, so this rule has only symbol 1: write a [Rule] for each alternative",
+            "[«Rule (\"a\", \"A B | A\")»] void R (object a, object b) { }"),
+        ("058", "A choice is one symbol", "[Rule (\"a\", \"A B | B A\", Args = new[] { 1, «2» })] void R (object a, object b) { }"),
+        ("052", "There is no symbol 0", "[Rule (\"a\", \"A | B\", Args = [«0»])] void R (object a) { }"),
+        ("053", "'R' has 2 parameter(s), but the rule has 1 symbol(s)",
+            "[«Rule (\"a\", \"(A B | A)\")»] void R (object a, object b) { }"),
         ("057", "the character U+D800 here", "[Rule (\"a\", «\"'\\ud800'\"»)] void R () { }"),
 
         ("060", "'L' cannot be generic", "[Lex (\"a\")] void «L»<T> () { }"),

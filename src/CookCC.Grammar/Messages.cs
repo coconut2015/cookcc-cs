@@ -69,6 +69,7 @@ internal static class Messages
     public static readonly string IgnoreNothing = Add (55, "[Ignore] names no token");
     public static readonly string IgnoreToken = Add (56, "[Ignore] takes constants of the token enum and characters");
     public static readonly string RuleCharacter = Add (57, "A rule cannot have the character U+{0} here: a control character has to be a character token in quotes");
+    public static readonly string ChoiceSymbol = Add (58, "A choice is one symbol, so this rule has only symbol 1: write a [Rule] for each alternative to pass their symbols");
 
     // methods
     public static readonly string GenericMethod = Add (60, "The action '{0}' cannot be generic");
@@ -83,7 +84,6 @@ internal static class Messages
     // values, which only the build step checks, since CookCC has to take the rules apart first
     public static readonly string ArgumentType = Add (70, "The parameter '{0}' of '{1}' is '{2}', but symbol {3} of the rule, {4}, {5}");
     public static readonly string ArgumentInt = Add (71, "The parameter '{0}' of '{1}' gets no value: all rules of {2} return int, which ends the parse. Return another type there, such as long");
-    public static readonly string ArgumentMissing = Add (72, "The parameter '{0}' of '{1}' takes symbol {2}, but an alternative of the rule has only {3}");
     public static readonly string EndlessSymbol = Add (73, "No input can match '{0}': every one of its rules leads back to it");
     public static readonly string ArgumentNull = Add (74, "The parameter '{0}' of '{1}' is '{2}', but symbol {3} of the rule, {4}, can be null: it is '{5}' from '{6}'", DiagnosticSeverity.Warning);
 
