@@ -92,7 +92,8 @@ Each of these is one symbol of the rule, so it has one parameter. Parentheses wi
 ``x (y z)`` is the same as ``x y z``, with three parameters.
 
 A choice can be the whole rule too, with or without parentheses: ``x y | z`` is one symbol, as in the last line of the table.
-For a parameter for each of ``x`` and ``y``, write a ``[Rule]`` for each alternative.
+For a parameter for each of ``x`` and ``y``, write two rules: ``x y`` on a method with two parameters, and ``z`` on another
+method with one.
 
 ``ASTNode`` and ``ASTListNode`` are an ``IReadOnlyList<object?>``, and ``Get<T> (i)`` gets a value with its type.
 ``ASTListNode`` is a subclass, which says that the value is a list, so a parameter of type ``ASTNode`` takes both. A list of
