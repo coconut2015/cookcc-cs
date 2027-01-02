@@ -15,7 +15,7 @@ public partial class Errors
     private readonly List<string> _errors = [];
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private long Number () => long.Parse (YyText ());
+    private long Number () => long.Parse (YYText);
 
     [Lex (@"\+", Token = '+')]
     [Lex (";", Token = ';')]
@@ -36,11 +36,11 @@ public partial class Errors
 
     // begin errors
     [Rule ("statement", "error ';'")]
-    private void Wrong () => Console.WriteLine ($"skipped from column {YyGetColumn (1)} to {YyGetEndColumn (1)}");
+    private void Wrong () => Console.WriteLine ($"skipped from column {YYGetColumn (1)} to {YYGetEndColumn (1)}");
 
-    private bool YyParseError (int token)
+    private bool YYParseError (int token)
     {
-        string message = YyGetErrorMessage (token);
+        string message = YYGetErrorMessage (token);
         _errors.Add (message);
         Console.WriteLine (message);
         return false;

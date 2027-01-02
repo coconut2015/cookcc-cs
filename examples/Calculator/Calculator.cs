@@ -54,7 +54,7 @@ public partial class Calculator
     // ---- the lexer ----
 
     [Lex (@"{digit}+(\.{digit}+)?", Token = Token.NUMBER)]
-    private double Number () => double.Parse (YyText (), System.Globalization.CultureInfo.InvariantCulture);
+    private double Number () => double.Parse (YYText, System.Globalization.CultureInfo.InvariantCulture);
 
     [Lex ("print", Token = Token.PRINT)]
     [Lex (@"\+", Token = Token.PLUS)]
@@ -68,7 +68,7 @@ public partial class Calculator
     private void Symbol () { }
 
     [Lex (@"[A-Za-z_][A-Za-z_0-9]*", Token = Token.NAME)]
-    private string Name () => YyText ();
+    private string Name () => YYText;
 
     [Lex (@"[ \t\r\n]+")]
     [Lex ("\"//\".*")]
@@ -76,7 +76,7 @@ public partial class Calculator
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => Console.Error.WriteLine ($"line {YyLine ()}, column {YyColumn ()}: '{YyText ()}' is ignored");
+    private void Unknown () => Console.Error.WriteLine ($"line {YYLine}, column {YYColumn}: '{YYText}' is ignored");
 
     // ---- the parser ----
 

@@ -11,7 +11,7 @@ public partial class LexerAlone
     private void Comment () { }
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private long Number () => long.Parse (YyText ());
+    private long Number () => long.Parse (YYText);
 
     [Lex ("for/[ ]", Token = Token.KEY)]
     private void Key () { }
@@ -21,10 +21,10 @@ public partial class LexerAlone
     private Token Word () => Token.WORD;
 
     [Lex ("(?<name>[a-z]+)=")]
-    private void Assign () => Begin (VALUE);
+    private void Assign () => YYBegin (VALUE);
 
     [Lex ("x+/y*z", State = "VALUE")]
-    private void Value () => Begin (INITIAL);
+    private void Value () => YYBegin (INITIAL);
 
     [Lex (".|\\n", State = "INITIAL, VALUE")]
     private void Other () { }

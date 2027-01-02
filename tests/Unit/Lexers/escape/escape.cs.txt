@@ -9,25 +9,25 @@ public partial class Lexer
     [Lex (@"x\xff", NoCase = true)]
     private void L0 ()
     {
-        Console.WriteLine ("nocase: " + YyText ().Length);
+        Console.WriteLine ("nocase: " + YYText.Length);
     }
 
     [Lex (@"y[\376\377]+")]
     private void L1 ()
     {
-        Console.WriteLine ("octal: " + YyText ().Length);
+        Console.WriteLine ("octal: " + YYText.Length);
     }
 
     [Lex ("{dd}-{dd}")]
     private void L2 ()
     {
-        Console.WriteLine ("shortcut: " + YyText ());
+        Console.WriteLine ("shortcut: " + YYText);
     }
 
     [Lex (@".|\n")]
     private void L3 ()
     {
-        Console.WriteLine ("*" + (int)YyText ()[0] + "*");
+        Console.WriteLine ("*" + (int)YYText[0] + "*");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

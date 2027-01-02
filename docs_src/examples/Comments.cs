@@ -5,19 +5,19 @@ using CookCC;
 public partial class Comments
 {
     [Lex (@"\/\*")]
-    private void Start () => YyPushLexerState (COMMENT);
+    private void Start () => YYPushLexerState (COMMENT);
 
     [Lex (@"[^*]+|\*", State = "COMMENT")]
     private void Inside () { }
 
     [Lex (@"\*\/", State = "COMMENT")]
-    private void End () => YyPopLexerState ();
+    private void End () => YYPopLexerState ();
 
     [Lex ("<<EOF>>", Token = "$", State = "COMMENT")]
-    private void Open () => Console.WriteLine ($"line {YyLine ()}: the comment has no end");
+    private void Open () => Console.WriteLine ($"line {YYLine}: the comment has no end");
 
     [Lex (@".|\n")]
-    private void Other () => Echo ();
+    private void Other () => YYEcho ();
 
     [Lex ("<<EOF>>", Token = "$")]
     private void Finish () { }

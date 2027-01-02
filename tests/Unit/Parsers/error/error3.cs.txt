@@ -20,13 +20,13 @@ public partial class Lexer
     [Lex (@"[a-zA-Z_][a-zA-Z_0-9]*", Token = T.IDENTIFIER)]
     private string Identifier ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[();]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@"[ \t\r\n]")]
@@ -73,10 +73,10 @@ public partial class Lexer
     private void Restart ()
     {
         Console.WriteLine ("try to find ';' to restart");
-        YyClearError ();
+        YYClearError ();
     }
 
-    private bool YyParseError (int token)
+    private bool YYParseError (int token)
     {
         Console.WriteLine ("Custom error function");
         return false;

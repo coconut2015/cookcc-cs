@@ -29,9 +29,9 @@ public partial class JsonTokens
     public static int Count (string text)
     {
         JsonTokens lexer = new JsonTokens ();
-        lexer.SetInput (text);
+        lexer.YYSetInput (text);
         int count = 0;
-        while (lexer.YyLex () != 0)
+        while (lexer.YYLex () != 0)
         {
             ++count;
         }
@@ -56,5 +56,5 @@ public partial class JsonTokens
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => throw new FormatException (YyText ());
+    private void Unknown () => throw new FormatException (YYText);
 }

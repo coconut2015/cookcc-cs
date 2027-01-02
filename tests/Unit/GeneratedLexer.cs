@@ -74,7 +74,7 @@ internal sealed class GeneratedLexer
 
     /// <summary>
     /// Runs the lexer on an input: with a static method Run (lexer, input) of the class if there is one, else with one
-    /// call of YyParse () or YyLex ().
+    /// call of YYParse () or YYLex ().
     /// </summary>
     /// <param name="input">the input.</param>
     /// <param name="bufferSize">the size of the buffer, or 0 for the usual one.</param>
@@ -102,20 +102,20 @@ internal sealed class GeneratedLexer
             object lexer = Activator.CreateInstance (_type)!;
             if (bufferSize > 0)
             {
-                Call ("SetBufferSize", bufferSize);
+                Call ("YYSetBufferSize", bufferSize);
             }
             if (_type.GetMethod ("Run") is MethodInfo run)
             {
                 run.Invoke (null, [lexer, input]);
                 return;
             }
-            MethodInfo set = _type.GetMethods ().Single (m => m.Name == "SetInput" && m.GetParameters ()[0].ParameterType == typeof (TextReader));
+            MethodInfo set = _type.GetMethods ().Single (m => m.Name == "YYSetInput" && m.GetParameters ()[0].ParameterType == typeof (TextReader));
             set.Invoke (lexer, set.GetParameters ().Length == 1 ? [input] : [input, null]);
-            if (_type.GetMethod ("YyParse") == null)
+            if (_type.GetMethod ("YYParse") == null)
             {
-                Call ("YyLex");
+                Call ("YYLex");
             }
-            else if ((int)Call ("YyParse")! > 0)
+            else if ((int)Call ("YYParse")! > 0)
             {
                 // as the main method of a Java parser
                 Console.Error.WriteLine ("parser: fatal error!");

@@ -7,8 +7,8 @@ public partial class Lexer
 {
     public static void Run (Lexer lexer, TextReader input)
     {
-        lexer.SetInput (input);
-        while (lexer.YyLex () != 0)
+        lexer.YYSetInput (input);
+        while (lexer.YYLex () != 0)
         {
         }
     }
@@ -16,14 +16,14 @@ public partial class Lexer
     [Lex ("^[a-z]")]
     private int L0 ()
     {
-        Console.WriteLine ("first " + YyText ());
+        Console.WriteLine ("first " + YYText);
         return 1;
     }
 
     [Lex ("[a-z]")]
     private int L1 ()
     {
-        Console.WriteLine ("word " + YyText ());
+        Console.WriteLine ("word " + YYText);
         return 2;
     }
 
@@ -42,7 +42,7 @@ public partial class Lexer
     [Lex (".")]
     private void L4 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

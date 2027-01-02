@@ -7,13 +7,13 @@ public partial class Lexer
     [Lex ("f/<<EOF>>")]
     private void L0 ()
     {
-        Console.Write ("*" + YyText () + "*");
+        Console.Write ("*" + YYText + "*");
     }
 
     [Lex (@".|\n")]
     private void L1 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

@@ -29,7 +29,7 @@ tell each step is done.
 | 6 | Attribute names | `Lex`, `Rule`, `Shortcut`, ... as in Java, without a prefix, in the namespace **`CookCC`**. A clash is solved with `using` or a full name. | confirmed: M0 found nothing against it |
 | 7 | Where the attributes are defined | The source generator adds them to the project as `internal` types **marked `[Embedded]`**, so a built program needs no CookCC assembly and `InternalsVisibleTo` causes no warnings. | changed, M0 |
 | 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` uses pre-multiplied rows, as in Java and C++, and **there is no `full`** (owner, 2027-01-01): for Unicode it is not faster and much larger (SPIKES.md, M4), and CookCC refuses it for Unicode in Java too. The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
-| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types has only the `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
+| 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types has only the `object?`. `YYGetValue (n)` still returns `object?`. | confirmed, M0 |
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). `object` takes every value, and `T?` takes the value type `T`. A symbol that can have no value needs a parameter that can be null. Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0 and M5 |
 | 11 | Rules that return `int` | An `int` is a value, as any other type. `Value = false` in the `[Rule]` **ends the parse** with that number. In CookCC and cookcc-cpp, an `int` always ends the parse. See below. | owner, 2027-01-01 |
 | 12 | Test library | xUnit. | proposed |
@@ -50,7 +50,7 @@ In:
 - Attributes: `CookCCOption`, `CookCCToken`, `TokenGroup`, `TokenName`, `Shortcut`, `Lex`, `Rule`,
   `Ignore`, repeated as often as needed. `Token` takes an enum constant.
 - Lexer: `char` (Unicode) lexers, the table formats, lexer states, `^`, `<<EOF>>`, fixed and variable
-  trailing context, named groups, line mode, `YyWrap`, push and pop of inputs. Input from a
+  trailing context, named groups, line mode, `YYWrap`, push and pop of inputs. Input from a
   `TextReader` or a `string`.
 - Parser: both table formats, error recovery, the extended grammar (`?`, `*`, `+`, `|`, groups),
   typed values, `Args`, ignore and capture lists, default syntax error messages.
@@ -89,7 +89,7 @@ Each milestone ends with its tests passing on Windows and in CI.
 
 Small programs in `spikes/` and a `SPIKES.md` with what they show:
 
-1. **Both parts in one compilation.** The generator declares `public partial int YyLex ();`, and
+1. **Both parts in one compilation.** The generator declares `public partial int YYLex ();`, and
    leaves out its throwing body when the build step's file has one. Check it in Visual Studio,
    VS Code and `dotnet build`: no duplicate or missing member in any order of events, such as a deleted
    generated file or the very first build.
@@ -140,13 +140,15 @@ What differs from the Java annotations, for the documentation in M7:
   enum has character tokens only.
 - The token enum is the one that `TokenClass` names, or the nested one with `[CookCCToken]`; not the first nested enum.
   It cannot be inside a generic class, since C# does not allow its constants in attributes there.
-- A lexer state is a constant in the class (`Begin (COMMENT)`), so a wrong name does not compile. The text form exists too.
-- `YyText ()` is an empty string at the end of the input, not null.
+- All generated members start with `YY`, also those without a prefix in Java, such as `YYBegin ()` and `YYReset ()`. Simple
+  values are properties, such as `YYText` and `YYLine`, and `yyText (name)` is `YYGroupText (name)` (owner, 2027-01-01).
+- A lexer state is a constant in the class (`YYBegin (COMMENT)`), so a wrong name does not compile. The text form exists too.
+- `YYText` is an empty string at the end of the input, not null.
 - A lexer action without a `Token` must return `void`, `int` or the token enum.
-- `YyWrap`, `YyParseError`, and in a class without patterns `YyLex` and `YyValue`, are replaced by a method of the same name
+- `YYWrap`, `YYParseError`, and in a class without patterns `YYLex` and `YYValue`, are replaced by a member of the same name
   in the class, not by overriding. They are not virtual.
-- A lexer state cannot have the name of a generated method, such as `Echo`, since it is a constant.
-- `IsBol ()` and `SetBol ()` need the option `Bol`. `^` in patterns does not.
+- A lexer state cannot have the name of a generated member, such as `YYEcho`, since it is a constant.
+- `YYIsBol` and `YYSetBol ()` need the option `Bol`. `^` in patterns does not.
 - Left out: debug methods, `getStateString`, `open` and `main`.
 
 ### M3. `.xcc` out, XTX in
@@ -177,7 +179,7 @@ What was found, for the parts after it and for the documentation:
   cannot have characters. So an operator with a precedence needs a token; CookCC's hint "declare the precedence of '+'"
   means that.
 - **Numbers of tokens.** CookCC numbers the tokens from 256, whatever the values of the enum are. Constants in attributes and
-  actions that return the enum do not need the values. An action that returns `int`, and `YyLex ()` of a lexer or
+  actions that return the enum do not need the values. An action that returns `int`, and `YYLex ()` of a lexer or
   a parser alone, give a token as a number: 0 is the end of the input, 1 to 255 are characters and the rest are values
   of the enum. So there the values must be 256 or more (COOKCC032), and the code of M4 has to translate them.
 - CookCC's messages have ids by their kind, COOKCC101 to COOKCC129, and are one line each, so that an editor shows all of it.
@@ -191,7 +193,7 @@ What was found, for the parts after it and for the documentation:
 - Port CookCC's Java lexer tests (`tests/java/lexer/`) and compare with what the Java lexer printed.
   Run each with small buffers as well, and with `string` input.
 - Generated code compiles with nullable checks on and all warnings as errors, under the newest SDK too.
-- Negative tests: the misuse of each API method (`YyPopInput ()` without an input, `YyText ("x")` with an
+- Negative tests: the misuse of each API method (`YYPopInput ()` without an input, `YYGroupText ("x")` with an
   unknown group), no input set, no match, empty input.
 
 Done when: the ported tests pass in every table format on .NET 8 and the newest .NET.
@@ -200,15 +202,15 @@ What differs from Java, for the documentation in M7:
 
 - An action for `<<EOF>>` without a token ends the input, unless it gives the lexer more to read or changes the lexer
   state. In Java it would be called for ever.
-- `YyLex ()` gives the values of the token enum if all of them are 256 or more, and else CookCC's numbers. An action
+- `YYLex ()` gives the values of the token enum if all of them are 256 or more, and else CookCC's numbers. An action
   that returns the enum can return `0` for the end of the input if the values are 256 or more.
-- After an action changed the input (`YyPushInput`, `YyPopInput`, `YyResetBuffer`), and in `YyWrap ()`, `YyText ()` is empty.
+- After an action changed the input (`YYPushInput`, `YYPopInput`, `YYResetBuffer`), and in `YYWrap ()`, `YYText` is empty.
 - There is no end-of-buffer marker (`-eob off`): it would make the loop slower in C#.
 
 ### M5. Parser code
 
 - The parser after the Java template, typed values, error recovery, the extended grammar, ignore and
-  capture lists, `YyGetErrorMessage`, `YyGetExpectedTokens`.
+  capture lists, `YYGetErrorMessage`, `YYGetExpectedTokens`.
 - Values of `*`, `+` and groups: a list type generated into the class, with typed access. Choose its
   shape against cookcc's `ASTListNode` and cookcc-cpp's `YYNode`.
 - `Position` in the lexer and the parser, with error messages that start with the line and column.
@@ -218,7 +220,7 @@ What differs from Java, for the documentation in M7:
   an inner rule, which ends the parse early with its number; 0 as the number; a symbol with such a rule and one with a
   value, which is fine. A parameter for a symbol whose rules all end the parse is an error at the parameter.
 - Negative tests: each type error of decision 10, a symbol whose value can never be made, syntax errors with
-  and without recovery, dropping the lookahead twice, a second `YyParse ()`.
+  and without recovery, dropping the lookahead twice, a second `YYParse ()`.
 
 Done when: the ported tests pass in both table formats, and README's example compiles and runs.
 
@@ -236,12 +238,12 @@ What differs from Java, for the documentation in M7:
   value of the symbol itself. A group that is the whole rule is no group: its symbols are those of the rule.
 - A choice is one symbol, as in CookCC, also if it is the whole rule without parentheses. A parameter for a second one is an
   error (COOKCC058). A symbol that no input can match is an error too (COOKCC073).
-- All tokens that the API gives or takes are the numbers of `YyLex ()`, so values of the enum if those are 256 or more.
-- An action cannot call `YyParse ()` or `Reset ()`. After the parse has ended, `YyParse ()` throws until `Reset ()` is called. An action or lexer that throws does not end
+- All tokens that the API gives or takes are the numbers of `YYLex ()`, so values of the enum if those are 256 or more.
+- An action cannot call `YYParse ()` or `YYReset ()`. After the parse has ended, `YYParse ()` throws until `YYReset ()` is called. An action or lexer that throws does not end
   the parse.
-- `GetCapturedTerminals` gives an empty list if there are none, not null.
-- `GetSymbolName` is for tokens only.
-- `YySetValue ()` works in lexer actions too, for an action that returns the token as a number.
+- `YYGetCapturedTerminals` gives an empty list if there are none, not null.
+- `YYGetSymbolName` is for tokens only.
+- `YYSetValue ()` works in lexer actions too, for an action that returns the token as a number.
 - The slots of popped symbols are cleared, as in Java.
 
 ### M6. The NuGet package

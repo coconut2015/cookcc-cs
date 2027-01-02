@@ -8,19 +8,19 @@ public partial class Chunks
     private readonly Queue<string> _next = new (["cd e", "", "f\n"]);
 
     [Lex ("[a-z]+")]
-    private void Word () => Console.WriteLine (YyText ());
+    private void Word () => Console.WriteLine (YYText);
 
     [Lex (@"\n|.")]
     [Lex ("<<EOF>>", Token = "$")]
     private void Skip () { }
 
-    private bool YyWrap ()
+    private bool YYWrap ()
     {
         if (_next.Count == 0)
         {
             return true;
         }
-        SetInput (_next.Dequeue ());
+        YYSetInput (_next.Dequeue ());
         return false;
     }
 }

@@ -49,30 +49,30 @@ public class RandomPositionTest
             void End ()
             {
                 Token ();
-                if (YyInputStackSize () > 0) Pop ();
+                if (YYInputStackSize > 0) Pop ();
                 Print ("after", "");
             }
 
-            // stops if the input is still there, or YyWrap () would go on for ever
+            // stops if the input is still there, or YYWrap () would go on for ever
             void Pop ()
             {
-                int size = YyInputStackSize ();
-                YyPopInput ();
-                if (YyInputStackSize () != size - 1) throw new InvalidOperationException ("YyPopInput () did not remove the input.");
+                int size = YYInputStackSize;
+                YYPopInput ();
+                if (YYInputStackSize != size - 1) throw new InvalidOperationException ("YYPopInput () did not remove the input.");
             }
 
             [Lex ("#(inner|last|f[1-3]);")]
             void Include ()
             {
                 Token ();
-                string name = YyText ()[1..^1];
-                if (IsText) YyPushInput (Inputs[name], name); else YyPushInput (new System.IO.StringReader (Inputs[name]), name);
+                string name = YYText[1..^1];
+                if (IsText) YYPushInput (Inputs[name], name); else YYPushInput (new System.IO.StringReader (Inputs[name]), name);
                 Print ("after", "");
             }
 
             // back to one or two characters
             [Lex (@"@(.|\n){3}")]
-            void Less () { YyLess (YyText ()[1] == '\n' ? 2 : 1); Token (); }
+            void Less () { YYLess (YYText[1] == '\n' ? 2 : 1); Token (); }
 
             [Lex (@"[0-9]+/\n[a-z]")]
             [Lex ("\"%%\"/(\\n)*[0-9]")]
@@ -87,7 +87,7 @@ public class RandomPositionTest
             [Lex ("<<EOF>>", Token = "$")]
             void Eof () => Token ("return");
 
-            void Token (string kind = "token") => Print (kind, YyText ());
+            void Token (string kind = "token") => Print (kind, YYText);
 
             void Print (string kind, string text)
             {
@@ -96,23 +96,23 @@ public class RandomPositionTest
 
             string Position ()
             {
-                return $"{YyInputName ()} {YyLine ()} {YyColumn ()} {YyOffset ()} {YyEndLine ()} {YyEndColumn ()} {YyEndOffset ()}";
+                return $"{YYInputName} {YYLine} {YYColumn} {YYOffset} {YYEndLine} {YYEndColumn} {YYEndOffset}";
             }
 
-            bool YyWrap ()
+            bool YYWrap ()
             {
-                if (YyInputStackSize () == 0) return true;
+                if (YYInputStackSize == 0) return true;
                 Pop ();
                 return false;
             }
 
             public static void Run (Lexer lexer, System.IO.TextReader input)
             {
-                if (IsText) lexer.SetInput (Inputs["main"], "main"); else lexer.SetInput (input, "main");
+                if (IsText) lexer.YYSetInput (Inputs["main"], "main"); else lexer.YYSetInput (input, "main");
                 bool more;
                 do
                 {
-                    more = lexer.YyLex () != 0;
+                    more = lexer.YYLex () != 0;
                     // the position is still there after the call
                     lexer.Print ("call", "");
                 }
@@ -183,7 +183,7 @@ public class RandomPositionTest
         }
     }
 
-    // Writes what the output has to be. Only the texts of the tokens come from the output, and whether YyLex () returned them.
+    // Writes what the output has to be. Only the texts of the tokens come from the output, and whether YYLex () returned them.
     private static string Expect (string output, Dictionary<string, string> inputs)
     {
         // the characters that are left, each with its input and offset

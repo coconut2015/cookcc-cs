@@ -21,7 +21,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace CookCC.Tool;
 
 /// <summary>
-/// Writes <c>YyParse ()</c>, the calls of the rule actions and the tables of the parser with the template Parser.scriban, and
+/// Writes <c>YYParse ()</c>, the calls of the rule actions and the tables of the parser with the template Parser.scriban, and
 /// computes what it needs.
 /// </summary>
 internal sealed partial class ParserWriter

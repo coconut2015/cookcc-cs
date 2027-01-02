@@ -11,15 +11,15 @@ public partial class Lexer
 
     private void Print (string text)
     {
-        Console.WriteLine ("<" + YyInputName () + ":" + YyLine () + ":" + YyColumn () + "@" + YyOffset () +
-                            " line " + GetLineNumber () + " " + text + ">");
+        Console.WriteLine ("<" + YYInputName + ":" + YYLine + ":" + YYColumn + "@" + YYOffset +
+                            " line " + YYLineNumber + " " + text + ">");
     }
 
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
-            YyPopInput ();
+            YYPopInput ();
             return false;
         }
         return true;
@@ -28,25 +28,25 @@ public partial class Lexer
     public static void Run (Lexer lexer, TextReader input)
     {
         string text = input.ReadToEnd ();
-        lexer.SetInput (text, "reset.input");
-        Console.WriteLine ("== returned " + lexer.YyLex ());
+        lexer.YYSetInput (text, "reset.input");
+        Console.WriteLine ("== returned " + lexer.YYLex ());
 
         // everything starts again, on the same lexer
-        lexer.Reset ();
-        lexer.SetBufferSize (16);
-        lexer.SetInput (text, "again");
-        Console.WriteLine ("== returned " + lexer.YyLex ());
+        lexer.YYReset ();
+        lexer.YYSetBufferSize (16);
+        lexer.YYSetInput (text, "again");
+        Console.WriteLine ("== returned " + lexer.YYLex ());
 
         // the buffer size cannot change while there are characters in the buffer
         try
         {
-            lexer.SetBufferSize (32);
+            lexer.YYSetBufferSize (32);
         }
         catch (InvalidOperationException)
         {
             Console.WriteLine ("== Cannot change lexer buffer size at this moment.");
         }
-        Console.WriteLine ("== returned " + lexer.YyLex ());
+        Console.WriteLine ("== returned " + lexer.YYLex ());
     }
 
     [Lex ("^#")]
@@ -58,21 +58,21 @@ public partial class Lexer
     [Lex ("(?<key>[a-z]+)=(?<value>[0-9]+)")]
     private void L1 ()
     {
-        Print ("SET " + YyText ("key") + " to " + YyText ("value"));
+        Print ("SET " + YYGroupText ("key") + " to " + YYGroupText ("value"));
     }
 
     [Lex (@"""!include""")]
     private void L2 ()
     {
         Print ("INCLUDE");
-        YyPushInput (Open ("include.txt"));
+        YYPushInput (Open ("include.txt"));
     }
 
     [Lex (@"""!drop""")]
     private void L3 ()
     {
         Print ("DROP");
-        YyResetBuffer ();
+        YYResetBuffer ();
     }
 
     [Lex (@"""!stop""")]

@@ -7,6 +7,6 @@ public partial class Lexer
     [Lex (@".|\n")]
     private void L0 ()
     {
-        Echo ();
+        YYEcho ();
     }
 }

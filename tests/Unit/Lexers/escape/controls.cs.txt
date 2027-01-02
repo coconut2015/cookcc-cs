@@ -7,7 +7,7 @@ public partial class Lexer
     [Lex (@"[\a\v]+")]
     private void L0 ()
     {
-        Console.WriteLine ("bell or vertical tab: " + YyText ().Length);
+        Console.WriteLine ("bell or vertical tab: " + YYText.Length);
     }
 
     [Lex (@"""\a!""")]
@@ -25,13 +25,13 @@ public partial class Lexer
     [Lex (@"[[:cntrl:]]{-}[\n]")]
     private void L3 ()
     {
-        Console.WriteLine ("control: " + (int)YyText ()[0]);
+        Console.WriteLine ("control: " + (int)YYText[0]);
     }
 
     [Lex (@".|\n")]
     private void L4 ()
     {
-        Console.WriteLine ("*" + (int)YyText ()[0] + "*");
+        Console.WriteLine ("*" + (int)YYText[0] + "*");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

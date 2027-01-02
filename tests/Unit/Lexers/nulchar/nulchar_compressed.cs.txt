@@ -7,13 +7,13 @@ public partial class Lexer
     public Lexer ()
     {
         // a tiny buffer puts \0 right at the end of the buffer many times
-        SetBufferSize (3);
+        YYSetBufferSize (3);
     }
 
     [Lex (@"\0+")]
     private void L0 ()
     {
-        Console.Write ("[NUL x" + YyLength () + "]");
+        Console.Write ("[NUL x" + YYLength + "]");
     }
 
     [Lex (@"a\0b")]
@@ -25,13 +25,13 @@ public partial class Lexer
     [Lex ("[a-z]+")]
     private void L2 ()
     {
-        Console.Write ("[" + YyText () + "]");
+        Console.Write ("[" + YYText + "]");
     }
 
     [Lex (@".|\n")]
     private void L3 ()
     {
-        Console.Write ("<" + (int)YyText ()[0] + ">");
+        Console.Write ("<" + (int)YYText[0] + ">");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

@@ -13,10 +13,10 @@ public partial class Lists
     }
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private long Number () => long.Parse (YyText ());
+    private long Number () => long.Parse (YYText);
 
     [Lex ("[a-z]+", Token = Token.NAME)]
-    private string Name () => YyText ();
+    private string Name () => YYText;
 
     [Lex ("=", Token = '=')]
     [Lex (",", Token = ',')]
@@ -28,7 +28,7 @@ public partial class Lists
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => Console.WriteLine ($"unknown: {YyText ()}");
+    private void Unknown () => Console.WriteLine ($"unknown: {YYText}");
 
     [Rule ("file", "statement*")]
     private void File (ASTListNode statements) => Console.WriteLine ($"{statements.Count} statements");

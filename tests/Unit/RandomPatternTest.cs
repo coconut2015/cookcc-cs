@@ -62,7 +62,7 @@ public class RandomPatternTest
             {
                 string pattern = SymbolDisplay.FormatLiteral (states[state][i].ToString (), true);
                 string noCase = states[state][i].NoCase ? ", NoCase = true" : "";
-                code.Append ($"[Lex ({pattern}, State = \"S{state}\"{noCase})] void R{state}_{i} () => Console.Write (\"[{i}:\" + YyText () + \"]\");\n");
+                code.Append ($"[Lex ({pattern}, State = \"S{state}\"{noCase})] void R{state}_{i} () => Console.Write (\"[{i}:\" + YYText + \"]\");\n");
             }
         }
         string options = seed % 2 == 0 ? ", Position = true" : "";
@@ -75,9 +75,9 @@ public class RandomPatternTest
                 public static string? Text { get; set; }
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
-                    if (Text == null) lexer.SetInput (input); else lexer.SetInput (Text);
-                    lexer.Begin (State);
-                    lexer.YyLex ();
+                    if (Text == null) lexer.YYSetInput (input); else lexer.YYSetInput (Text);
+                    lexer.YYBegin (State);
+                    lexer.YYLex ();
                 }
                 {{code}}
             }

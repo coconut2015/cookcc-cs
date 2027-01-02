@@ -18,7 +18,7 @@ namespace CookCC.Tests.Unit;
 /// <summary>What CookCC's own lexer tests do not cover: what is different in C#, tokens, and mistakes of the caller.</summary>
 public class LexerTest
 {
-    private const string Rest = "[Lex (@\".|\\n\")] void Other () => Console.Write ($\"({YyText ()})\"); ";
+    private const string Rest = "[Lex (@\".|\\n\")] void Other () => Console.Write ($\"({YYText})\"); ";
 
     private static GeneratedLexer Lexer (string members, string options = "")
     {
@@ -26,16 +26,16 @@ public class LexerTest
             + ")] public partial class Lexer { " + members + " } }");
     }
 
-    // Writes the results of YyLex () until it gives 0.
+    // Writes the results of YYLex () until it gives 0.
     private const string Loop = """
         public static void Run (Lexer lexer, System.IO.TextReader input)
         {
-            lexer.SetInput (input);
+            lexer.YYSetInput (input);
             int token;
             do
             {
-                token = lexer.YyLex ();
-                Console.Write (token + ":" + (lexer.YyValue () ?? "null") + " ");
+                token = lexer.YYLex ();
+                Console.Write (token + ":" + (lexer.YYValue ?? "null") + " ");
             }
             while (token != 0);
         }
@@ -43,7 +43,7 @@ public class LexerTest
 
     // ---- tokens ----
 
-    /// <summary>With values from 256, YyLex () gives the values of the enum, whatever CookCC's own numbers are.</summary>
+    /// <summary>With values from 256, YYLex () gives the values of the enum, whatever CookCC's own numbers are.</summary>
     [Theory]
     [InlineData ("")]
     [InlineData (" : ulong")]
@@ -53,7 +53,7 @@ public class LexerTest
             [CookCCToken] enum T{{type}} { A = 1000, @int = 300, C = 2147483647 }
             [Lex ("a", Token = T.A)] void A () { }
             [Lex ("i", Token = T.@int)] string I () => "i";
-            [Lex ("[c0]")] T C () => YyText () == "c" ? T.C : 0;
+            [Lex ("[c0]")] T C () => YYText == "c" ? T.C : 0;
             [Lex ("n")] int N () => 77;
             [Lex (@"\+", Token = '+')] int Plus () => 5;
             [Lex ("é", Token = '\u00e9')] T? Null () => null;
@@ -64,7 +64,7 @@ public class LexerTest
         Assert.Equal ("43:5 0:null ", lexer.Run (new StringReader ("+0")));
     }
 
-    /// <summary>YyLex () of a lexer alone needs such values; with a parser, the parser gets CookCC's numbers.</summary>
+    /// <summary>YYLex () of a lexer alone needs such values; with a parser, the parser gets CookCC's numbers.</summary>
     [Fact]
     public void TokensWithOtherValues ()
     {
@@ -77,9 +77,9 @@ public class LexerTest
             [Rule ("r", "A B")] void R () { }
             public static void Run (Lexer lexer, System.IO.TextReader input)
             {
-                lexer.SetInput (input);
-                Console.Write (lexer.YyLex () + " " + lexer.YyLex () + " ");
-                lexer.YyLex ();
+                lexer.YYSetInput (input);
+                Console.Write (lexer.YYLex () + " " + lexer.YYLex () + " ");
+                lexer.YYLex ();
             }
             """);
 
@@ -93,7 +93,7 @@ public class LexerTest
     [InlineData ("ecs")]
     public void NulCharacters (string table)
     {
-        string source = "[Lex (\"a+\")] void A () => Console.Write (YyLength ()); [Lex (@\"\\0b\")] void NulB () => Console.Write (\"B\"); "
+        string source = "[Lex (\"a+\")] void A () => Console.Write (YYLength); [Lex (@\"\\0b\")] void NulB () => Console.Write (\"B\"); "
             + "[Lex (@\"\\0\")] void Nul () => Console.Write (\"N\"); [Lex (\"<<EOF>>\", Token = \"$\")] void End () => Console.Write (\"$\");";
         GeneratedLexer lexer = Lexer (source + Rest, $"LexerTable = \"{table}\"");
 
@@ -132,10 +132,10 @@ public class LexerTest
                 Console.Write ("$");
                 switch (++_ends)
                 {
-                    case 1: SetInput ("b"); break;
-                    case 2: YyPushInput ("c"); break;
-                    case 3: YyPopInput (); break;
-                    case 4: Begin (LAST); break;
+                    case 1: YYSetInput ("b"); break;
+                    case 2: YYPushInput ("c"); break;
+                    case 3: YYPopInput (); break;
+                    case 4: YYBegin (LAST); break;
                 }
             }
             [Lex ("<<EOF>>", State = "LAST", Token = "$")] void Last () => Console.Write ("!");
@@ -146,21 +146,21 @@ public class LexerTest
 
     /// <summary>A token can go on in the next input, also when the first one was read with a small buffer.</summary>
     [Fact]
-    public void TokenAcrossInputsInYyWrap ()
+    public void TokenAcrossInputsInYYWrap ()
     {
         GeneratedLexer lexer = Lexer ("""
             private int _wraps;
-            [Lex ("[a-z]+")] void Word () => Console.Write ($"{YyText ()} {YyInputName ()}:{YyLine ()}:{YyColumn ()}-{YyEndLine ()}:{YyEndColumn ()} ");
+            [Lex ("[a-z]+")] void Word () => Console.Write ($"{YYText} {YYInputName}:{YYLine}:{YYColumn}-{YYEndLine}:{YYEndColumn} ");
             [Lex ("[ \n]+")] void Space () { }
-            private bool YyWrap ()
+            private bool YYWrap ()
             {
                 // no token while the lexer reads
-                Console.Write ($"<{YyText ()}>");
+                Console.Write ($"<{YYText}>");
                 if (++_wraps > 2)
                 {
                     return true;
                 }
-                SetInput (_wraps == 1 ? "" : "cd\nef", "in" + _wraps);
+                YYSetInput (_wraps == 1 ? "" : "cd\nef", "in" + _wraps);
                 return false;
             }
             """, "Position = true");
@@ -181,10 +181,10 @@ public class LexerTest
             [Lex ("<(?<name>[a-z]+)>")]
             void Include ()
             {
-                string name = YyText ("name");
-                YyPushInput (name);
-                Console.Write ($"[{YyText ()}{YyLength ()}]");
-                YyText ("name");
+                string name = YYGroupText ("name");
+                YYPushInput (name);
+                Console.Write ($"[{YYText}{YYLength}]");
+                YYGroupText ("name");
             }
             """);
 
@@ -197,13 +197,13 @@ public class LexerTest
     {
         string text = new string ('x', 100_000);
 
-        Assert.Equal (text + "!", Lexer ("[Lex (\"x+\")] void X () => Echo (); [Lex (\"!\")] void End () => Echo ();").Run (new StringReader (text + "!")));
+        Assert.Equal (text + "!", Lexer ("[Lex (\"x+\")] void X () => YYEcho (); [Lex (\"!\")] void End () => YYEcho ();").Run (new StringReader (text + "!")));
     }
 
     [Fact]
     public void LoneSurrogates ()
     {
-        GeneratedLexer lexer = Lexer ("[Lex (\".\")] void Any () => Console.Write (YyLength ());"
+        GeneratedLexer lexer = Lexer ("[Lex (\".\")] void Any () => Console.Write (YYLength);"
             + "[Lex (@\"[\\ud800-\\udfff]\")] void Half () => Console.Write (\"h\");");
 
         foreach (int size in new[] { 1, 2, 3, 100 })
@@ -215,14 +215,14 @@ public class LexerTest
     // ---- mistakes ----
 
     [Theory]
-    [InlineData ("YyPopInput ()", "InvalidOperationException: There is no input to go back to.")]
-    [InlineData ("YyPopLexerState ()", "InvalidOperationException: There is no lexer state to go back to.")]
-    [InlineData ("YyText (\"x\")", "ArgumentException: The current token has no group x. (Parameter 'name')")]
-    [InlineData ("YyLess (2)", "ArgumentOutOfRangeException: The current token is shorter. (Parameter 'length')\nActual value was 2.")]
-    [InlineData ("Begin (1)", "ArgumentOutOfRangeException: There is no such lexer state. (Parameter 'state')\nActual value was 1.")]
-    [InlineData ("Begin (\"X\")", "ArgumentException: There is no lexer state X. (Parameter 'state')")]
-    [InlineData ("SetBufferSize (9)", "InvalidOperationException: The buffer is in use.")]
-    [InlineData ("SetInput ((string)null!)", "ArgumentNullException: Value cannot be null. (Parameter 's')")]
+    [InlineData ("YYPopInput ()", "InvalidOperationException: There is no input to go back to.")]
+    [InlineData ("YYPopLexerState ()", "InvalidOperationException: There is no lexer state to go back to.")]
+    [InlineData ("YYGroupText (\"x\")", "ArgumentException: The current token has no group x. (Parameter 'name')")]
+    [InlineData ("YYLess (2)", "ArgumentOutOfRangeException: The current token is shorter. (Parameter 'length')\nActual value was 2.")]
+    [InlineData ("YYBegin (1)", "ArgumentOutOfRangeException: There is no such lexer state. (Parameter 'state')\nActual value was 1.")]
+    [InlineData ("YYBegin (\"X\")", "ArgumentException: There is no lexer state X. (Parameter 'state')")]
+    [InlineData ("YYSetBufferSize (9)", "InvalidOperationException: The buffer is in use.")]
+    [InlineData ("YYSetInput ((string)null!)", "ArgumentNullException: Value cannot be null. (Parameter 's')")]
     public void Misuse (string call, string message)
     {
         GeneratedLexer lexer = Lexer ($"[Lex (\"a\")] void A () => {call}; {Rest}");
@@ -238,17 +238,17 @@ public class LexerTest
             [Lex ("a\n")] void A () => throw new FormatException ();
             public static void Run (Lexer lexer, System.IO.TextReader input)
             {
-                lexer.SetInput (input);
+                lexer.YYSetInput (input);
                 try
                 {
-                    lexer.YyLex ();
+                    lexer.YYLex ();
                 }
                 catch (FormatException)
                 {
                     Console.Write ("caught ");
                 }
-                lexer.YyLex ();
-                Console.Write ($" {lexer.GetLineNumber ()} {lexer.YyLine ()}:{lexer.YyColumn ()}");
+                lexer.YYLex ();
+                Console.Write ($" {lexer.YYLineNumber} {lexer.YYLine}:{lexer.YYColumn}");
             }
             """.Replace ("\"a\\n\"", "@\"a\\n\""), "LineMode = true, Position = true");
 
@@ -266,8 +266,8 @@ public class LexerTest
             public partial class Lexer
             {
                 [Lex ("a")] void state () => global::System.Console.Write (next ());
-                [Lex ("b")] void at () => Echo ();
-                [Lex ("c(?<to>.)d")] void @switch () => global::System.Console.Write (YyText ("to"));
+                [Lex ("b")] void at () => YYEcho ();
+                [Lex ("c(?<to>.)d")] void @switch () => global::System.Console.Write (YYGroupText ("to"));
                 int next () => 7;
                 int buffer () => 8;
             } }
@@ -289,25 +289,25 @@ public class LexerTest
             [CookCCOption (Position = true, LexerTable = "{{table}}")]
             public partial class Lexer
             {
-                [Lex ("<push>")] void Push () { Print (); YyPushInput ("x\ny", "in"); Print (); }
-                [Lex ("<twice>")] void Twice () { Print (); YyPushInput ("x", "in"); YyPushInput ("y", "deep"); Print (); }
-                [Lex ("<set>")] void Set () { Print (); SetInput ("z", "next"); Print (); }
+                [Lex ("<push>")] void Push () { Print (); YYPushInput ("x\ny", "in"); Print (); }
+                [Lex ("<twice>")] void Twice () { Print (); YYPushInput ("x", "in"); YYPushInput ("y", "deep"); Print (); }
+                [Lex ("<set>")] void Set () { Print (); YYSetInput ("z", "next"); Print (); }
                 [Lex ("[a-z]")] void Letter () => Print ();
                 [Lex (@"\n")] void Line () { }
-                bool YyWrap ()
+                bool YYWrap ()
                 {
-                    if (YyInputStackSize () == 0)
+                    if (YYInputStackSize == 0)
                     {
                         return true;
                     }
-                    YyPopInput ();
+                    YYPopInput ();
                     return false;
                 }
-                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()}-{YyEndLine ()}:{YyEndColumn ()}@{YyEndOffset ()} ");
+                void Print () => Console.Write ($"{YYInputName}:{YYLine}:{YYColumn}@{YYOffset}-{YYEndLine}:{YYEndColumn}@{YYEndOffset} ");
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
-                    lexer.SetInput (input, "f");
-                    lexer.YyLex ();
+                    lexer.YYSetInput (input, "f");
+                    lexer.YYLex ();
                 }
             }
             """);
@@ -325,7 +325,7 @@ public class LexerTest
     }
 
     /// <summary>
-    /// YyLess () and YyResetBuffer () in an action, also after SetInput (): what is given back is still from the old input,
+    /// YYLess () and YYResetBuffer () in an action, also after YYSetInput (): what is given back is still from the old input,
     /// and what is dropped is not a part of the token, but counts for the next one.
     /// </summary>
     [Theory]
@@ -338,28 +338,28 @@ public class LexerTest
             [CookCCOption (Position = true, LexerTable = "{{table}}")]
             public partial class Lexer
             {
-                [Lex ("abc")] void Less () { Print (); SetInput ("z", "next"); Print (); YyLess (1); Print (); }
-                [Lex (@"a\nc")] void Lines () { Print (); SetInput ("y", "one"); SetInput ("z", "two"); YyLess (2); Print (); YyLess (1); Print (); }
-                [Lex ("<drop>")] void Drop () { YyResetBuffer (); Print (); YyResetBuffer (); Print (); }
-                [Lex ("<both>")] void Both () { SetInput ("z", "next"); YyResetBuffer (); Print (); }
-                [Lex ("<push>")] void Push () { YyResetBuffer (); YyPushInput ("x", "in"); Print (); }
+                [Lex ("abc")] void Less () { Print (); YYSetInput ("z", "next"); Print (); YYLess (1); Print (); }
+                [Lex (@"a\nc")] void Lines () { Print (); YYSetInput ("y", "one"); YYSetInput ("z", "two"); YYLess (2); Print (); YYLess (1); Print (); }
+                [Lex ("<drop>")] void Drop () { YYResetBuffer (); Print (); YYResetBuffer (); Print (); }
+                [Lex ("<both>")] void Both () { YYSetInput ("z", "next"); YYResetBuffer (); Print (); }
+                [Lex ("<push>")] void Push () { YYResetBuffer (); YYPushInput ("x", "in"); Print (); }
                 [Lex ("[a-z]")] void Letter () => Print ();
                 [Lex (@"\n")] void Line () { }
                 [Lex ("<<EOF>>")] int End () { Console.Write ("end "); Print (); return 0; }
-                bool YyWrap ()
+                bool YYWrap ()
                 {
-                    if (YyInputStackSize () == 0)
+                    if (YYInputStackSize == 0)
                     {
                         return true;
                     }
-                    YyPopInput ();
+                    YYPopInput ();
                     return false;
                 }
-                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()}-{YyEndLine ()}:{YyEndColumn ()}@{YyEndOffset ()} ");
+                void Print () => Console.Write ($"{YYInputName}:{YYLine}:{YYColumn}@{YYOffset}-{YYEndLine}:{YYEndColumn}@{YYEndOffset} ");
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
-                    lexer.SetInput (input, "f");
-                    lexer.YyLex ();
+                    lexer.YYSetInput (input, "f");
+                    lexer.YYLex ();
                 }
             }
             """);
@@ -381,7 +381,7 @@ public class LexerTest
         Assert.Equal ("f:1:1@0-1:7@6 in:1:1@0-1:2@1 end f:2:2@9-2:2@9 ", lexer.Run (new StringReader ("<push>b\nc")));
     }
 
-    /// <summary>Reset () drops what is left of the old input, so the position is at the start of the new one.</summary>
+    /// <summary>YYReset () drops what is left of the old input, so the position is at the start of the new one.</summary>
     [Fact]
     public void PositionAfterReset ()
     {
@@ -392,17 +392,17 @@ public class LexerTest
             {
                 [Lex ("[a-z]+")] int Word () => 1;
                 [Lex (@"[ \n]")] void Space () { }
-                void Print () => Console.Write ($"{YyInputName ()}:{YyLine ()}:{YyColumn ()}@{YyOffset ()} ");
+                void Print () => Console.Write ($"{YYInputName}:{YYLine}:{YYColumn}@{YYOffset} ");
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
-                    lexer.SetInput ("ab cd", "first");
-                    lexer.YyLex ();
-                    lexer.SetInput ("\nef", "second");
-                    lexer.Reset ();
+                    lexer.YYSetInput ("ab cd", "first");
+                    lexer.YYLex ();
+                    lexer.YYSetInput ("\nef", "second");
+                    lexer.YYReset ();
                     lexer.Print ();
-                    lexer.YyLex ();
+                    lexer.YYLex ();
                     lexer.Print ();
-                    lexer.Reset ();
+                    lexer.YYReset ();
                     lexer.Print ();
                 }
             }

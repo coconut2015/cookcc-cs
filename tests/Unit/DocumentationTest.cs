@@ -127,11 +127,11 @@ public partial class DocumentationTest
         Dictionary<string, MemberDeclarationSyntax> lexer = Api ("", Lex);
         Dictionary<string, MemberDeclarationSyntax> both = Api ("", Lex + Rule);
 
-        Section ("The lexer", "Every class with a pattern has these methods.", lexer.Where (m => both.ContainsKey (m.Key)));
+        Section ("The lexer", "Every class with a pattern has these members.", lexer.Where (m => both.ContainsKey (m.Key)));
         Section ("A lexer without a parser", "Only a class without rules has this one.", lexer.Where (m => !both.ContainsKey (m.Key)));
-        Section ("The parser", "Every class with a rule has these methods.", both.Where (m => !lexer.ContainsKey (m.Key)));
-        Section ("Option Position", "``[CookCCOption (Position = true)]`` adds these, and the names of inputs to ``SetInput`` and ``YyPushInput``. "
-            + "Those with ``YyGet`` need a parser too.", Api ("Position = true", Lex + Rule).Where (m => !both.ContainsKey (m.Key)));
+        Section ("The parser", "Every class with a rule has these members.", both.Where (m => !lexer.ContainsKey (m.Key)));
+        Section ("Option Position", "``[CookCCOption (Position = true)]`` adds these, and the names of inputs to ``YYSetInput`` and ``YYPushInput``. "
+            + "Those with ``YYGet`` need a parser too.", Api ("Position = true", Lex + Rule).Where (m => !both.ContainsKey (m.Key)));
         Section ("Option LineMode", "``[CookCCOption (LineMode = true)]`` adds this.", Api ("LineMode = true", Lex).Where (m => !lexer.ContainsKey (m.Key)));
         Section ("Option Bol", "``[CookCCOption (Bol = true)]`` adds these.", Api ("Bol = true", Lex).Where (m => !lexer.ContainsKey (m.Key)));
         Section ("A parser without a lexer", "A class with rules and no patterns has these, and has to replace the first one.",

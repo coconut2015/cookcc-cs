@@ -7,7 +7,7 @@ public partial class Ecs
     private enum Token { WORD = 256, END }
 
     [Lex ("[a-z]+", Token = Token.WORD)]
-    private string Word () => YyText ();
+    private string Word () => YYText;
 
     // the lexer has to go back to "." after ".."
     [Lex ("[.]|[.][.][.]", Token = Token.END)]

@@ -1,4 +1,4 @@
-{{~ ## YyLex () and the tables of the lexer, after the Java template of CookCC without the end-of-buffer marker (-eob off),
+{{~ ## YYLex () and the tables of the lexer, after the Java template of CookCC without the end-of-buffer marker (-eob off),
 which makes the loop slower in C# (SPIKES.md, M4). Members of the user are only used with "this.", so a local variable
 can have any name. The data is in LexerWriter.
 
@@ -20,30 +20,30 @@ to = next[symbol + bases[to]];
 {{~ end ~}}
 {{~ transition = transition | string.rstrip ~}}
 {{~ capture start_state ~}}
-{{ only_state ?? "YyTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }}
+{{ only_state ?? "YYTables.Begin[_yyBaseState]" }}{{ if bol_states }} + (_yyBol ? {{ row_length }} : 0){{ end }}
 {{~ end ~}}
 {{~ start_state = start_state | string.strip ~}}
-{{~ ## a match that starts again for a SetBol () in YyWrap () does so in the state that the token began in ## ~}}
+{{~ ## a match that starts again for a YYSetBol () in YYWrap () does so in the state that the token began in ## ~}}
 {{~ keeps_state = has_wrap_bol && !only_state ~}}
 {{~ restart_state = keeps_state ? (start_state | string.replace "_yyBaseState" "baseState") : start_state ~}}
-public partial int YyLex ()
+public partial int YYLex ()
 {
     {{~ if position ~}}
-    YyEndToken ();
+    YYEndToken ();
     {{~ end ~}}
     {{~ if compressed ~}}
-    var accept = YyTables.Accept;
-    var classes = YyTables.Classes;
-    var bases = YyTables.Base;
-    var next = YyTables.Next;
-    var check = YyTables.Check;
-    var defaults = YyTables.Default;
+    var accept = YYTables.Accept;
+    var classes = YYTables.Classes;
+    var bases = YYTables.Base;
+    var next = YYTables.Next;
+    var check = YYTables.Check;
+    var defaults = YYTables.Default;
     {{~ if has_meta ~}}
-    var meta = YyTables.Meta;
+    var meta = YYTables.Meta;
     {{~ end ~}}
     {{~ else ~}}
-    var classes = YyTables.Classes;
-    var next = YyTables.Next;
+    var classes = YYTables.Classes;
+    var next = YYTables.Next;
     {{~ end ~}}
     while (true)
     {
@@ -55,8 +55,8 @@ public partial int YyLex ()
         }
         {{~ end ~}}
         {{~ if has_wrap_bol ~}}
-        // an input ends after a token that ends there, so YyWrap () decides; if the token goes on after it, its action does
-        if (YyReachWrapBol () is (int place, bool isBol) && (!_yyBolSet || place == _yyMatchStart))
+        // an input ends after a token that ends there, so YYWrap () decides; if the token goes on after it, its action does
+        if (YYReachWrapBol () is (int place, bool isBol) && (!_yyBolSet || place == _yyMatchStart))
         {
             _yyIsNextBol = isBol;
         }
@@ -72,7 +72,7 @@ public partial int YyLex ()
         int at = _yyMatchStart;
         bool atEnd = false;
         {{~ if has_wrap_bol ~}}
-        // whether YyWrap () has said already that the input ends after this token
+        // whether YYWrap () has said already that the input ends after this token
         bool last = false;
         {{~ end ~}}
         {{~ if keeps_state ~}}
@@ -88,9 +88,9 @@ public partial int YyLex ()
             if ((uint)at >= (uint)buffer.Length)
             {
                 int length = at - _yyMatchStart;
-                bool more = {{ if has_wrap_bol }}!last && {{ end }}YyRefreshBuffer ();
+                bool more = {{ if has_wrap_bol }}!last && {{ end }}YYRefreshBuffer ();
                 {{~ if has_wrap ~}}
-                if (YyIsMatchGone ())
+                if (YYIsMatchGone ())
                 {
                     length = 0;
                 }
@@ -101,9 +101,9 @@ public partial int YyLex ()
                 }
                 {{~ end ~}}
                 {{~ if has_wrap_bol ~}}
-                if (length > 0 && YyIsWrapBolReached ())
+                if (length > 0 && YYIsWrapBolReached ())
                 {
-                    // the text went away and came back, and SetBol () was called in between, so it is for this token
+                    // the text went away and came back, and YYSetBol () was called in between, so it is for this token
                     length = 0;
                     last = !more;
                     more = true;
@@ -114,14 +114,14 @@ public partial int YyLex ()
                 {{~ if has_wrap ~}}
                 if (length == 0)
                 {
-                    // this token has no characters yet, or starts again, so what YyWrap () set is for it
+                    // this token has no characters yet, or starts again, so what YYWrap () set is for it
                     {{~ if line_mode ~}}
                     // as well as the lines that it dropped
                     _yyLineNumber += _yyNewLines;
                     _yyNewLines = 0;
                     {{~ end ~}}
                     {{~ if has_wrap_bol ~}}
-                    if (YyReachWrapBol () is (_, bool isWrapBol))
+                    if (YYReachWrapBol () is (_, bool isWrapBol))
                     {
                         _yyBol = isWrapBol;
                         _yyIsNextBol = isWrapBol;
@@ -210,7 +210,7 @@ public partial int YyLex ()
         _yyLength = at - _yyTextStart;
         _yyGroupCase = 0;
         {{~ if position ~}}
-        YyStartToken ();
+        YYStartToken ();
         _yyTokenOpen = true;
         _yyTokenNewLine = false;
         {{~ end ~}}
@@ -225,7 +225,7 @@ public partial int YyLex ()
                 _yyMatchStart = _yyTextStart + _yyLength;
                 {{~ end ~}}
                 {{~ if c.checks_new_line ~}}
-                YyCheckNewLine ();
+                YYCheckNewLine ();
                 {{~ end ~}}
                 {{~ if c.new_line ~}}
                 _yyTokenNewLine = true;
@@ -235,7 +235,7 @@ public partial int YyLex ()
                 {{~ end ~}}
                 {{~ case c.kind ~}}
                 {{~ when "default" ~}}
-                Echo ();
+                YYEcho ();
                 break;
                 {{~ when "end" ~}}
                 {{~ if clears_value ~}}
@@ -273,18 +273,18 @@ public partial int YyLex ()
             return 0;
         }
         {{~ if position ~}}
-        YyEndToken ();
+        YYEndToken ();
         {{~ end ~}}
     }
 }
 
-public partial string YyText (string name)
+public partial string YYGroupText (string name)
 {
     {{~ if groups.size > 0 ~}}
     return (_yyGroupCase, name) switch
     {
         {{~ for g in groups ~}}
-        ({{ g.case }}, {{ g.name }}) => YyGroupText ({{ g.start }}, {{ g.end }}),
+        ({{ g.case }}, {{ g.name }}) => YYCopyText ({{ g.start }}, {{ g.end }}),
         {{~ end ~}}
         _ => throw new global::System.ArgumentException ("The current token has no group " + name + ".", nameof (name)),
     };
@@ -292,16 +292,9 @@ public partial string YyText (string name)
     throw new global::System.ArgumentException ("The current token has no group " + name + ".", nameof (name));
     {{~ end ~}}
 }
-{{~ if !has_parser ~}}
-
-public partial object? YyValue ()
-{
-    return _yyValue;
-}
-{{~ end ~}}
 {{~ if tokens ~}}
 
-private static partial class YyTables
+private static partial class YYTables
 {
     public static int Token ({{ token_type }} token)
     {
@@ -318,7 +311,7 @@ private static partial class YyTables
 }
 {{~ end ~}}
 
-private static partial class YyTables
+private static partial class YYTables
 {
     {{~ for table in tables ~}}
     {{~ if !for.first ~}}

@@ -183,7 +183,7 @@ internal sealed class SymbolValues
             // the error token is 1
             if (!_model.HasLexer && symbol != 1)
             {
-                // YyValue () returns an object
+                // YYValue returns an object
                 sources.Add (new Source ("object", null, false));
             }
             else if (!_tokens.TryGetValue (symbol, out List<LexModel>? lexes))
@@ -253,7 +253,7 @@ internal sealed class SymbolValues
 
     // ---- the code ----
 
-    /// <summary>The fields for value types in <c>YySymbolValue</c>.</summary>
+    /// <summary>The fields for value types in <c>YYSymbolValue</c>.</summary>
     public object[] Fields => _fields.Select ((f, i) => new { Type = f, Number = i + FirstField }).ToArray ();
 
     /// <summary>Writes what makes the result of an action the value of the current symbol.</summary>
@@ -268,15 +268,15 @@ internal sealed class SymbolValues
 
     /// <summary>Writes the action of a production.</summary>
     /// <param name="production">the production.</param>
-    /// <returns>a statement or null, and what <c>YyReduce ()</c> returns.</returns>
+    /// <returns>a statement or null, and what <c>YYReduce ()</c> returns.</returns>
     public (string? Statement, string Result) Action (XtxRule production)
     {
         int count = production.Symbols.Length;
         if (production.Internal != null)
         {
             return (PassesValue (production) ? count == 0 ? null : "_yyValue = _yyStack[_yyRuleBase + 1].Value;"
-                : count > 0 && production.Symbols[0] == production.Symbol ? $"_yyValue.SetObject (YyAddToNode (YyGetValue (1), 2, {count}));"
-                : $"_yyValue.SetObject (YyAddToNode (new {NodeType (production)} (), 1, {count}));", "null");
+                : count > 0 && production.Symbols[0] == production.Symbol ? $"_yyValue.SetObject (YYAddToNode (YYGetValue (1), 2, {count}));"
+                : $"_yyValue.SetObject (YYAddToNode (new {NodeType (production)} (), 1, {count}));", "null");
         }
         RuleModel rule = Rule (production);
         MethodModel method = _model.Methods[rule.Method];

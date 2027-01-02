@@ -11,7 +11,7 @@ public partial class Files
     private void Heading () => Console.WriteLine ("heading");
 
     [Lex ("[a-z]+")]
-    private void Word () => Console.WriteLine (YyText ());
+    private void Word () => Console.WriteLine (YYText);
 
     [Lex (@"\n|.")]
     private void Skip () { }
@@ -21,8 +21,8 @@ public partial class Files
     {
         if (_next.Count > 0)
         {
-            SetInput (_next.Dequeue ());
-            SetBol (true);
+            YYSetInput (_next.Dequeue ());
+            YYSetBol (true);
         }
     }
 }

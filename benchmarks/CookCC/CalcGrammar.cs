@@ -45,13 +45,13 @@ public partial class CalcGrammar
     public static double Parse (string text)
     {
         CalcGrammar grammar = new CalcGrammar ();
-        grammar.SetInput (text);
-        grammar.YyParse ();
+        grammar.YYSetInput (text);
+        grammar.YYParse ();
         return grammar._sum;
     }
 
     [Lex (@"[0-9]+(\.[0-9]+)?", Token = Token.NUMBER)]
-    private double Number () => Values.Number (YyText ());
+    private double Number () => Values.Number (YYText);
 
     [Lex (@"\+", Token = Token.PLUS)]
     [Lex ("-", Token = Token.MINUS)]
@@ -67,7 +67,7 @@ public partial class CalcGrammar
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => throw new FormatException (YyText ());
+    private void Unknown () => throw new FormatException (YYText);
 
     [Rule ("program", "")]
     private void Empty () { }
@@ -96,5 +96,5 @@ public partial class CalcGrammar
     [Rule ("expr", "MINUS expr", Args = new[] { 2 }, Precedence = Token.NEGATE)]
     private double Negate (double value) => -value;
 
-    private bool YyParseError (int token) => throw new FormatException (YyGetErrorMessage (token));
+    private bool YYParseError (int token) => throw new FormatException (YYGetErrorMessage (token));
 }

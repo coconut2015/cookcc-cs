@@ -9,11 +9,11 @@ public partial class Lexer
 
     public static string Folder { get; set; } = "";
 
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
-            YyPopInput ();
+            YYPopInput ();
             return false;
         }
         return true;
@@ -22,15 +22,15 @@ public partial class Lexer
     [Lex (@"^#include\ [a-z.]+\n")]
     private void L0 ()
     {
-        string name = YyText ()[9..(YyLength () - 1)];
-        YyPushInput (Open (name), name);
+        string name = YYText[9..(YYLength - 1)];
+        YYPushInput (Open (name), name);
     }
 
     [Lex (@"[^ \n]+")]
     private void L1 ()
     {
-        Console.WriteLine ((YyInputName () ?? "null") + ":" + YyLine () + ":" + YyColumn () +
-                            " line " + GetLineNumber () + " " + YyText ());
+        Console.WriteLine ((YYInputName ?? "null") + ":" + YYLine + ":" + YYColumn +
+                            " line " + YYLineNumber + " " + YYText);
     }
 
     [Lex (@".|\n")]

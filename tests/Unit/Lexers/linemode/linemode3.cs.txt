@@ -19,7 +19,7 @@ public partial class Lexer
     [Lex (@".|\n")]
     private void L2 ()
     {
-        Console.WriteLine ("line " + GetLineNumber () + ": " + YyText ());
+        Console.WriteLine ("line " + YYLineNumber + ": " + YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

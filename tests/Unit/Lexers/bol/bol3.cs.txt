@@ -8,7 +8,7 @@ public partial class Lexer
     [Lex (@".|\n")]
     private void L0 ()
     {
-        Console.WriteLine ("*" + YyText () + " " + (IsBol () ? "true" : "false") + "*");
+        Console.WriteLine ("*" + YYText + " " + (YYIsBol ? "true" : "false") + "*");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

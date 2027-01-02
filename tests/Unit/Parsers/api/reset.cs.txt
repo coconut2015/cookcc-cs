@@ -9,13 +9,13 @@ public partial class Lexer
     public static void Run (Lexer parser, TextReader input)
     {
         string text = input.ReadToEnd ();
-        parser.SetInput (new StringReader (text));
-        Console.WriteLine ("returned " + parser.YyParse ());
+        parser.YYSetInput (new StringReader (text));
+        Console.WriteLine ("returned " + parser.YYParse ());
         // the input ended in a statement, which must not matter to the next one
-        parser.Reset ();
+        parser.YYReset ();
         parser._count = 1;
-        parser.SetInput (new StringReader (text));
-        Console.WriteLine ("returned " + parser.YyParse ());
+        parser.YYSetInput (new StringReader (text));
+        Console.WriteLine ("returned " + parser.YYParse ());
     }
 
     private int _count = 1;
@@ -29,13 +29,13 @@ public partial class Lexer
     [Lex (@"[0-9]+", Token = T.NUMBER)]
     private long Number ()
     {
-        return long.Parse (YyText ());
+        return long.Parse (YYText);
     }
 
     [Lex (@"[+;]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@".|\n")]
@@ -58,7 +58,7 @@ public partial class Lexer
     [Rule ("stmt", "sum ';'", Args = new[] { 1 })]
     private void Sum (long sum)
     {
-        Console.WriteLine (_count + ": " + sum + ", captured " + GetCapturedTerminals (1).Count);
+        Console.WriteLine (_count + ": " + sum + ", captured " + YYGetCapturedTerminals (1).Count);
     }
 
     [Rule ("stmt", "error ';'")]

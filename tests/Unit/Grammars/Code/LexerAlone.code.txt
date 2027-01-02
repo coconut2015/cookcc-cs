@@ -5,22 +5,22 @@
 
 partial class LexerAlone
 {
-    private static partial class YyTables
+    private static partial class YYTables
     {
         // The source generator compares it with the grammar.
         public const string GrammarHash = "...";
     }
 
-    public partial int YyLex ()
+    public partial int YYLex ()
     {
-        YyEndToken ();
-        var accept = YyTables.Accept;
-        var classes = YyTables.Classes;
-        var bases = YyTables.Base;
-        var next = YyTables.Next;
-        var check = YyTables.Check;
-        var defaults = YyTables.Default;
-        var meta = YyTables.Meta;
+        YYEndToken ();
+        var accept = YYTables.Accept;
+        var classes = YYTables.Classes;
+        var bases = YYTables.Base;
+        var next = YYTables.Next;
+        var check = YYTables.Check;
+        var defaults = YYTables.Default;
+        var meta = YYTables.Meta;
         while (true)
         {
             if (_yyNewLines > 0)
@@ -29,7 +29,7 @@ partial class LexerAlone
                 _yyNewLines = 0;
             }
             _yyBol = _yyIsNextBol;
-            int state = YyTables.Begin[_yyBaseState] + (_yyBol ? 1 : 0);
+            int state = YYTables.Begin[_yyBaseState] + (_yyBol ? 1 : 0);
             int acceptState = state;
             int acceptLength = 0;
             int at = _yyMatchStart;
@@ -42,7 +42,7 @@ partial class LexerAlone
                 if ((uint)at >= (uint)buffer.Length)
                 {
                     int length = at - _yyMatchStart;
-                    bool more = YyRefreshBuffer ();
+                    bool more = YYRefreshBuffer ();
                     at = _yyMatchStart + length;
                     if (more)
                     {
@@ -115,7 +115,7 @@ partial class LexerAlone
             _yyMatchStart = at;
             _yyLength = at - _yyTextStart;
             _yyGroupCase = 0;
-            YyStartToken ();
+            YYStartToken ();
             _yyTokenOpen = true;
             _yyTokenNewLine = false;
             global::System.IO.TextReader? input = _yyInput;
@@ -131,7 +131,7 @@ partial class LexerAlone
                 case 3: // "for/[ ]"
                     _yyLength = 3;
                     _yyMatchStart = _yyTextStart + _yyLength;
-                    YyCheckNewLine ();
+                    YYCheckNewLine ();
                     this.Key ();
                     _yyValue = null;
                     return (int)global::LexerAlone.Token.KEY;
@@ -143,23 +143,23 @@ partial class LexerAlone
                     this.Assign ();
                     break;
                 case 10: // "x+/y*z"
-                    _yyLength = YyTrailSplit (YyTables.Head10, YyTables.Tail10);
+                    _yyLength = YYTrailSplit (YYTables.Head10, YYTables.Tail10);
                     _yyMatchStart = _yyTextStart + _yyLength;
-                    YyCheckNewLine ();
+                    YYCheckNewLine ();
                     this.Value ();
                     break;
                 case 6: // ".|\\n"
-                    YyCheckNewLine ();
+                    YYCheckNewLine ();
                     _yyTokenNewLine = true;
                     this.Other ();
                     break;
                 case 7: // default
-                    YyCheckNewLine ();
+                    YYCheckNewLine ();
                     _yyTokenNewLine = true;
-                    Echo ();
+                    YYEcho ();
                     break;
                 case 8: // surrogate
-                    Echo ();
+                    YYEcho ();
                     break;
                 case 9: // eof
                     _yyValue = null;
@@ -173,25 +173,20 @@ partial class LexerAlone
                 _yyValue = null;
                 return 0;
             }
-            YyEndToken ();
+            YYEndToken ();
         }
     }
 
-    public partial string YyText (string name)
+    public partial string YYGroupText (string name)
     {
         return (_yyGroupCase, name) switch
         {
-            (5, "name") => YyGroupText (0, _yyLength - 1),
+            (5, "name") => YYCopyText (0, _yyLength - 1),
             _ => throw new global::System.ArgumentException ("The current token has no group " + name + ".", nameof (name)),
         };
     }
 
-    public partial object? YyValue ()
-    {
-        return _yyValue;
-    }
-
-    private static partial class YyTables
+    private static partial class YYTables
     {
         public static global::System.ReadOnlySpan<byte> Begin => new byte[]
         {

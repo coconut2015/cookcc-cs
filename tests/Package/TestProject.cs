@@ -35,7 +35,7 @@ internal sealed class TestProject : IDisposable
             private enum Token { NUMBER }
 
             [Lex ("[0-9]+", Token = Token.NUMBER)]
-            private long Number () => long.Parse (YyText ());
+            private long Number () => long.Parse (YYText);
 
             [Lex (".|\n")]
             [Lex ("<<EOF>>", Token = "$")]
@@ -51,8 +51,8 @@ internal sealed class TestProject : IDisposable
 
     private const string Main = """
         Numbers numbers = new Numbers ();
-        numbers.SetInput ("1, 22");
-        System.Console.WriteLine ("= " + numbers.YyParse ());
+        numbers.YYSetInput ("1, 22");
+        System.Console.WriteLine ("= " + numbers.YYParse ());
         """;
 
     private readonly string _root;

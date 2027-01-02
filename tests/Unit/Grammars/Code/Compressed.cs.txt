@@ -20,13 +20,13 @@ public partial class Compressed
     }
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private long Number () => long.Parse (YyText ());
+    private long Number () => long.Parse (YYText);
 
     [Lex ("[a-z]+")]
     private Token Name () => Token.NAME;
 
     [Lex ("#.*", Token = Token.COMMENT)]
-    private string Comment () => YyText ();
+    private string Comment () => YYText;
 
     [Lex ("[ \\t\\r\\n]+", Token = Token.SPACE)]
     [Lex ("[+]", Token = Token.PLUS)]

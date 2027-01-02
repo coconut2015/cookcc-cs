@@ -16,7 +16,7 @@ public partial class Remarks
 
     [Lex ("[a-z]+", Token = Token.NAME)]
     [Lex ("#.*", Token = Token.COMMENT)]
-    private string Text () => YyText ();
+    private string Text () => YYText;
 
     [Lex (@"\s+", Token = Token.SPACE)]
     [Lex (";", Token = ';')]
@@ -24,7 +24,7 @@ public partial class Remarks
     private void Symbol () { }
 
     [Lex (".")]
-    private void Unknown () => Console.WriteLine ($"unknown: {YyText ()}");
+    private void Unknown () => Console.WriteLine ($"unknown: {YYText}");
 
     [Rule ("file", "name*")]
     private void File () { }
@@ -32,7 +32,7 @@ public partial class Remarks
     [Rule ("name", "NAME ';'")]
     private void Name (string name)
     {
-        string comments = string.Join (", ", GetCapturedTerminals (1).Select (c => c.Value));
+        string comments = string.Join (", ", YYGetCapturedTerminals (1).Select (c => c.Value));
         Console.WriteLine ($"{name}: {comments}");
     }
 }

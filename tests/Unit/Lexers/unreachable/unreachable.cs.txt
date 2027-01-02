@@ -12,13 +12,13 @@ public partial class Lexer
     [Lex ("a+b+c+")]
     private void L0 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex (@".|\n")]
     private void L1 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

@@ -214,7 +214,7 @@ grammar:
             Kind: Name
             Text: "COMMENT"
     Hooks:
-      -: "YyWrap()"
+      -: "YYWrap()"
   Messages:
   Positions:
     -:

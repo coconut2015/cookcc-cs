@@ -19,49 +19,49 @@ public partial class Lexer
     [Lex (@"\u{10400}", NoCase = true)]
     private void L0 ()
     {
-        Print ("NOCASE", YyText ());
+        Print ("NOCASE", YYText);
     }
 
     [Lex ("a.b")]
     private void L1 ()
     {
-        Print ("DOT", YyText ());
+        Print ("DOT", YYText);
     }
 
     [Lex (@"[\u{1f600}-\u{1f64f}]+")]
     private void L2 ()
     {
-        Print ("FACES", YyText ());
+        Print ("FACES", YYText);
     }
 
     [Lex (@"[^\0-\uffff]")]
     private void L3 ()
     {
-        Print ("ABOVE", YyText ());
+        Print ("ABOVE", YYText);
     }
 
     [Lex ("q./x+")]
     private void L4 ()
     {
-        Print ("HEAD", YyText ());
+        Print ("HEAD", YYText);
     }
 
     [Lex ("z+/.y")]
     private void L5 ()
     {
-        Print ("TAIL", YyText ());
+        Print ("TAIL", YYText);
     }
 
     [Lex (@"""%""(?<key>[a-z]+)=(?<ch>.)(?<tail>[0-9]*)")]
     private void L6 ()
     {
-        Print ("GROUPS", YyText ("key") + "|" + YyText ("ch") + "|" + YyText ("tail"));
+        Print ("GROUPS", YYGroupText ("key") + "|" + YYGroupText ("ch") + "|" + YYGroupText ("tail"));
     }
 
     [Lex (@"""{""(?<key>[a-z]+)(?<ch>.)""}""")]
     private void L7 ()
     {
-        Print ("LAST", YyText ("key") + "|" + YyText ("ch"));
+        Print ("LAST", YYGroupText ("key") + "|" + YYGroupText ("ch"));
     }
 
     [Lex (@"\u000a")]
@@ -72,7 +72,7 @@ public partial class Lexer
     [Lex (".")]
     private void L9 ()
     {
-        Print ("OTHER", YyText ());
+        Print ("OTHER", YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

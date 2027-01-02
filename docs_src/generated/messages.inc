@@ -24,7 +24,7 @@
      - CookCC generates '...' in the grammar class; give this another name
    * - COOKCC006
      - Error
-     - '...' replaces a method of CookCC and must be declared as '...'
+     - '...' replaces a member of CookCC and must be declared as '...'
    * - COOKCC007
      - Error
      - [...] has no effect here: it goes on ...
@@ -129,7 +129,7 @@
      - An action must be an ordinary method
    * - COOKCC063
      - Error
-     - '...' is called for a pattern and cannot have parameters; YyText () has the text
+     - '...' is called for a pattern and cannot have parameters; YYText has the text
    * - COOKCC064
      - Error
      - '...' returns '...' without a Token: it must return void, int or the token enum, or name the Token that it is the value of

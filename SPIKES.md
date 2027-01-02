@@ -154,9 +154,9 @@ so that it uses that one. Delete `local/nuget/cookcc`, where an older package ma
 `examples/Calculator/Calculator.csproj` in Visual Studio 2026 (and 2022 17.8, if there is one), or the folder
 `examples/Calculator` in VS Code with the C# Dev Kit.
 
-1. Do not build. After the packages are restored, the error list is empty, `YyText` completes inside `Calculator`, and
+1. Do not build. After the packages are restored, the error list is empty, `YYText` completes inside `Calculator`, and
    `obj/Debug/cookcc` does not exist.
-2. Build. F12 on `YyParse` in `Program.cs` goes to generated code, and the error list is still empty.
+2. Build. F12 on `YYParse` in `Program.cs` goes to generated code, and the error list is still empty.
 3. Build again: "up-to-date". Then delete `obj/Debug/cookcc/Examples.Calculator.cookcc.cs` and build: it must come back.
 4. Change `"print"` in `[Lex ("print", ...)]` to `"show"`, and do not build: a warning COOKCC080 at the class name says
    that the generated code is not from this grammar. Build: it goes away.

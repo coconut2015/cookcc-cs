@@ -44,7 +44,7 @@ Goes on a class.
    * - ``Bol``
      - ``bool``
      - ``false``
-     - Whether to add IsBol () and SetBol (), for the beginning of a line.
+     - Whether to add YYIsBol and YYSetBol (), for the beginning of a line.
    * - ``WarnBackup``
      - ``bool``
      - ``false``
@@ -198,4 +198,4 @@ Written as ``[Ignore (params object[] tokens)]``.
    * - ``Capture``
      - ``object[]?``
      - ``null``
-     - Tokens to skip, but to keep for GetCapturedTerminals ().
+     - Tokens to skip, but to keep for YYGetCapturedTerminals ().

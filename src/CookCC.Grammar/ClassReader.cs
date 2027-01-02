@@ -139,7 +139,7 @@ internal sealed partial class ClassReader
         }
         else if (complete && model.HasLexer != model.HasParser)
         {
-            reason = model.HasLexer ? "YyLex () of a lexer without a parser" : "YyLex () of a parser without a lexer";
+            reason = model.HasLexer ? "YYLex () of a lexer without a parser" : "YYLex () of a parser without a lexer";
         }
         else
         {
@@ -322,7 +322,7 @@ internal sealed partial class ClassReader
         return value;
     }
 
-    // Finds members of the user that have a name of ours: the methods that replace a default one, the ones that the
+    // Finds members of the user that have a name of ours: the ones that replace a default one, the methods that the
     // build step wrote, and mistakes.
     private void CheckMembers (GrammarModel model, List<string> hooks, List<string> implemented, out string? builtFrom)
     {
@@ -348,7 +348,7 @@ internal sealed partial class ClassReader
             // a generic method, or one with ref, is another overload than ours and may be there
             bool plain = method != null && !method.IsGenericMethod && method.Parameters.All (p => p.RefKind == RefKind.None);
             string key = method == null ? member.Name : Signature (method);
-            if (member is INamedTypeSymbol { Name: "YyTables" or "YySymbolValue" } built && built.DeclaringSyntaxReferences.All (r =>
+            if (member is INamedTypeSymbol { Name: "YYTables" or "YYSymbolValue" } built && built.DeclaringSyntaxReferences.All (r =>
                 r.GetSyntax (_cancel) is TypeDeclarationSyntax t && t.Modifiers.Any (SyntaxKind.PartialKeyword)))
             {
                 // a type that the file of the build step adds to
@@ -362,10 +362,17 @@ internal sealed partial class ClassReader
                     implemented.Add (key);
                 }
             }
-            else if (method != null && ApiWriter.Hook (model, key) is (SpecialType result, string declaration))
+            else if ((ApiWriter.Hook (model, key) ?? ApiWriter.Hook (model, member.Name)) is (SpecialType result, string declaration))
             {
                 // but with the name of a hook, it is one that was meant to be called
-                if (plain && !method.ReturnsByRef && method.ReturnType.SpecialType == result)
+                bool fits = member switch
+                {
+                    // a method cannot replace a property
+                    IMethodSymbol m => ApiWriter.Hook (model, key) != null && plain && !m.ReturnsByRef && m.ReturnType.SpecialType == result,
+                    IPropertySymbol p => p.GetMethod != null && !p.ReturnsByRef && p.Type.SpecialType == result,
+                    _ => false,
+                };
+                if (fits)
                 {
                     hooks.Add (key);
                 }

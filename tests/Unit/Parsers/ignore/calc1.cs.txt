@@ -42,13 +42,13 @@ public partial class Lexer
     [Lex (@"[0-9]+", Token = T.INTEGER)]
     private long Integer ()
     {
-        return long.Parse (YyText ());
+        return long.Parse (YYText);
     }
 
     [Lex (@"[()={};.]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex ("\">=\"", Token = T.GE)]
@@ -124,19 +124,19 @@ public partial class Lexer
     [Lex (@"[a-z]+", Token = T.VARIABLE)]
     private string Variable ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[ \t\r\n]+", Token = T.SPACE)]
     private string Space ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"'//'.*", Token = T.COMMENT)]
     private string Comment ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex ("<<EOF>>", Token = "$")]
@@ -147,7 +147,7 @@ public partial class Lexer
     [Lex (".")]
     private void Illegal ()
     {
-        throw new IOException ("Illegal character: " + YyText ());
+        throw new IOException ("Illegal character: " + YYText);
     }
 
     [Rule ("program", "function", Value = false)]

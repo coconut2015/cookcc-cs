@@ -13,13 +13,13 @@ public partial class Lexer
     [Lex (@"""//"".*\n")]
     private void L1 ()
     {
-        Console.WriteLine (YyText ()[2..]);
+        Console.WriteLine (YYText[2..]);
     }
 
     [Lex (@"""/""[*]+")]
     private void L2 ()
     {
-        Begin (BLOCKCOMMENT);
+        YYBegin (BLOCKCOMMENT);
     }
 
     [Lex (@"{ws}*[^ \t\r]", Token = "$")]
@@ -36,25 +36,25 @@ public partial class Lexer
     [Lex ("{ws}*[*]+[/]", State = "BLOCKCOMMENT")]
     private void L5 ()
     {
-        Begin (INITIAL);
+        YYBegin (INITIAL);
     }
 
     [Lex ("{ws}+", State = "BLOCKCOMMENT")]
     private void L6 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex (@"[^ \t*/]+", State = "BLOCKCOMMENT")]
     private void L7 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex (".", State = "BLOCKCOMMENT")]
     private void L8 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", State = "BLOCKCOMMENT", Token = "$")]

@@ -7,31 +7,31 @@ public partial class Lexer
     [Lex (@"\s+")]
     private void L0 ()
     {
-        Console.WriteLine ("space: " + YyText ().Length);
+        Console.WriteLine ("space: " + YYText.Length);
     }
 
     [Lex (@"\d+")]
     private void L1 ()
     {
-        Console.WriteLine ("digits: " + YyText ());
+        Console.WriteLine ("digits: " + YYText);
     }
 
     [Lex (@"[\w-]+")]
     private void L2 ()
     {
-        Console.WriteLine ("word: " + YyText ());
+        Console.WriteLine ("word: " + YYText);
     }
 
     [Lex (@"""<""[^\s>]*"">""")]
     private void L3 ()
     {
-        Console.WriteLine ("tag: " + YyText ());
+        Console.WriteLine ("tag: " + YYText);
     }
 
     [Lex (@"\D")]
     private void L4 ()
     {
-        Console.WriteLine ("other: " + YyText ());
+        Console.WriteLine ("other: " + YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

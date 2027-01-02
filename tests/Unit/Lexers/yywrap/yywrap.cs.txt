@@ -10,12 +10,12 @@ public partial class Lexer
     public static string Folder { get; set; } = "";
 
     private bool m_first = true;
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
         if (m_first)
         {
             m_first = false;
-            SetInput (Open ("test.input"));
+            YYSetInput (Open ("test.input"));
             return false;
         }
         return true;
@@ -24,13 +24,13 @@ public partial class Lexer
     [Lex ("f/<<EOF>>")]
     private void L0 ()
     {
-        Console.Write ("*" + YyText () + "*");
+        Console.Write ("*" + YYText + "*");
     }
 
     [Lex (@".|\n")]
     private void L1 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

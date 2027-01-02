@@ -37,7 +37,7 @@ public partial class Lexer
     [Lex (@".|\n")]
     private void L5 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]
