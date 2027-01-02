@@ -100,4 +100,26 @@ public class ProjectTest
         project.Run ("build");
         Assert.StartsWith ("// New\n", File.ReadAllText (project["work files/Debug/cookcc/Numbers.cookcc.cs"]));
     }
+
+    /// <summary>The compiler and the tool have to agree about each constant: it ignores one next to a line break.</summary>
+    /// <param name="ownOnly">whether the SDK adds none at the end. Then the last line break is the end of the value.</param>
+    [Theory]
+    [InlineData ("false")]
+    [InlineData ("true")]
+    public void ConstantsOnSeveralLines (string ownOnly)
+    {
+        using TestProject project = new TestProject ("<DefineConstants>\n  $(DefineConstants);\n  ONE ;\n  TWO\n</DefineConstants>"
+            + $"<DisableImplicitFrameworkDefines>{ownOnly}</DisableImplicitFrameworkDefines>"
+            + $"<DisableImplicitConfigurationDefines>{ownOnly}</DisableImplicitConfigurationDefines>");
+        project.Edit ("App.csproj", "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "");
+        // with ONE and without TWO, a number has one digit
+        project.Edit ("Grammar.cs", "[Lex (\"[0-9]+\", Token = Token.NUMBER)]",
+            "#if ONE && !TWO\n    [Lex (\"[0-9]\", Token = Token.NUMBER)]\n#else\n    [Lex (\"[0-9]+\", Token = Token.NUMBER)]\n#endif");
+
+        (int exitCode, string output) = project.Start (TestProject.Jar, "build");
+
+        Assert.True (exitCode == 0, output);
+        Assert.All (project.Problems (output), p => Assert.Contains ("warning MSB3052", p));
+        Assert.Equal ("1 2 2 = 0", project.Run ("exec", $"bin/Debug/{TestProject.Framework}/App.dll"));
+    }
 }
