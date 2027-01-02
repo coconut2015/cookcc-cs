@@ -13,7 +13,7 @@ public partial class Commands
     }
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private long Number () => long.Parse (YyText ());
+    private int Number () => int.Parse (YyText ());
 
     [Lex ("exit", Token = Token.EXIT)]
     [Lex (@"\n", Token = '\n')]
@@ -27,11 +27,11 @@ public partial class Commands
     private void All () { }
 
     [Rule ("command", "NUMBER '\\n'")]
-    private void Print (long value) => Console.WriteLine (value);
+    private void Print (int value) => Console.WriteLine (value);
 
     // begin int
-    [Rule ("command", "EXIT NUMBER '\\n'", Args = new[] { 2 })]
-    private int Exit (long code) => (int)code;
+    [Rule ("command", "EXIT NUMBER '\\n'", Args = new[] { 2 }, Value = false)]
+    private int Exit (int code) => code;
     // end int
 
     // begin run

@@ -94,12 +94,12 @@ public class ParserTest
         Assert.All (inputs, i => Assert.Equal (Run (ecs, i), Run (compressed, i)));
     }
 
-    // ---- int ends the parse ----
+    // ---- int as a value, and to end the parse ----
 
     [Fact]
     public void IntOfTheStartSymbol ()
     {
-        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"NUMBER ';'\")] int S (long n) => (int)n; ");
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"NUMBER ';'\", Value = false)] int S (long n) => (int)n; ");
 
         Assert.Equal ("=42", Run (parser, "42;"));
         Assert.Equal ("=0", Run (parser, "0;"));
@@ -113,12 +113,64 @@ public class ParserTest
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             [Rule ("s", "")] [Rule ("s", "s command ';'")] void S () { }
             [Rule ("command", "NUMBER")] void Print (long n) => Console.Write (n + " ");
-            [Rule ("command", "'-' NUMBER")] int Quit (object dash, long n) => (int)n;
+            [Rule ("command", "'-' NUMBER", Value = false)] int Quit (object dash, long n) => (int)n;
             """.Replace ("(object dash, long n)", "(object? dash, long n)"));
 
         Assert.Equal ("1 2 =0", Run (parser, "1; 2; -0; 3;"));
         Assert.Equal ("1 2 =7", Run (parser, "1; 2; -7; 3 ) 4"));
         Assert.Equal ("1 2 =0", Run (parser, "1; 2;"));
+    }
+
+    /// <summary>An int goes on to the next rule, also 0 and in lists, and the start symbol does not return it.</summary>
+    [Theory]
+    [InlineData ("1+2*(3-1)+0;", "5 =0")]
+    [InlineData ("0;7;", "0 7 =0")]
+    [InlineData ("1;[1,2,0,3];-2147483647-1;", "1 6 -2147483648 =0")]
+    // 'q' and '!' have Value = false, also next to a rule of the same method that has not
+    [InlineData ("1;q5;2;", "1 =5")]
+    [InlineData ("1;2+!3;4;", "1 =3")]
+    [InlineData ("1;!0;2;", "1 =0")]
+    public void IntAsAValue (string input, string expected)
+    {
+        foreach (string table in new[] { "compressed", "ecs" })
+        {
+            GeneratedLexer parser = Parser ("""
+                [CookCCToken] enum T { NUMBER = 256, [TokenGroup (TokenType.Left)] ADD, [TokenGroup (TokenType.Left)] MUL, [TokenGroup] NEGATE }
+                [Lex ("[0-9]+", Token = T.NUMBER)] int Number () => int.Parse (YyText ());
+                [Lex ("[+-]", Token = T.ADD)] string Add () => YyText ();
+                [Lex ("[*]", Token = T.MUL)] void Times () { }
+                [Lex (".")] int Character () => YyText ()[0];
+                [Lex ("<<EOF>>", Token = "$")] void End () { }
+                [Rule ("s", "")] int None () => 9;
+                [Rule ("s", "s e ';'", Args = new[] { 2 })] int Print (int n) { Console.Write (n + " "); return 9; }
+                [Rule ("s", "s quit ';'")] int Never (int n) => n;
+                [Rule ("quit", "'q' NUMBER", Args = new[] { 2 }, Value = false)]
+                [Rule ("e", "'!' NUMBER", Args = new[] { 2 }, Value = false)]
+                [Rule ("e", "'(' e ')'", Args = new[] { 2 })] int Same (int n) => n;
+                [Rule ("e", "NUMBER")] int Leaf (int? n) => n!.Value;
+                [Rule ("e", "ADD e", Args = new[] { 2 }, Precedence = T.NEGATE)] int Negate (int n) => -n;
+                [Rule ("e", "e ADD e")] int Sum (int a, string add, int b) => add == "+" ? a + b : a - b;
+                [Rule ("e", "e MUL e", Args = new[] { 1, 3 })] int Product (int a, int b) => a * b;
+                [Rule ("e", "'[' e (',' e)* ']'", Args = new[] { 2, 3 })] int Total (int first, ASTListNode rest) => first + rest.OfType<int> ().Sum ();
+                """ + Result, $"ParserTable = \"{table}\"");
+
+            Assert.Equal (expected, Run (parser, input));
+        }
+    }
+
+    /// <summary>The parser can keep an int also if no action of the lexer returns one as a value.</summary>
+    [Fact]
+    public void IntOfARuleOnly ()
+    {
+        GeneratedLexer parser = Parser ("""
+            [Lex ("x", Token = 'x')] void X () { }
+            [Lex ("<<EOF>>", Token = "$")] void End () { }
+            [Rule ("s", "a a?")] void S (int first, int? second) => Console.Write (first + " " + (second == null));
+            [Rule ("a", "'x'")] int A () => 7;
+            """ + Result);
+
+        Assert.Equal ("7 True=0", Run (parser, "x"));
+        Assert.Equal ("7 False=0", Run (parser, "xx"));
     }
 
     [Fact]
@@ -127,7 +179,7 @@ public class ParserTest
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             [Rule ("s", "e ';'")] void S (long n) => Console.Write (n);
             [Rule ("e", "NUMBER")] long Leaf (long n) => n;
-            [Rule ("e", "'-'")] int Stop () => 9;
+            [Rule ("e", "'-'", Value = false)] int Stop () => 9;
             """);
 
         Assert.Equal ("5=0", Run (parser, "5;"));

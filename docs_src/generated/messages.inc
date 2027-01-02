@@ -115,6 +115,9 @@
    * - COOKCC058
      - Error
      - A choice is one symbol, so this rule has only symbol 1: write a [Rule] for each alternative to pass their symbols
+   * - COOKCC059
+     - Error
+     - Value = false ends the parse with the int that the method returns, but '...' returns '...'
    * - COOKCC060
      - Error
      - The action '...' cannot be generic
@@ -144,7 +147,7 @@
      - The parameter '...' of '...' is '...', but symbol ... of the rule, ..., ...
    * - COOKCC071
      - Error
-     - The parameter '...' of '...' gets no value: all rules of ... return int, which ends the parse. Return another type there, such as long
+     - The parameter '...' of '...' gets no value: all rules of ... have Value = false, which ends the parse
    * - COOKCC073
      - Error
      - No input can match '...': every one of its rules leads back to it

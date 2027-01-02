@@ -168,6 +168,9 @@ internal static class AttributeSource
 
                 /// <summary>The token whose precedence the rule has: a constant of the token enum.</summary>
                 public object? Precedence { get; set; }
+
+                /// <summary>Whether the result is the value of the symbol. With false, the method has to return int, which ends the parse with that number.</summary>
+                public bool Value { get; set; } = true;
             }
 
             /// <summary>Tokens that the lexer returns and the parser skips.</summary>

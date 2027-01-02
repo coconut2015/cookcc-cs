@@ -163,6 +163,8 @@ internal sealed record LexModel (
 /// <param name="Rhs">the symbols that it consists of.</param>
 /// <param name="Args">for each parameter, the position of its symbol, from 1.</param>
 /// <param name="Precedence">the token whose precedence the rule has.</param>
-internal sealed record RuleModel (int Method, string Lhs, string Rhs, EquatableArray<int> Args, TokenRef Precedence);
+/// <param name="EndsParse">whether the result is the number that ends the parse, and not a value.</param>
+internal sealed record RuleModel (
+    int Method, string Lhs, string Rhs, EquatableArray<int> Args, TokenRef Precedence, bool EndsParse);
 
 internal sealed record IgnoreModel (EquatableArray<TokenRef> Tokens, EquatableArray<TokenRef> Captured);

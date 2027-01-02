@@ -177,6 +177,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 4
         Lhs: "all"
@@ -186,6 +187,7 @@ grammar:
         Precedence:
           Kind: Name
           Text: "LAST"
+        EndsParse: False
       -:
         Method: 5
         Lhs: "all"
@@ -194,6 +196,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
     Ignores:
       -:
         Tokens:

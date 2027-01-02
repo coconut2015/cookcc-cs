@@ -169,6 +169,11 @@ public class MessagesTest
         ("052", "There is no symbol 0", "[Rule (\"a\", \"A | B\", Args = [«0»])] void R (object a) { }"),
         ("053", "'R' has 2 parameter(s), but the rule has 1 symbol(s)",
             "[«Rule (\"a\", \"(A B | A)\")»] void R (object a, object b) { }"),
+        ("059", "Value = false ends the parse with the int that the method returns, but 'R' returns 'long'",
+            "[Rule (\"a\", \"A\", Value = «false»)] long R () => 1;"),
+        ("059", "but 'R' returns 'void'", "[Rule (\"a\", \"A\")] [Rule (\"a\", \"B\", Value = «false»)] void R () { }"),
+        ("059", "but 'R' returns 'int?'", "[Rule (\"a\", \"A\", Value = «false»)] int? R () => 1;"),
+        ("059", "but 'R' returns 'Grammar.Tokens'", "[Rule (\"a\", \"A\", Value = «false»)] Tokens R () => Tokens.A;"),
         ("057", "the character U+D800 here", "[Rule (\"a\", «\"'\\ud800'\"»)] void R () { }"),
 
         ("060", "'L' cannot be generic", "[Lex (\"a\")] void «L»<T> () { }"),
@@ -184,6 +189,7 @@ public class MessagesTest
         ("066", "'int*' cannot be kept", "[Rule (\"a\", \"\")] unsafe «int*» R () => null;"),
         ("067", "The type 'Missing' is not known. If another source generator writes it",
             "[Rule (\"a\", \"A\")] void R («Missing» a) { }"),
+        ("067", "The type 'Missing'", "[Rule (\"a\", \"A\", Value = false)] «Missing» R () => null!;"),
         ("067", "The type 'Missing'", "[Rule (\"a\", \"A\")] «System.Collections.Generic.List<Missing[]>» R () => null!;"),
     ];
 
@@ -257,6 +263,8 @@ public class MessagesTest
     [InlineData ("[Rule (\"a\", \"A | B A (B\", Args = new[] { 9 })] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"\")] void R () { } [Ignore (Tokens.A, Capture = ['b'])] void S () { }")]
     [InlineData ("[Rule (\"a\", \"A\")] int R (int a) => a;")]
+    [InlineData ("[Rule (\"a\", \"A\", Value = true)] [Rule (\"a\", \"B\", Value = false)] int R (int a) => a;")]
+    [InlineData ("[Rule (\"a\", \"A\", Value = true)] long R () => 1; [Rule (\"a\", \"B\", Value = true)] void S () { }")]
     [InlineData ("[CookCCOption] [Ignore (Inner.A, Capture = new object[] { Inner.B })] partial class G { [CookCCToken] enum Inner { A, B } }")]
     public void Accepts (string source, params string[] expected)
     {
@@ -275,6 +283,8 @@ public class MessagesTest
     [InlineData ("[Rule (\"a\")] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"\", Args = \"1\")] void R (object a) { }")]
     [InlineData ("[Rule (\"a\", \"\", Precedence = Tokens.C)] void R () { }")]
+    [InlineData ("[Rule (\"a\", \"\", Value = 1)] int R () => 1;")]
+    [InlineData ("[Rule (\"a\", \"\", Value = 1)] string R () => \"\";")]
     [InlineData ("[Ignore (Tokens.C)] void R () { }")]
     [InlineData ("[Ignore (Tokens.A, Capture = new object[] { Tokens.C })] void R () { }")]
     [InlineData ("[Ignore (Tokens.A, Captured = new object[] { Tokens.B })] void R () { }")]
