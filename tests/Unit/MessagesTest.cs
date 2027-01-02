@@ -173,6 +173,7 @@ public class MessagesTest
         ("056", "[Ignore] takes", "[Ignore (new object[] { 'a', «1» })] void L () { }"),
         ("056", "[Ignore] takes", "[Ignore (Capture = new object[] { 'a', «null!» })] void L () { }"),
         ("057", "the character U+0001 here", "[Rule (\"a\", «\"'b' \\x1 'c'\"»)] void R () { }"),
+        ("057", "the character U+0005 here", "[Rule (\"a\", «\"'b'\\u0005'c'\"»)] void R () { }"),
         ("057", "the character U+000C here", "[Rule (\"a\", «\"b\\fc\"»)] void R () { }"),
         ("058", "A choice is one symbol, so this rule has only symbol 1: write a [Rule] for each alternative",
             "[«Rule (\"a\", \"A B | A\")»] void R (object a, object b) { }"),
