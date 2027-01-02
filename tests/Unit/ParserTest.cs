@@ -670,4 +670,18 @@ public class ParserTest
 
         Assert.Equal ("=0", Run (parser, "1;"));
     }
+
+    /// <summary>C# allows the constants of H&lt;int&gt; in an attribute, but not those of H&lt;T&gt;.</summary>
+    [Theory]
+    [InlineData ("H<int>.Token")]
+    [InlineData ("H<string[]>.Token")]
+    [InlineData ("H<H<int>.Token>.Token")]
+    public void TokenEnumInAGenericClass (string token)
+    {
+        GeneratedLexer parser = new GeneratedLexer ("using System; using CookCC; public class H<T> { public enum Token { NUMBER = 256 } } "
+            + $"[CookCCOption (TokenClass = typeof ({token}))] public partial class Lexer {{ [Lex (\"[0-9]+\", Token = {token}.NUMBER)] string Number () => YYText; "
+            + Rest + Result + "[Rule (\"s\", \"NUMBER\")] void S (string n) => Console.Write (n); }");
+
+        Assert.Equal ("12=0", Run (parser, "12"));
+    }
 }

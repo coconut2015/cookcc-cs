@@ -454,7 +454,7 @@ internal sealed partial class ClassReader
         }
         for (INamedTypeSymbol? outer = _tokenType?.ContainingType; outer != null; outer = outer.ContainingType)
         {
-            if (outer.IsGenericType)
+            if (outer.IsUnboundGenericType || outer.TypeArguments.Any (HasTypeParameter))
             {
                 Report (Messages.GenericTokenEnum, NameOf (_tokenType!), _tokenType!.Name);
                 break;
@@ -473,6 +473,19 @@ internal sealed partial class ClassReader
         {
             _tokens = ReadTokens (_tokenType);
         }
+    }
+
+    // H<int> has a constant for an attribute, and the T of H<T> or H<T[]> does not
+    private static bool HasTypeParameter (ITypeSymbol type)
+    {
+        return type switch
+        {
+            ITypeParameterSymbol => true,
+            IArrayTypeSymbol array => HasTypeParameter (array.ElementType),
+            INamedTypeSymbol named => named.TypeArguments.Any (HasTypeParameter)
+                || (named.ContainingType != null && HasTypeParameter (named.ContainingType)),
+            _ => false,
+        };
     }
 
     private TokenEnum ReadTokens (INamedTypeSymbol type)
