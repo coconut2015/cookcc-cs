@@ -85,10 +85,15 @@ public class ProjectTest
     }
 
     /// <summary>The compiler and the tool have to agree about each constant: it ignores one next to a line break.</summary>
-    [Fact]
-    public void ConstantsOnSeveralLines ()
+    /// <param name="ownOnly">whether the SDK adds none at the end. Then the last line break is the end of the value.</param>
+    [Theory]
+    [InlineData ("false")]
+    [InlineData ("true")]
+    public void ConstantsOnSeveralLines (string ownOnly)
     {
-        using TestProject project = new TestProject ("<DefineConstants>\n  $(DefineConstants);\n  ONE ;\n  TWO\n</DefineConstants>");
+        using TestProject project = new TestProject ("<DefineConstants>\n  $(DefineConstants);\n  ONE ;\n  TWO\n</DefineConstants>"
+            + $"<DisableImplicitFrameworkDefines>{ownOnly}</DisableImplicitFrameworkDefines>"
+            + $"<DisableImplicitConfigurationDefines>{ownOnly}</DisableImplicitConfigurationDefines>");
         project.Edit ("App.csproj", "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "");
         // with ONE and without TWO, a number has one digit
         project.Edit ("Grammar.cs", "[Lex (\"[0-9]+\", Token = Token.NUMBER)]",
