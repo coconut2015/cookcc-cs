@@ -13,7 +13,7 @@ public partial class Commands
     }
 
     [Lex ("[0-9]+", Token = Token.NUMBER)]
-    private int Number () => int.Parse (YyText ());
+    private int Number () => int.Parse (YYText);
 
     [Lex ("exit", Token = Token.EXIT)]
     [Lex (@"\n", Token = '\n')]
@@ -37,8 +37,8 @@ public partial class Commands
     // begin run
     public static void Run (Commands parser, TextReader input)
     {
-        parser.SetInput (input);
-        Console.WriteLine ($"the parse returned {parser.YyParse ()}");
+        parser.YYSetInput (input);
+        Console.WriteLine ($"the parse returned {parser.YYParse ()}");
     }
     // end run
 }

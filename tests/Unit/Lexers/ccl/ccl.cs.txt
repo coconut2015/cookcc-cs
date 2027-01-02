@@ -40,13 +40,13 @@ public partial class Lexer
     [Lex (@"^""not-:""[^-]+@not-@\n")]
     private void L0 ()
     {
-        ok (YyText ());
+        ok (YYText);
     }
 
     [Lex (@".|\n")]
     private void L1 ()
     {
-        error (YyText ());
+        error (YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

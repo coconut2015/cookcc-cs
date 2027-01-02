@@ -11,17 +11,17 @@ public partial class Lexer
 
     private void Print (string type)
     {
-        string? name = YyInputName ();
-        Console.WriteLine ((name == null ? "" : name + ": ") + YyLine () + ":" + YyColumn () + "-" +
-                            YyEndLine () + ":" + YyEndColumn () + " " + type +
-                            " [" + YyOffset () + "," + YyEndOffset () + ")");
+        string? name = YYInputName;
+        Console.WriteLine ((name == null ? "" : name + ": ") + YYLine + ":" + YYColumn + "-" +
+                            YYEndLine + ":" + YYEndColumn + " " + type +
+                            " [" + YYOffset + "," + YYEndOffset + ")");
     }
 
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
-            YyPopInput ();
+            YYPopInput ();
             return false;
         }
         return true;
@@ -30,9 +30,9 @@ public partial class Lexer
     [Lex (@"#include\ [a-z.]+")]
     private void L0 ()
     {
-        string name = YyText ()[9..];
+        string name = YYText[9..];
         Print ("INCLUDE");
-        YyPushInput (Open (name), name);
+        YYPushInput (Open (name), name);
         // the token keeps its position
         Print ("PUSHED");
     }
@@ -64,7 +64,7 @@ public partial class Lexer
     [Lex (@"""<<""(.|\n)")]
     private void L5 ()
     {
-        YyLess (1);
+        YYLess (1);
         Print ("LESS");
     }
 

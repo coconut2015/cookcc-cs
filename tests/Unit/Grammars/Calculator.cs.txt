@@ -16,11 +16,11 @@ public partial class Calculator
     private readonly Dictionary<string, long> _variables = [];
 
     [Lex (@"{digit}+", Token = Tokens.INTEGER)]
-    long ParseNumber () => long.Parse (YyText ());
+    long ParseNumber () => long.Parse (YYText);
 
     [Shortcut ("letter", "[a-z]")]
     [Lex ("{letter}+", Token = Tokens.VARIABLE, NoCase = true)]
-    string ParseName () => YyText ();
+    string ParseName () => YYText;
 
     [Lex (@"[ \t]+")]
     private void Skip ()
@@ -28,7 +28,7 @@ public partial class Calculator
     }
 
     [Lex ("[-+*/=()\\n]")]
-    private int Character () => YyText ()[0];
+    private int Character () => YYText[0];
 
     [Lex ("<<EOF>>", Token = "$")]
     private void End ()

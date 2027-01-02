@@ -7,19 +7,19 @@ public partial class Lexer
     [Lex ("abc")]
     private void L0 ()
     {
-        Console.Write ("*" + YyText () + "*");
+        Console.Write ("*" + YYText + "*");
     }
 
     [Lex ("abcde")]
     private void L1 ()
     {
-        Console.Write ("*" + YyText () + "*");
+        Console.Write ("*" + YYText + "*");
     }
 
     [Lex (@".|\n")]
     private void L2 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

@@ -83,8 +83,8 @@ public class GrammarTablesTest : GrammarBuilderTest
 
     /// <summary>A lexer or a parser alone passes its tokens to or from the code of the user as numbers.</summary>
     [Theory]
-    [InlineData ("[Lex (\"a\", Token = T.A)] void L () { }", "YyLex () of a lexer without a parser")]
-    [InlineData ("[Rule (\"s\", \"A\")] void S () { }", "YyLex () of a parser without a lexer")]
+    [InlineData ("[Lex (\"a\", Token = T.A)] void L () { }", "YYLex () of a lexer without a parser")]
+    [InlineData ("[Rule (\"s\", \"A\")] void S () { }", "YYLex () of a parser without a lexer")]
     public void TokenValuesOfALexerOrAParserAlone (string member, string reason)
     {
         (string source, string place) = Unmark ("[CookCCOption] partial class G { [CookCCToken] enum T { «A» } " + member + " }");

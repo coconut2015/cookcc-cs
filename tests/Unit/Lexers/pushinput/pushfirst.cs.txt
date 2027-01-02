@@ -9,12 +9,12 @@ public partial class Lexer
 
     public static string Folder { get; set; } = "";
 
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
             Console.WriteLine ("[[POP]]");
-            YyPopInput ();
+            YYPopInput ();
             return false;
         }
         return true;
@@ -22,15 +22,15 @@ public partial class Lexer
 
     public static void Run (Lexer lexer, TextReader input)
     {
-        lexer.SetInput (input);
-        lexer.YyPushInput (Open ("pushfirst.txt"));
-        lexer.YyLex ();
+        lexer.YYSetInput (input);
+        lexer.YYPushInput (Open ("pushfirst.txt"));
+        lexer.YYLex ();
     }
 
     [Lex (@".|\n")]
     private void L0 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

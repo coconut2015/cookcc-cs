@@ -9,7 +9,7 @@ public partial class Lexer
     [Lex (@"[()]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@".|\n")]

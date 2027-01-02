@@ -21,11 +21,11 @@ public partial class Lexer
         Console.WriteLine (builder);
     }
 
-    protected bool YyWrap ()
+    protected bool YYWrap ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
-            YyPopInput ();
+            YYPopInput ();
             return false;
         }
         return true;
@@ -34,27 +34,27 @@ public partial class Lexer
     [Lex (@"^#include\ [^\n]+")]
     private void L0 ()
     {
-        YyPushInput (Open (YyText ()[9..]));
+        YYPushInput (Open (YYText[9..]));
     }
 
     [Lex (@"^#tiny\ [^\n]+")]
     private void L1 ()
     {
-        YyPushInput (Open (YyText ()[6..]));
-        // a buffer smaller than the characters saved by YyPushInput
-        SetBufferSize (2);
+        YYPushInput (Open (YYText[6..]));
+        // a buffer smaller than the characters saved by YYPushInput
+        YYSetBufferSize (2);
     }
 
     [Lex (@"^\u00a7[^\n]*")]
     private void L2 ()
     {
-        Print ("SECTION", YyText ());
+        Print ("SECTION", YYText);
     }
 
     [Lex (@"[\u0400-\u04ff]+")]
     private void L3 ()
     {
-        Print ("CYRILLIC", YyText ());
+        Print ("CYRILLIC", YYText);
     }
 
     [Lex (@"[ \n]")]
@@ -65,7 +65,7 @@ public partial class Lexer
     [Lex (".")]
     private void L5 ()
     {
-        Print ("OTHER", YyText ());
+        Print ("OTHER", YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

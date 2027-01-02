@@ -19,13 +19,13 @@ public partial class Lexer
     [Lex (@"^\u00a7[^\n]*")]
     private void L0 ()
     {
-        Print ("SECTION", YyText ());
+        Print ("SECTION", YYText);
     }
 
     [Lex (@"[\u0400-\u04ff]+")]
     private void L1 ()
     {
-        Print ("CYRILLIC", YyText ());
+        Print ("CYRILLIC", YYText);
     }
 
     [Lex (@"[ \n]")]
@@ -36,7 +36,7 @@ public partial class Lexer
     [Lex (".")]
     private void L3 ()
     {
-        Print ("OTHER", YyText ());
+        Print ("OTHER", YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

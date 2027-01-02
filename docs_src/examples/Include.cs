@@ -10,13 +10,13 @@ public partial class Include
     [Lex (@"^@(?<name>[^\r\n]+)\r?\n?")]
     private void Open ()
     {
-        string name = YyText ("name");
-        YyPushInput (_files[name], name);
-        SetBol (true);
+        string name = YYGroupText ("name");
+        YYPushInput (_files[name], name);
+        YYSetBol (true);
     }
 
     [Lex ("[a-z]+")]
-    private void Word () => Console.WriteLine ($"{YyInputName () ?? "main"}:{YyLine ()}: {YyText ()}");
+    private void Word () => Console.WriteLine ($"{YYInputName ?? "main"}:{YYLine}: {YYText}");
 
     [Lex (@"\n|.")]
     private void Skip () { }
@@ -24,10 +24,10 @@ public partial class Include
     [Lex ("<<EOF>>")]
     private void EndOfFile ()
     {
-        if (YyInputStackSize () > 0)
+        if (YYInputStackSize > 0)
         {
-            YyPopInput ();
-            SetBol (true);
+            YYPopInput ();
+            YYSetBol (true);
         }
     }
 }

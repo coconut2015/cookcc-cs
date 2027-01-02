@@ -13,43 +13,43 @@ public partial class Lexer
     [Lex ("{word}{ws}*")]
     private void L0 ()
     {
-        cc += YyLength (); ++wc;
+        cc += YYLength; ++wc;
     }
 
     [Lex (@"{word}{ws}*\n")]
     private void L1 ()
     {
-        cc += YyLength (); ++wc; ++lc;
+        cc += YYLength; ++wc; ++lc;
     }
 
     [Lex ("{words}{word}{ws}*")]
     private void L2 ()
     {
-        cc += YyLength (); wc += 2;
+        cc += YYLength; wc += 2;
     }
 
     [Lex ("{words}{2}{word}{ws}*")]
     private void L3 ()
     {
-        cc += YyLength (); wc += 3;
+        cc += YYLength; wc += 3;
     }
 
     [Lex ("{words}{3}{word}{ws}*")]
     private void L4 ()
     {
-        cc += YyLength (); wc += 4;
+        cc += YYLength; wc += 4;
     }
 
     [Lex ("{ws}+")]
     private void L5 ()
     {
-        cc += YyLength ();
+        cc += YYLength;
     }
 
     [Lex (@"\n+")]
     private void L6 ()
     {
-        cc += YyLength (); lc += YyLength ();
+        cc += YYLength; lc += YYLength;
     }
 
     [Lex ("<<EOF>>", Token = "$")]

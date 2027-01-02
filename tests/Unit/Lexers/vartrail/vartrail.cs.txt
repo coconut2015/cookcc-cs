@@ -7,43 +7,43 @@ public partial class Lexer
     [Lex ("zx*/xy*")]
     private void L0 ()
     {
-        Console.WriteLine ("head: " + YyText ());
+        Console.WriteLine ("head: " + YYText);
     }
 
     [Lex ("xy*")]
     private void L1 ()
     {
-        Console.WriteLine ("tail: " + YyText ());
+        Console.WriteLine ("tail: " + YYText);
     }
 
     [Lex (@"[a-z]+/[a-z0-9]*"":""")]
     private void L2 ()
     {
-        Console.WriteLine ("name: " + YyText ());
+        Console.WriteLine ("name: " + YYText);
     }
 
     [Lex (@".+/""=""[ ]*[0-9]+$")]
     private void L3 ()
     {
-        Console.WriteLine ("key: " + YyText ());
+        Console.WriteLine ("key: " + YYText);
     }
 
     [Lex ("(?i:q+)/Q*!")]
     private void L4 ()
     {
-        Console.WriteLine ("nocase: " + YyText ());
+        Console.WriteLine ("nocase: " + YYText);
     }
 
     [Lex ("#(?<word>[a-z]+)[0-9]*/[0-9]*;")]
     private void L5 ()
     {
-        Console.WriteLine ("group: " + YyText () + " " + YyText ("word"));
+        Console.WriteLine ("group: " + YYText + " " + YYGroupText ("word"));
     }
 
     [Lex (@"(x|[a-z])+e/[a-z]*""!""")]
     private void L6 ()
     {
-        Console.WriteLine ("e: " + YyText ());
+        Console.WriteLine ("e: " + YYText);
     }
 
     [Lex (@"[ \t\n]+")]
@@ -54,7 +54,7 @@ public partial class Lexer
     [Lex (".")]
     private void L8 ()
     {
-        Console.WriteLine ("char: " + YyText ());
+        Console.WriteLine ("char: " + YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

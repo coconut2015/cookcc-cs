@@ -2,7 +2,7 @@ Lexers
 ======
 
 A class with ``[Lex]`` on its methods is a lexer. With ``[Rule]`` on others it is a parser too, and reads its own tokens.
-Without rules, call ``YyLex ()`` until it returns 0:
+Without rules, call ``YYLex ()`` until it returns 0:
 
 .. literalinclude:: ../examples/Words.cs
    :language: csharp
@@ -70,9 +70,9 @@ What an action returns depends on ``Token``:
 With the last one, the action decides which token it is. For ``int``, the values of the enum must be 256 or more
 (COOKCC032), since smaller numbers are characters, and 0 is the end of the input. An action that returns the enum can return ``0`` for the end
 of the input too, if its values are 256 or more. In a class with rules,
-``YySetValue ()`` gives such a token its value.
+``YYSetValue ()`` gives such a token its value.
 
-``YyLex ()`` returns the values of the enum if all of them are 256 or more, as in the example above. Otherwise the
+``YYLex ()`` returns the values of the enum if all of them are 256 or more, as in the example above. Otherwise the
 numbers are CookCC's own, which is fine for a class that is also the parser.
 
 Several ``[Lex]`` can be on one method.
@@ -98,13 +98,13 @@ gives
 .. literalinclude:: ../examples/Comments.out.txt
    :language: text
 
-``Begin (COMMENT)`` changes the state too, without keeping the current one. Every state should have a
+``YYBegin (COMMENT)`` changes the state too, without keeping the current one. Every state should have a
 pattern ``<<EOF>>`` for an input that ends there. Without one, the lexer returns 0, and the build warns (COOKCC107).
 
 Named groups
 ------------
 
-``(?<name>r)`` matches the same as ``r``, and ``YyText ("name")`` gets the text of that part:
+``(?<name>r)`` matches the same as ``r``, and ``YYGroupText ("name")`` gets the text of that part:
 
 .. literalinclude:: ../examples/KeyValue.cs
    :language: csharp
@@ -115,19 +115,19 @@ CookCC works out where a group is when it makes the tables, so there are limits 
 Other inputs
 ------------
 
-``SetInput ()`` takes a ``TextReader`` or a ``string``. Without it, the lexer reads the standard input. Decoding is up to the
+``YYSetInput ()`` takes a ``TextReader`` or a ``string``. Without it, the lexer reads the standard input. Decoding is up to the
 reader: ``new StreamReader (path)`` reads UTF-8, and other encodings with a byte order mark.
 
-``YyPushInput ()`` reads another input first, such as an included file, and ``YyPopInput ()`` goes back. :doc:`inputs` shows
+``YYPushInput ()`` reads another input first, such as an included file, and ``YYPopInput ()`` goes back. :doc:`inputs` shows
 how to use them, and how to read several files or a text that comes in chunks.
 
-Call ``Reset ()`` before another input is read with the same object. It is ``protected``, so add a public method that
+Call ``YYReset ()`` before another input is read with the same object. It is ``protected``, so add a public method that
 calls it if you need that.
 
 Lines and positions
 -------------------
 
-With the option ``Position``, ``YyLine ()``, ``YyColumn ()`` and the others say where the token is, as in two of the examples
+With the option ``Position``, ``YYLine``, ``YYColumn`` and the others say where the token is, as in two of the examples
 above. Lines and columns start at 1, and each ``char`` is a column.
 
 The option ``LineMode`` is for input that someone types: the lexer handles a line when it ends, and does not wait for the
@@ -178,7 +178,7 @@ the lexers can differ. ``ß`` does not match ``ss`` with any version.
 **Characters above U+FFFF.** The lexer reads the ``char`` values of UTF-16, where such a character is two, a surrogate pair:
 
 - In patterns it is one character. ``.`` and ``[^a]`` match all of ``😀``, never only a half of it.
-- In lengths, columns and offsets it counts as two, as in ``string.Length``. ``YyLess ()`` counts the same way, so it can
+- In lengths, columns and offsets it counts as two, as in ``string.Length``. ``YYLess ()`` counts the same way, so it can
   split a pair.
 - A half without the other one is an error in the text. ``.``, ``[^a]`` and ranges such as ``[\x80-\u{10ffff}]`` do not match
   it, so the lexer prints it as text that no pattern matches, even with ``.|\n`` at the end of the list. Add
@@ -195,7 +195,7 @@ the lexers can differ. ``ß`` does not match ``ss`` with any version.
   classes, such as ``[:alpha:]``, have only ASCII characters, and with ``NoCase`` also those that match them. Write the
   ranges, or match more and check the text in the action. ``([A-Za-z]|[\x80-\u{10ffff}])+`` matches words of any script, but
   also symbols and punctuation outside of ASCII, such as all of ``a—b``. The action can go through
-  ``YyText ().EnumerateRunes ()`` with ``Rune.IsLetter``, which is false for an accent that is a character of its own.
+  ``YYText.EnumerateRunes ()`` with ``Rune.IsLetter``, which is false for an accent that is a character of its own.
 
 Speed
 -----

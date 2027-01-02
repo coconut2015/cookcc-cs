@@ -30,7 +30,7 @@ internal static class Messages
     public static readonly string StaticClass = Add (3, "The grammar class '{0}' cannot be static");
     public static readonly string FileLocal = Add (4, "The grammar class '{0}' cannot be in a file-local type, since CookCC writes the rest of it in another file");
     public static readonly string GeneratedMember = Add (5, "CookCC generates '{0}' in the grammar class; give this another name");
-    public static readonly string HookDeclaration = Add (6, "'{0}' replaces a method of CookCC and must be declared as '{1}'");
+    public static readonly string HookDeclaration = Add (6, "'{0}' replaces a member of CookCC and must be declared as '{1}'");
     public static readonly string StrayAttribute = Add (7, "[{0}] has no effect here: it goes on {1}");
 
     // options
@@ -76,7 +76,7 @@ internal static class Messages
     public static readonly string GenericMethod = Add (60, "The action '{0}' cannot be generic");
     public static readonly string StaticMethod = Add (61, "The action '{0}' cannot be static");
     public static readonly string NotAMethod = Add (62, "An action must be an ordinary method");
-    public static readonly string LexParameters = Add (63, "'{0}' is called for a pattern and cannot have parameters; YyText () has the text");
+    public static readonly string LexParameters = Add (63, "'{0}' is called for a pattern and cannot have parameters; YYText has the text");
     public static readonly string LexResult = Add (64, "'{0}' returns '{1}' without a Token: it must return void, int or the token enum, or name the Token that it is the value of");
     public static readonly string ByReference = Add (65, "'{0}' cannot use ref, out or in: CookCC passes values");
     public static readonly string NotStorable = Add (66, "A value of the type '{0}' cannot be kept by the parser");

@@ -6,7 +6,7 @@ public partial class ParserAlone
     [CookCCToken]
     private enum Token { WORD = 300, END = 400 }
 
-    private int YyLex () => 0;
+    private int YYLex () => 0;
 
     [Rule ("text", "")]
     private void Start () { }

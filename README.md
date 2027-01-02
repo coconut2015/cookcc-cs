@@ -20,7 +20,7 @@ public partial class Calculator
     }
 
     [Lex (@"[0-9]+", Token = Tokens.INTEGER)]
-    private long ParseNumber () => long.Parse (YyText ());
+    private long ParseNumber () => long.Parse (YYText);
 
     [Lex (@"\+", Token = Tokens.PLUS)]
     private void Plus () { }
@@ -30,7 +30,7 @@ public partial class Calculator
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => throw new FormatException ($"{YyText ()} is not expected here.");
+    private void Unknown () => throw new FormatException ($"{YYText} is not expected here.");
 
     [Rule ("program", "expr")]
     private void Print (long value) => Console.WriteLine (value);
@@ -43,9 +43,9 @@ public partial class Calculator
 }
 ```
 
-`new Calculator ()` with `SetInput ("1 + 2 + 39")` and `YyParse ()` prints 42.
+`new Calculator ()` with `YYSetInput ("1 + 2 + 39")` and `YYParse ()` prints 42.
 
-A source generator adds the API, such as `YyText ()`, as you type. When the project is built, the package runs
+A source generator adds the API, such as `YYText`, as you type. When the project is built, the package runs
 CookCC to compute the tables and writes the lexer and the parser. The built program needs neither CookCC nor Java.
 
 **Status: in development, not released yet.** See [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md).
@@ -86,7 +86,7 @@ They are in the namespace `CookCC`.
 | `Shortcut (name, pattern)` | the class or an action | names a pattern, which others use as `{name}` |
 | `Lex (pattern)` | a method | calls it when the pattern matches. `Token`: the token to return, and then the result is its value; `State`: lexer states; `NoCase` |
 | `Rule (symbol, symbols)` | a method | calls it when the symbols are found, and its result is the value of the first one. `Args`: which symbols to pass; `Precedence`: a token. `Value`: with `false`, the `int` that the method returns ends the parse |
-| `Ignore (tokens)` | the class or an action | tokens that the parser skips. `Capture`: tokens to keep for `GetCapturedTerminals ()` |
+| `Ignore (tokens)` | the class or an action | tokens that the parser skips. `Capture`: tokens to keep for `YYGetCapturedTerminals ()` |
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -95,7 +95,7 @@ They are in the namespace `CookCC`.
 | `TokenClass` | the enum in the class | a token enum outside of the class |
 | `Position` | false | keeps the line, column and offset of each token and symbol |
 | `LineMode` | false | matches line by line and counts the lines |
-| `Bol` | false | adds `IsBol ()` and `SetBol ()` |
+| `Bol` | false | adds `YYIsBol` and `YYSetBol ()` |
 | `WarnBackup` | false | warns about lexer states that need to back up |
 
 ## Properties of the project

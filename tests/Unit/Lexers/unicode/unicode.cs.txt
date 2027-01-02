@@ -20,55 +20,55 @@ public partial class Lexer
     [Lex (@"\u03c9\u03c3", NoCase = true)]
     private void L0 ()
     {
-        Print ("NOCASE", YyText ());
+        Print ("NOCASE", YYText);
     }
 
     [Lex (@"[\u03b1-\u03c9]+")]
     private void L1 ()
     {
-        Print ("GREEK", YyText ());
+        Print ("GREEK", YYText);
     }
 
     [Lex (@"[\u4e00-\u9fff]+")]
     private void L2 ()
     {
-        Print ("CJK", YyText ());
+        Print ("CJK", YYText);
     }
 
     [Lex (@"[\u00c0-\u00ff]+")]
     private void L3 ()
     {
-        Print ("LATIN1", YyText ());
+        Print ("LATIN1", YYText);
     }
 
     [Lex ("€[0-9]+")]
     private void L4 ()
     {
-        Print ("EURO", YyText ());
+        Print ("EURO", YYText);
     }
 
     [Lex (@"\uffff")]
     private void L5 ()
     {
-        Print ("MAXBMP", YyText ());
+        Print ("MAXBMP", YYText);
     }
 
     [Lex (@"\ud83d[\ude00-\ude4f]")]
     private void L6 ()
     {
-        Print ("EMOJI", YyText ());
+        Print ("EMOJI", YYText);
     }
 
     [Lex (@"[\ud800-\udbff][\udc00-\udfff]")]
     private void L7 ()
     {
-        Print ("SUPPLEMENTARY", YyText ());
+        Print ("SUPPLEMENTARY", YYText);
     }
 
     [Lex ("[a-z]+")]
     private void L8 ()
     {
-        Print ("WORD", YyText ());
+        Print ("WORD", YYText);
     }
 
     [Lex (@"[ \n]")]
@@ -79,7 +79,7 @@ public partial class Lexer
     [Lex (".")]
     private void L10 ()
     {
-        Print ("OTHER", YyText ());
+        Print ("OTHER", YYText);
     }
 
     [Lex ("<<EOF>>", Token = "$")]

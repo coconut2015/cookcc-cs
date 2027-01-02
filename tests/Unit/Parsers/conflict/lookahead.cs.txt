@@ -31,13 +31,13 @@ public partial class Lexer
     [Lex (@"[a-z]", Token = T.X)]
     private string X ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[\];]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@"[ \t\r\n]")]

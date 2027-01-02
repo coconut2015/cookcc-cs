@@ -129,11 +129,11 @@ public class GrammarGeneratorTest
     [Fact]
     public void UserMethodsReplaceOurs ()
     {
-        GeneratorRun run = Run (Grammar (Both + " bool YyWrap () => false; private bool YyParseError (int token) => false;"));
+        GeneratorRun run = Run (Grammar (Both + " bool YYWrap () => false; private bool YYParseError (int token) => false;"));
         run.AssertNoProblems ();
-        Assert.DoesNotContain ("bool YyWrap ()", Assert.Single (run.Files).Value);
+        Assert.DoesNotContain ("bool YYWrap ()", Assert.Single (run.Files).Value);
 
-        run = Run (Grammar ("[Rule (\"r\", \"\")] void R () { } public int YyLex () => 0; string? _v = \"\"; object? YyValue () => _v;"));
+        run = Run (Grammar ("[Rule (\"r\", \"\")] void R () { } public int YYLex () => 0; string? _v = \"\"; object? YYValue => _v;"));
         run.AssertNoProblems ();
     }
 
@@ -144,17 +144,16 @@ public class GrammarGeneratorTest
         GeneratorRun run = Run (grammar, """
             partial class Grammar
             {
-                public partial int YyLex () { return 1; }
-                public partial string YyText (string name) => "";
+                public partial int YYLex () { return 1; }
             }
             """);
 
         run.AssertNoProblems ();
         string api = Assert.Single (run.Files).Value;
-        // what is left is YyValue ()
+        // what is left is YYGroupText
         Assert.Single (api.Split ("is not generated yet").Skip (1));
-        Assert.Contains ("public partial int YyLex ();", api);
-        Assert.Equal (3, Assert.Single (Run (grammar).Files).Value.Split ("is not generated yet").Skip (1).Count ());
+        Assert.Contains ("public partial int YYLex ();", api);
+        Assert.Equal (2, Assert.Single (Run (grammar).Files).Value.Split ("is not generated yet").Skip (1).Count ());
     }
 
     [Fact]
@@ -164,26 +163,26 @@ public class GrammarGeneratorTest
 
             public void Check ()
             {
-                Begin (STATE);
-                YyPushLexerState ("INITIAL");
-                YyPopLexerState ();
-                SetInput ("text", "name");
-                YyPushInput ("more");
-                YyPopInput ();
-                if (GetInput ().ReadToEnd () != "text" || YyText () != "" || YyEndLine () != 1 || YyInputStackSize () != 0)
+                YYBegin (STATE);
+                YYPushLexerState ("INITIAL");
+                YYPopLexerState ();
+                YYSetInput ("text", "name");
+                YYPushInput ("more");
+                YYPopInput ();
+                if (YYGetInput ().ReadToEnd () != "text" || YYText != "" || YYEndLine != 1 || YYInputStackSize != 0)
                 {
                     throw new System.Exception ("wrong");
                 }
-                Reset ();
+                YYReset ();
             }
-            public void NoState () => Begin ("C");
-            public void NoStateNumber () => Begin (2);
-            public void NoStateLeft () => YyPopLexerState ();
-            public void NoInputLeft () => YyPopInput ();
-            public void TooLong () => YyLess (1);
-            public void NoInput () => SetInput ((System.IO.TextReader)null!);
-            public void NoBuffer () => SetBufferSize (0);
-            public void NotBuilt () => YyParse ();
+            public void NoState () => YYBegin ("C");
+            public void NoStateNumber () => YYBegin (2);
+            public void NoStateLeft () => YYPopLexerState ();
+            public void NoInputLeft () => YYPopInput ();
+            public void TooLong () => YYLess (1);
+            public void NoInput () => YYSetInput ((System.IO.TextReader)null!);
+            public void NoBuffer () => YYSetBufferSize (0);
+            public void NotBuilt () => YYParse ();
             """, "Position = true"));
         object grammar = Activator.CreateInstance (Assembly.Load (run.Emit ()).GetType ("Grammar")!, true)!;
 
@@ -329,7 +328,7 @@ public class GrammarGeneratorTest
     [InlineData ("int Number ()", "Tokens Number ()", true)]
     [InlineData ("LineMode = true", "LineMode = false", true)]
     [InlineData ("A, B", "A, C", true)]
-    [InlineData ("int _field;", "bool YyWrap () => true;", true)]
+    [InlineData ("int _field;", "bool YYWrap () => true;", true)]
     public void RunsAgainOnlyForTheGrammar (string old, string changed, bool again)
     {
         string source = Grammar ("""

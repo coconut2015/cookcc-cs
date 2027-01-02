@@ -15,7 +15,7 @@ public partial class Lexer
     [Lex (@"[a-zA-Z_][a-zA-Z_0-9]*", Token = T.IDENTIFIER)]
     private string Identifier ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@";")]
@@ -62,9 +62,9 @@ public partial class Lexer
         Console.WriteLine ("skipped a bad statement");
     }
 
-    private bool YyParseError (int token)
+    private bool YYParseError (int token)
     {
-        Console.WriteLine ("unknown token " + token + ", unhandled = " + (IsUnhandledTerminal (token) ? "true" : "false"));
+        Console.WriteLine ("unknown token " + token + ", unhandled = " + (YYIsUnhandledTerminal (token) ? "true" : "false"));
         return false;
     }
 }

@@ -45,10 +45,10 @@ internal sealed record GrammarModel (
     /// <summary>Whether there is a parser.</summary>
     public bool HasParser => Rules.Count > 0 || Lexes.Count == 0;
 
-    /// <summary>Whether the class has its own <c>YyWrap ()</c>.</summary>
-    public bool HasWrap => HasLexer && Hooks.Contains ("YyWrap()");
+    /// <summary>Whether the class has its own <c>YYWrap ()</c>.</summary>
+    public bool HasWrap => HasLexer && Hooks.Contains ("YYWrap()");
 
-    /// <summary>Whether a <c>YyWrap ()</c> in the class can call <c>SetBol ()</c>.</summary>
+    /// <summary>Whether a <c>YYWrap ()</c> in the class can call <c>YYSetBol ()</c>.</summary>
     public bool HasWrapBol => HasWrap && Options.Bol;
 
     /// <summary>The lexer states. The index of a state is the value of its constant.</summary>

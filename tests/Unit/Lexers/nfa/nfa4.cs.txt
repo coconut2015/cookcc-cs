@@ -19,7 +19,7 @@ public partial class Lexer
     [Lex (@".|\n")]
     private void L2 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]

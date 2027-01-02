@@ -8,55 +8,55 @@ public partial class Lexer
     [Lex ("0(?i:x[0-9a-f]+)")]
     private void L0 ()
     {
-        Console.WriteLine ("hex [" + YyText () + "]");
+        Console.WriteLine ("hex [" + YYText + "]");
     }
 
     [Lex ("ab(?-i:cd)", NoCase = true)]
     private void L1 ()
     {
-        Console.WriteLine ("mixed [" + YyText () + "]");
+        Console.WriteLine ("mixed [" + YYText + "]");
     }
 
     [Lex ("(?i:{kw})")]
     private void L2 ()
     {
-        Console.WriteLine ("keyword [" + YyText () + "]");
+        Console.WriteLine ("keyword [" + YYText + "]");
     }
 
     [Lex (@"""<<""..."">>""")]
     private void L3 ()
     {
-        Console.WriteLine ("line [" + YyText () + "]");
+        Console.WriteLine ("line [" + YYText + "]");
     }
 
     [Lex (@"""<<""(?s:.{3})"">>""")]
     private void L4 ()
     {
-        Console.WriteLine ("any [" + YyText ().Replace ("\n", "\\n") + "]");
+        Console.WriteLine ("any [" + YYText.Replace ("\n", "\\n") + "]");
     }
 
     [Lex ("(?:xy)+(?# one or more)z")]
     private void L5 ()
     {
-        Console.WriteLine ("repeat [" + YyText () + "]");
+        Console.WriteLine ("repeat [" + YYText + "]");
     }
 
     [Lex (@"(?# at the start of a line)^""#""[a-z]+")]
     private void L6 ()
     {
-        Console.WriteLine ("directive [" + YyText () + "]");
+        Console.WriteLine ("directive [" + YYText + "]");
     }
 
     [Lex ("(?i:e)/(?i:nd)")]
     private void L7 ()
     {
-        Console.WriteLine ("trail [" + YyText () + "]");
+        Console.WriteLine ("trail [" + YYText + "]");
     }
 
     [Lex (@"""@""(?i:(?<name>[a-z]+))1")]
     private void L8 ()
     {
-        Console.WriteLine ("name [" + YyText ("name") + "]");
+        Console.WriteLine ("name [" + YYGroupText ("name") + "]");
     }
 
     [Lex (@"[ \n]+")]
@@ -67,7 +67,7 @@ public partial class Lexer
     [Lex (".")]
     private void L10 ()
     {
-        Console.WriteLine ("other [" + YyText () + "]");
+        Console.WriteLine ("other [" + YYText + "]");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

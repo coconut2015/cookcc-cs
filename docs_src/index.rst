@@ -4,7 +4,7 @@ CookCC for C#
 Write lexers and LALR(1) parsers for C# the way `CookCC <https://github.com/coconut2015/cookcc>`__ does for Java:
 patterns and grammar rules are attributes on the methods that act on them, so the grammar is ordinary C# code.
 
-- **You write one partial class.** A source generator adds the methods that you call, such as ``YyText ()``, while you
+- **You write one partial class.** A source generator adds the members that you use, such as ``YYText``, while you
   type, and the build adds the lexer and the parser.
 - **The compiler and CookCC check it.** Tokens are constants of an enum, and a value that does not fit the parameter of
   an action is an error in the build, at the rule.

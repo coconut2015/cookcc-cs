@@ -9,33 +9,33 @@ public partial class Lexer
 
     public static void Run (Lexer lexer, TextReader input)
     {
-        lexer.SetInput (input);
-        Console.WriteLine ("getInput same: " + (lexer.GetInput () == input ? "true" : "false"));
-        lexer.YyLex ();
+        lexer.YYSetInput (input);
+        Console.WriteLine ("getInput same: " + (lexer.YYGetInput () == input ? "true" : "false"));
+        lexer.YYLex ();
         Console.WriteLine ("== second input ==");
-        lexer.Reset ();
-        lexer.SetInput ("less (* x *) done\n");
-        lexer.YyLex ();
+        lexer.YYReset ();
+        lexer.YYSetInput ("less (* x *) done\n");
+        lexer.YYLex ();
     }
 
     [Lex (@"""(*""")]
     private void L0 ()
     {
-        YyPushLexerState (COMMENT);
+        YYPushLexerState (COMMENT);
         Console.Write ("[open]");
     }
 
     [Lex ("less")]
     private void L1 ()
     {
-        Console.Write ("[" + YyText () + "]");
-        YyLess (2);
+        Console.Write ("[" + YYText + "]");
+        YYLess (2);
         if (!m_checkedLess)
         {
             m_checkedLess = true;
             try
             {
-                YyLess (-1);
+                YYLess (-1);
             }
             catch (ArgumentOutOfRangeException ex)
             {
@@ -43,7 +43,7 @@ public partial class Lexer
             }
             try
             {
-                YyLess (100);
+                YYLess (100);
             }
             catch (ArgumentOutOfRangeException ex)
             {
@@ -56,7 +56,7 @@ public partial class Lexer
     private void L2 ()
     {
         Console.Write ("[stop]");
-        YyResetBuffer ();
+        YYResetBuffer ();
     }
 
     [Lex ("^#")]
@@ -74,13 +74,13 @@ public partial class Lexer
     [Lex (@"\\")]
     private void L5 ()
     {
-        SetBol (true);
+        YYSetBol (true);
     }
 
     [Lex (@".|\n")]
     private void L6 ()
     {
-        Echo ();
+        YYEcho ();
     }
 
     [Lex ("<<EOF>>", Token = "$")]
@@ -92,14 +92,14 @@ public partial class Lexer
     [Lex (@"""(*""", State = "COMMENT")]
     private void L8 ()
     {
-        YyPushLexerState (COMMENT);
+        YYPushLexerState (COMMENT);
         Console.Write ("[nest]");
     }
 
     [Lex (@"""*)""", State = "COMMENT")]
     private void L9 ()
     {
-        YyPopLexerState ();
+        YYPopLexerState ();
         Console.Write ("[close]");
     }
 

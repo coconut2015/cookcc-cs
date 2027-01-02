@@ -22,7 +22,7 @@ namespace CookCC.Tests.Unit;
 public class BufferTest
 {
     private const string Rules = """
-        [Lex ("[a-z]+")] private int Word () { Tokens.Add (YyText ()); return 1; }
+        [Lex ("[a-z]+")] private int Word () { Tokens.Add (YYText); return 1; }
         [Lex (@"[ \n]")] void Space () { }
         [Lex ("<<EOF>>")] private int End () => 0;
         private static readonly System.Collections.Generic.List<string> Tokens = new System.Collections.Generic.List<string> ();
@@ -41,7 +41,7 @@ public class BufferTest
         private void Read (params string[] texts)
         {
             Tokens.Clear ();
-            while (YyLex () != 0)
+            while (YYLex () != 0)
             {
             }
             string expected = string.Join (",", string.Join (" ", texts).Split (new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries));
@@ -64,7 +64,7 @@ public class BufferTest
                 public partial class Lexer
                 {
                 {{Rules}}
-                private string Where => {{(option.Contains ("Position") ? "$\"@{YyLine ()}:{YyColumn ()}:{YyOffset ()}\"" : "\"\"")}};
+                private string Where => {{(option.Contains ("Position") ? "$\"@{YYLine}:{YYColumn}:{YYOffset}\"" : "\"\"")}};
                 {{(option.Contains ("Bol") ? "[Lex (\"^b\")] private void LineStart () { Tokens.Add (\"^\"); }" : "")}}
                 {{rules}}
                 public static void Run (Lexer lexer, System.IO.TextReader input)
@@ -85,7 +85,7 @@ public class BufferTest
             foreach (int length in new[] { 0, 1, 2, 3, 4094, 4095, 4096, 4097, 20000 })
             {
                 lexer = new Lexer ();
-                lexer.SetInput (Words (length));
+                lexer.YYSetInput (Words (length));
                 lexer.Read (Words (length));
             }
             """);
@@ -99,7 +99,7 @@ public class BufferTest
             foreach (int length in new[] { 5, 4095, 4096, 10000 })
             {
                 lexer = new Lexer ();
-                lexer.SetInput (new string ('x', length));
+                lexer.YYSetInput (new string ('x', length));
                 lexer.Read (new string ('x', length));
             }
             """);
@@ -110,7 +110,7 @@ public class BufferTest
     public void Reader ()
     {
         Check ("4096", """
-            lexer.SetInput (new System.IO.StringReader ("ab"));
+            lexer.YYSetInput (new System.IO.StringReader ("ab"));
             lexer.Read ("ab");
             """);
     }
@@ -119,32 +119,32 @@ public class BufferTest
     public void SizeThatWasSet ()
     {
         Check ("8 8 3 3 8 5000", """
-            lexer.SetBufferSize (8);
-            lexer.SetInput (Words (100));
+            lexer.YYSetBufferSize (8);
+            lexer.YYSetInput (Words (100));
             lexer.Read (Words (100));
 
             lexer = new Lexer ();
-            lexer.SetInput (Words (100));
-            lexer.SetBufferSize (8);
+            lexer.YYSetInput (Words (100));
+            lexer.YYSetBufferSize (8);
             lexer.Read (Words (100));
 
             lexer = new Lexer ();
-            lexer.SetInput ("ab");
-            lexer.SetBufferSize (8);
+            lexer.YYSetInput ("ab");
+            lexer.YYSetBufferSize (8);
             lexer.Read ("ab");
 
             // not more than the text needs, and the size that was set for the next one
             lexer = new Lexer ();
-            lexer.SetBufferSize (8);
-            lexer.SetInput ("ab");
+            lexer.YYSetBufferSize (8);
+            lexer.YYSetInput ("ab");
             lexer.Read ("ab");
-            lexer.Reset ();
-            lexer.SetInput (new System.IO.StringReader (Words (100)));
+            lexer.YYReset ();
+            lexer.YYSetInput (new System.IO.StringReader (Words (100)));
             lexer.Read (Words (100));
 
             lexer = new Lexer ();
-            lexer.SetBufferSize (5000);
-            lexer.SetInput (Words (20000));
+            lexer.YYSetBufferSize (5000);
+            lexer.YYSetInput (Words (20000));
             lexer.Read (Words (20000));
             """);
     }
@@ -156,16 +156,16 @@ public class BufferTest
         Check ("3 3 4096 4096 3 4096", """
             foreach (string text in new[] { "ab", "c", Words (50), "ab" })
             {
-                lexer.Reset ();
-                lexer.SetInput (text);
+                lexer.YYReset ();
+                lexer.YYSetInput (text);
                 lexer.Read (text);
             }
 
             lexer = new Lexer ();
-            lexer.SetInput ("ab");
+            lexer.YYSetInput ("ab");
             lexer.Read ("ab");
-            lexer.Reset ();
-            lexer.SetInput (new System.IO.StringReader (Words (20000)));
+            lexer.YYReset ();
+            lexer.YYSetInput (new System.IO.StringReader (Words (20000)));
             lexer.Read (Words (20000));
             """);
     }
@@ -175,18 +175,18 @@ public class BufferTest
     public void AnotherInputBeforeTheFirstToken ()
     {
         Check ("21 4096 4096", """
-            lexer.SetInput ("ab");
-            lexer.SetInput (Words (20));
+            lexer.YYSetInput ("ab");
+            lexer.YYSetInput (Words (20));
             lexer.Read (Words (20));
 
             lexer = new Lexer ();
-            lexer.SetInput ("ab");
-            lexer.SetInput (new System.IO.StringReader ("x"));
+            lexer.YYSetInput ("ab");
+            lexer.YYSetInput (new System.IO.StringReader ("x"));
             lexer.Read ("x");
 
             lexer = new Lexer ();
-            lexer.SetInput ("ab");
-            lexer.YyPushInput (new System.IO.StringReader ("x"));
+            lexer.YYSetInput ("ab");
+            lexer.YYPushInput (new System.IO.StringReader ("x"));
             lexer.Read ("x");
             """);
     }
@@ -195,11 +195,11 @@ public class BufferTest
     public void DroppedBuffer ()
     {
         Check ("ab 4096", """
-            lexer.SetInput ("ab cd");
-            lexer.YyLex ();
-            Console.Write (lexer.YyText () + " ");
-            lexer.YyResetBuffer ();
-            lexer.SetInput (Words (50));
+            lexer.YYSetInput ("ab cd");
+            lexer.YYLex ();
+            Console.Write (lexer.YYText + " ");
+            lexer.YYResetBuffer ();
+            lexer.YYSetInput (Words (50));
             lexer.Read (Words (50));
             """);
     }
@@ -218,13 +218,13 @@ public class BufferTest
             {{Rules}}
             public static void Run (Lexer lexer, System.IO.TextReader input)
             {
-                lexer.SetInput ("abcd");
+                lexer.YYSetInput ("abcd");
                 lexer.Read ("abcd");
-                lexer.Reset ();
-                lexer.SetInput ("a\nbc\n\nde fg\nh");
-                while (lexer.YyLex () != 0)
+                lexer.YYReset ();
+                lexer.YYSetInput ("a\nbc\n\nde fg\nh");
+                while (lexer.YYLex () != 0)
                 {
-                    Console.Write ($"{lexer.YyText ()} {lexer.YyLine ()}:{lexer.YyColumn ()}@{lexer.YyOffset ()}, ");
+                    Console.Write ($"{lexer.YYText} {lexer.YYLine}:{lexer.YYColumn}@{lexer.YYOffset}, ");
                 }
                 Console.Write (lexer.Size);
             }
@@ -241,23 +241,23 @@ public class BufferTest
     public void PushedInput (string text, string size)
     {
         Check (size, $$"""
-            lexer.SetInput ("ab cd");
+            lexer.YYSetInput ("ab cd");
             Tokens.Clear ();
-            lexer.YyLex ();
-            lexer.YyPushInput ({{text}});
-            while (lexer.YyLex () != 0)
+            lexer.YYLex ();
+            lexer.YYPushInput ({{text}});
+            while (lexer.YYLex () != 0)
             {
             }
             Console.Write (string.Join (",", Tokens) == string.Join (",", ("ab " + {{text}} + " cd").Split (new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 ? lexer.Size : "wrong tokens");
             """, """
-            protected bool YyWrap ()
+            protected bool YYWrap ()
             {
-                if (YyInputStackSize () == 0)
+                if (YYInputStackSize == 0)
                 {
                     return true;
                 }
-                YyPopInput ();
+                YYPopInput ();
                 return false;
             }
             """);
@@ -268,18 +268,18 @@ public class BufferTest
     public void WrappedInput ()
     {
         Check ("4096", """
-            lexer.SetInput ("ab");
+            lexer.YYSetInput ("ab");
             lexer.Read ("ab" + Words (20000));
             """, """
             private bool _last;
-            protected bool YyWrap ()
+            protected bool YYWrap ()
             {
                 if (_last)
                 {
                     return true;
                 }
                 _last = true;
-                SetInput (Words (20000));
+                YYSetInput (Words (20000));
                 return false;
             }
             """);
@@ -296,21 +296,21 @@ public class BufferTest
             foreach (string text in new[] { "#old", "!old", "#olderthings", "!olderthings" })
             {
                 lexer = new Lexer ();
-                lexer.SetInput ("ab");
-                while (lexer.YyLex () != 0)
+                lexer.YYSetInput ("ab");
+                while (lexer.YYLex () != 0)
                 {
                 }
-                lexer.Reset ();
-                lexer.SetInput (text);
+                lexer.YYReset ();
+                lexer.YYSetInput (text);
                 Tokens.Clear ();
-                while (lexer.YyLex () != 0)
+                while (lexer.YYLex () != 0)
                 {
                 }
                 Console.Write (string.Join (",", Tokens) + ",");
             }
             """, """
-            [Lex ("#")] private void Set () { SetInput ("new"); }
-            [Lex ("!")] private void Drop () { YyResetBuffer (); }
+            [Lex ("#")] private void Set () { YYSetInput ("new"); }
+            [Lex ("!")] private void Drop () { YYResetBuffer (); }
             """);
     }
 
@@ -318,22 +318,22 @@ public class BufferTest
     public void PopBeforeTheFirstToken ()
     {
         Check ("2 2 4096", """
-            lexer.SetInput ("a");
-            lexer.YyPushInput ("b");
-            lexer.YyPopInput ();
+            lexer.YYSetInput ("a");
+            lexer.YYPushInput ("b");
+            lexer.YYPopInput ();
             lexer.Read ("a");
 
             lexer = new Lexer ();
-            lexer.SetInput ("a");
-            lexer.YyPushInput ("b");
-            lexer.YyPopInput ();
-            lexer.SetBufferSize (8);
+            lexer.YYSetInput ("a");
+            lexer.YYPushInput ("b");
+            lexer.YYPopInput ();
+            lexer.YYSetBufferSize (8);
             lexer.Read ("a");
 
             lexer = new Lexer ();
-            lexer.SetInput (new System.IO.StringReader ("a"));
-            lexer.YyPushInput ("b");
-            lexer.YyPopInput ();
+            lexer.YYSetInput (new System.IO.StringReader ("a"));
+            lexer.YYPushInput ("b");
+            lexer.YYPopInput ();
             lexer.Read ("a");
             """);
     }
@@ -354,22 +354,22 @@ public class BufferTest
                 [Lex ("a")] [Lex ("abc")] [Lex ("[a-z]")] private int Text () => 1;
                 [Lex ("<<EOF>>")] private int End () => 0;
                 private bool _last;
-                protected bool YyWrap ()
+                protected bool YYWrap ()
                 {
                     if (_last)
                     {
                         return true;
                     }
                     _last = true;
-                    SetInput ("xyz");
+                    YYSetInput ("xyz");
                     return false;
                 }
                 public static void Run (Lexer lexer, System.IO.TextReader input)
                 {
-                    lexer.SetInput ("zab");
-                    while (lexer.YyLex () != 0)
+                    lexer.YYSetInput ("zab");
+                    while (lexer.YYLex () != 0)
                     {
-                        Console.Write (lexer.YyText () + " ");
+                        Console.Write (lexer.YYText + " ");
                     }
                     Console.Write (lexer._yyBuffer!.Length);
                 }
@@ -416,22 +416,22 @@ public class BufferTest
             private void Set ()
             {
                 string text = Next ();
-                if (_isReader) SetInput (new System.IO.StringReader (text)); else SetInput (text);
+                if (_isReader) YYSetInput (new System.IO.StringReader (text)); else YYSetInput (text);
             }
             private void Push ()
             {
                 string text = Next ();
-                if (_isReader) YyPushInput (new System.IO.StringReader (text)); else YyPushInput (text);
+                if (_isReader) YYPushInput (new System.IO.StringReader (text)); else YYPushInput (text);
             }
             [Lex ("[#]")] private void SetAction () { Tokens.Add ("#" + Where); if (_inputs < 20) Set (); }
-            [Lex ("[!]")] private void DropAction () { Tokens.Add ("!" + Where); YyResetBuffer (); }
+            [Lex ("[!]")] private void DropAction () { Tokens.Add ("!" + Where); YYResetBuffer (); }
             [Lex ("[<]")] private void PushAction () { Tokens.Add ("<" + Where); if (_inputs < 20) Push (); }
-            [Lex ("[>]")] private void PopAction () { Tokens.Add (">" + Where); if (YyInputStackSize () > 0) YyPopInput (); }
-            protected bool YyWrap ()
+            [Lex ("[>]")] private void PopAction () { Tokens.Add (">" + Where); if (YYInputStackSize > 0) YYPopInput (); }
+            protected bool YYWrap ()
             {
-                if (YyInputStackSize () > 0)
+                if (YYInputStackSize > 0)
                 {
-                    YyPopInput ();
+                    YYPopInput ();
                     return false;
                 }
                 if (_inputs < 20 && _random.Next (3) > 0)
@@ -447,14 +447,14 @@ public class BufferTest
                 Lexer lexer = new Lexer { _random = new Random (seed), _isReader = isReader };
                 if (seed % 3 > 0)
                 {
-                    lexer.SetBufferSize (seed % 3 == 1 ? 8 : 1);
+                    lexer.YYSetBufferSize (seed % 3 == 1 ? 8 : 1);
                 }
                 for (int i = 0; i < 3; ++i)
                 {
                     lexer._inputs = 0;
-                    lexer.Reset ();
+                    lexer.YYReset ();
                     lexer.Set ();
-                    while (lexer.YyLex () != 0)
+                    while (lexer.YYLex () != 0)
                     {
                         Tokens.Add (lexer.Where);
                     }

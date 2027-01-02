@@ -28,8 +28,9 @@ Decided so far:
   image of CookCC were considered and not chosen.
 - The grammar is on the code, not in a flex/yacc style file.
 - The same approach as the Java annotations (owner, 2026-12-17): the same tags, the same meaning of
-  return types and `Args`, and generated lexer and parser code with the same methods
-  (`YyText ()`, `YyGetValue (n)` and so on, in C# casing).
+  return types and `Args`, and generated lexer and parser code with the same members
+  (`YYText`, `YYGetValue (n)` and so on). In C#, all their names start with `YY`, and simple values are
+  properties (owner, 2027-01-01).
 
 Two changes from Java, proposed because C# allows them:
 
@@ -49,8 +50,8 @@ in two generated parts, described in the next section.
 
 ```
 Calculator.cs           written by the user: the grammar and the actions
-Calculator.api.g.cs     the source generator, as the user types: YyText (), Begin (), ...
-Calculator.cookcc.cs    the build step, with CookCC: tables, YyLex (), YyParse ()
+Calculator.api.g.cs     the source generator, as the user types: YYText, YYBegin (), ...
+Calculator.cookcc.cs    the build step, with CookCC: tables, YYLex (), YYParse ()
 ```
 
 All three are `partial class Calculator`, so the compiler joins them into one class.
@@ -75,12 +76,12 @@ JVM: it runs on every keystroke and should not start external processes. So the 
 ### The source generator part
 
 As soon as the user writes `[CookCCOption] partial class Calculator`, the generator adds the API that
-`CookCCByte` / `CookCCChar` describe in Java: `YyText ()`, `YyLength ()`, `YyLess (n)`, `Begin ()`,
-`YyPushInput ()`, `SetInput ()`, `YyGetValue (n)`, the position methods and so on, with their fields
+`CookCCByte` / `CookCCChar` describe in Java: `YYText`, `YYLength`, `YYLess (n)`, `YYBegin ()`,
+`YYPushInput ()`, `YYSetInput ()`, `YYGetValue (n)`, the position members and so on, with their fields
 and bodies. These do not depend on the tables, only on the options on the attribute, such as Unicode
 or `position`, which the generator reads to pick the right set.
 
-It also declares the methods the build step implements, such as `YyLex ()` and `YyParse ()`, as
+It also declares the methods the build step implements, such as `YYLex ()` and `YYParse ()`, as
 partial methods, so the user's code that calls them compiles and completes. They are the ones that need the tables
 or the parser's stack, so most of the parser's API is among them. Until the build step has
 written its part, the generator supplies bodies that throw `InvalidOperationException` ("grammar not
@@ -95,7 +96,7 @@ found by CookCC in the build step, which reports them at the attribute through t
 
 The MSBuild step from the NuGet package runs before the compiler. It reads the grammar with the Roslyn of
 the SDK, writes `.xcc` with an `id` for each pattern and rule, runs CookCC (`-lang xtx`) and writes
-`Calculator.cookcc.cs`: the tables, `YyLex ()`, `YyParse ()` and the switch that calls the user's
+`Calculator.cookcc.cs`: the tables, `YYLex ()`, `YYParse ()` and the switch that calls the user's
 actions. It uses only the API from the generator's part, and both come from the same package version.
 
 When it writes the file:

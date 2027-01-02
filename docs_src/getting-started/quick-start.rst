@@ -59,5 +59,5 @@ Run it
    line 1, column 19: syntax error: unexpected ';', expecting '(', a number, a name or '-'
    7
 
-``YyParse ()`` returns 0 if the input is correct or the parser could go on after each mistake, and 1 if it could not. The
+``YYParse ()`` returns 0 if the input is correct or the parser could go on after each mistake, and 1 if it could not. The
 rule with ``error`` is where it goes on: see :doc:`../guide/errors`.

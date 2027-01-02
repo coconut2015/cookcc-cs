@@ -35,27 +35,37 @@ public class MessagesTest
         ("002", "'Outer' must be partial", "struct «Outer»<T> { partial class Middle { [CookCCOption] partial class G { } } }"),
         ("003", "'G' cannot be static", "[CookCCOption] static partial class «G» { }"),
         ("004", "'G' cannot be in a file-local type", "[CookCCOption] file partial class «G» { }"),
-        ("005", "CookCC generates 'YyText'", "[Lex (\"a\")] void «YyText» () { }"),
-        ("005", "CookCC generates 'Begin'", "void «Begin» (string other) { }"),
-        ("005", "CookCC generates 'SetInput'", "void «SetInput» (System.IO.TextReader input) { }"),
-        ("005", "CookCC generates 'YyLine'", "[CookCCOption (Position = true)] partial class G { int «YyLine» => 1; }"),
+        ("005", "CookCC generates 'YYText'", "[Lex (\"a\")] void «YYText» () { }"),
+        ("005", "CookCC generates 'YYText'", "[Lex (\"a\")] void L () { } int «YYText» (int other) => other;"),
+        ("005", "CookCC generates 'YYText'", "[Lex (\"a\")] void L () { } int «YYText»<T> () => 1;"),
+        ("005", "CookCC generates 'YYText'", "[Lex (\"a\")] void L () { } string «YYText» => \"\";"),
+        ("005", "CookCC generates 'YYValue'", "[Lex (\"a\")] void L () { } object? «YYValue» => null;"),
+        ("005", "CookCC generates 'YYLex'", "int «YYLex» => 0; [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YYBegin'", "void «YYBegin» (string other) { }"),
+        ("005", "CookCC generates 'YYSetInput'", "void «YYSetInput» (System.IO.TextReader input) { }"),
+        ("005", "CookCC generates 'YYLine'", "[CookCCOption (Position = true)] partial class G { int «YYLine» => 1; }"),
         ("005", "CookCC generates 'INITIAL'", "int «INITIAL»;"),
         ("005", "CookCC generates 'STRING'", "class «STRING» { } [Lex (\"a\", State = \"STRING\")] void L () { }"),
         ("005", "CookCC generates '_yyOther'", "int «_yyOther»;"),
-        ("005", "CookCC generates 'YySymbol'", "struct «YySymbol» { } [Rule (\"a\", \"\")] void R () { }"),
-        ("005", "CookCC generates 'YyPeekLookahead'", "int «YyPeekLookahead» () => 0; [Rule (\"a\", \"\")] void R () { }"),
-        ("005", "CookCC generates 'YyCallWrap'",
-            "[CookCCOption (Bol = true)] partial class G { bool YyWrap () => true; int «YyCallWrap» () => 0; }"),
-        ("005", "CookCC generates 'Reset'", "[CookCCOption] partial class «Reset» { }"),
+        ("005", "CookCC generates 'YYSymbol'", "struct «YYSymbol» { } [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YYPeekLookahead'", "int «YYPeekLookahead» () => 0; [Rule (\"a\", \"\")] void R () { }"),
+        ("005", "CookCC generates 'YYCallWrap'",
+            "[CookCCOption (Bol = true)] partial class G { bool YYWrap () => true; int «YYCallWrap» () => 0; }"),
+        ("005", "CookCC generates 'YYReset'", "[CookCCOption] partial class «YYReset» { }"),
         ("005", "CookCC generates 'A'",
             "[CookCCOption] partial class G<«A»> { [Lex (\"a\", State = \"A\")] void L () { } }"),
-        ("006", "'YyWrap' replaces a method of CookCC and must be declared as 'bool YyWrap ()'", "void «YyWrap» () { }"),
-        ("006", "declared as 'bool YyWrap ()'", "bool? «YyWrap» () => true;"),
-        ("006", "declared as 'bool YyWrap ()'", "bool «YyWrap»<T> () => true;"),
-        ("006", "declared as 'bool YyParseError (int token)'", "bool «YyParseError» (ref int token) => true;"),
-        ("006", "declared as 'int YyLex ()'", "int? «YyLex» () => 0; [Rule (\"a\", \"\")] void R () { }"),
-        ("006", "declared as 'object? YyValue ()'",
-            "string «YyValue» () => \"\"; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "'YYWrap' replaces a member of CookCC and must be declared as 'bool YYWrap ()'", "void «YYWrap» () { }"),
+        ("006", "declared as 'bool YYWrap ()'", "bool? «YYWrap» () => true;"),
+        ("006", "declared as 'bool YYWrap ()'", "bool «YYWrap»<T> () => true;"),
+        ("006", "declared as 'bool YYParseError (int token)'", "bool «YYParseError» (ref int token) => true;"),
+        ("006", "declared as 'int YYLex ()'", "int? «YYLex» () => 0; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "string «YYValue» => \"\"; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? «YYValue» { set { } } [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? «YYValue» () => null; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? «YYValue»; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? _v; ref object? «YYValue» => ref _v; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? «YYValue» (int other) => null; [Rule (\"a\", \"\")] void R () { }"),
+        ("006", "declared as 'object? YYValue { get; }'", "object? «YYValue»<T> () => null; [Rule (\"a\", \"\")] void R () { }"),
         ("007", "[Lex] has no effect here: it goes on a method of a class with [CookCCOption]",
             "class G { [«Lex (\"a\")»] void L () { } }"),
         ("007", "[Rule] has no effect", "void M () { [«Rule (\"a\", \"\")»] void Local () { } }"),
@@ -124,12 +134,13 @@ public class MessagesTest
         ("042", "'9' cannot", "[Shortcut (pattern: \"a\", name: «\"9\"»)] void L () { }"),
         ("043", "The shortcut 'a' is already defined",
             "[Shortcut (\"a\", \"a\")] void L () { } [Shortcut («\"a\"», \"b\")] void M () { }"),
-        ("044", "The lexer state 'Echo'", "[Lex (\"a\", State = «\"INITIAL Echo\"»)] void L () { }"),
-        ("044", "The lexer state 'Reset'",
-            "[Lex (\"a\", State = «\"Reset\"»)] void L () { } [Lex (\"b\", State = \"Reset\")] void M () { }"),
+        ("044", "The lexer state 'YYEcho'", "[Lex (\"a\", State = «\"INITIAL YYEcho\"»)] void L () { }"),
+        ("044", "The lexer state 'YYText'", "[Lex (\"a\", State = «\"YYText\"»)] void L () { }"),
+        ("044", "The lexer state 'YYReset'",
+            "[Lex (\"a\", State = «\"YYReset\"»)] void L () { } [Lex (\"b\", State = \"YYReset\")] void M () { }"),
         ("044", "The lexer state '_yyBol'", "[Lex (\"a\", State = «\"_yyBol\"»)] void L () { }"),
         ("044", "The lexer state '_yyLater'", "[Lex (\"a\", State = «\"_yyLater\"»)] void L () { }"),
-        ("044", "The lexer state 'YySavedInput'", "[Lex (\"a\", State = «\"YySavedInput\"»)] void L () { }"),
+        ("044", "The lexer state 'YYSavedInput'", "[Lex (\"a\", State = «\"YYSavedInput\"»)] void L () { }"),
         ("044", "The lexer state 'EqualityContract'",
             "[CookCCOption] partial record G { [Lex (\"a\", State = «\"EqualityContract\"»)] void L () { } }"),
         ("044", "The lexer state 'PrintMembers'",
@@ -247,14 +258,15 @@ public class MessagesTest
 
     /// <summary>What looks like one of the mistakes and is none.</summary>
     [Theory]
-    [InlineData ("int YyText (int other) => other;")]
-    [InlineData ("int YyText<T> () => 1; void SetInput (ref string other) { }")]
-    [InlineData ("[Lex (\"a\", State = \"YyLine YyParse2 ToString\")] void L () { }")]
-    [InlineData ("[Rule (\"a\", \"\")] void R () { } object? YyValue () => null; int YyLex () => 0;")]
-    [InlineData ("[Rule (\"a\", \"\")] void R () { } object YyValue () => 1;")]
-    [InlineData ("void SetInput (System.IO.StreamReader other) { }")]
-    [InlineData ("int YyLine () => 1; int GetLineNumber; void IsBol () { }")]
-    [InlineData ("bool YyParseError (int token) => true; bool YyParseError (string other) => true;")]
+    [InlineData ("int YYGroupText (int other) => other;")]
+    [InlineData ("int YYLess<T> () => 1; void YYSetInput (ref string other) { }")]
+    [InlineData ("[Lex (\"a\", State = \"YYLine YYParse2 ToString\")] void L () { }")]
+    [InlineData ("[Rule (\"a\", \"\")] void R () { } object? YYValue => null; int YYLex () => 0;")]
+    [InlineData ("[Rule (\"a\", \"\")] void R () { } object YYValue => 1;")]
+    [InlineData ("[Lex (\"a\")] void L () { } [Rule (\"a\", \"\")] void R () { } string YYValue => \"\";")]
+    [InlineData ("void YYSetInput (System.IO.StreamReader other) { }")]
+    [InlineData ("int YYLine => 1; int YYLineNumber; void YYIsBol () { }")]
+    [InlineData ("bool YYParseError (int token) => true; bool YYParseError (string other) => true;")]
     [InlineData ("[Lex (\"a\", Token = null)] void L () { }")]
     [InlineData ("[Lex (\"a\", State = \"\")] void L () { } [Lex (\"a\", State = \"B, B C\")] void M () { }")]
     [InlineData ("[Lex (\"a\")] void L () { } [Lex (\"b\", Token = 'b')] int L (string a = \"\") => 1;", "COOKCC063")]

@@ -13,18 +13,18 @@ public partial class Lexer
         NUMBER,
     }
 
-    // YySetValue () in lexer and parser actions, instead of results
+    // YYSetValue () in lexer and parser actions, instead of results
     [Lex (@"[a-zA-Z_][a-zA-Z_0-9]*", Token = T.IDENTIFIER)]
     [Lex (@"[0-9]+", Token = T.NUMBER)]
     private void Text ()
     {
-        YySetValue (YyText ());
+        YYSetValue (YYText);
     }
 
     [Lex (@"[=;]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@"[ \t\r\n]+")]
@@ -42,36 +42,36 @@ public partial class Lexer
     [Rule ("stmt_list", "stmt_list stmt")]
     private void Statement ()
     {
-        if (YyGetValue (2) != null)
+        if (YYGetValue (2) != null)
         {
-            Console.WriteLine (YyGetValue (2));
+            Console.WriteLine (YYGetValue (2));
         }
-        YySetValue (YyGetValue (2));
+        YYSetValue (YYGetValue (2));
     }
 
     [Rule ("stmt_list", "")]
     private void Empty ()
     {
-        YySetValue (null);
+        YYSetValue (null);
     }
 
     [Rule ("stmt", "IDENTIFIER '=' value ';'")]
     private void Assign ()
     {
-        YySetValue ("set " + YyGetValue (1) + " = " + YyGetValue (3));
+        YYSetValue ("set " + YYGetValue (1) + " = " + YYGetValue (3));
     }
 
     [Rule ("stmt", "error ';'")]
     private void Error ()
     {
         Console.WriteLine ("recovered");
-        YyClearError ();
-        YySetValue (null);
+        YYClearError ();
+        YYSetValue (null);
     }
 
     [Rule ("value", "NUMBER")]
     private void Number ()
     {
-        YySetValue (YyGetValue (1));
+        YYSetValue (YYGetValue (1));
     }
 }

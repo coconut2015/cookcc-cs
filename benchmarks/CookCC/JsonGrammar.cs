@@ -42,16 +42,16 @@ public partial class JsonGrammar
     public static object? Parse (string text)
     {
         JsonGrammar grammar = new JsonGrammar ();
-        grammar.SetInput (text);
-        grammar.YyParse ();
+        grammar.YYSetInput (text);
+        grammar.YYParse ();
         return grammar._result;
     }
 
     [Lex (@"[""]([^""\\\x00-\x1f]|\\([""\\/bfnrt]|u[0-9a-fA-F]{4}))*[""]", Token = Token.STRING)]
-    private string String () => Values.Unquote (YyText ());
+    private string String () => Values.Unquote (YYText);
 
     [Lex (@"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?", Token = Token.NUMBER)]
-    private double Number () => Values.Number (YyText ());
+    private double Number () => Values.Number (YYText);
 
     [Lex ("true", Token = Token.TRUE)]
     [Lex ("false", Token = Token.FALSE)]
@@ -69,7 +69,7 @@ public partial class JsonGrammar
     private void Skip () { }
 
     [Lex (".")]
-    private void Unknown () => throw new FormatException (YyText ());
+    private void Unknown () => throw new FormatException (YYText);
 
     [Rule ("json", "value")]
     private void Json (object? value) => _result = value;
@@ -119,5 +119,5 @@ public partial class JsonGrammar
         return items;
     }
 
-    private bool YyParseError (int token) => throw new FormatException (YyGetErrorMessage (token));
+    private bool YYParseError (int token) => throw new FormatException (YYGetErrorMessage (token));
 }

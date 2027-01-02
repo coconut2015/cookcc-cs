@@ -12,25 +12,25 @@ public partial class Lexer
     [Lex ("{word}{ws}*")]
     private void L0 ()
     {
-        cc += YyLength (); ++wc;
+        cc += YYLength; ++wc;
     }
 
     [Lex (@"{word}{ws}*\n")]
     private void L1 ()
     {
-        cc += YyLength (); ++wc; ++lc;
+        cc += YYLength; ++wc; ++lc;
     }
 
     [Lex ("{ws}+")]
     private void L2 ()
     {
-        cc += YyLength ();
+        cc += YYLength;
     }
 
     [Lex (@"\n+")]
     private void L3 ()
     {
-        cc += YyLength (); lc += YyLength ();
+        cc += YYLength; lc += YYLength;
     }
 
     [Lex ("<<EOF>>", Token = "$")]

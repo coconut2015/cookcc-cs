@@ -30,7 +30,7 @@ internal static class CodeWriter
     {
         List<string> body =
         [
-            "private static partial class YyTables",
+            "private static partial class YYTables",
             "{",
             "    // The source generator compares it with the grammar.",
             $"    public const string {ApiWriter.HashName} = \"{model.GetHash ()}\";",

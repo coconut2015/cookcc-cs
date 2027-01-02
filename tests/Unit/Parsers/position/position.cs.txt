@@ -16,13 +16,13 @@ public partial class Lexer
     [Lex (@"[a-z]+", Token = T.NAME)]
     private string Name ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[0-9]+", Token = T.NUMBER)]
     private string Number ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[ \t\n]+")]
@@ -34,55 +34,55 @@ public partial class Lexer
     [Lex (@",", Token = ',')]
     private string Comma ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"=", Token = '=')]
     private string EqualSign ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"!", Token = '!')]
     private string Mark ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"\[", Token = '[')]
     private string Open ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"\]", Token = ']')]
     private string Close ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@":", Token = ':')]
     private string Colon ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"\(", Token = '(')]
     private string Left ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"\)", Token = ')')]
     private string Right ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (".")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Rule ("program", "")]
@@ -134,8 +134,8 @@ public partial class Lexer
 
     private void Print (string text, int symbol, object? value = null)
     {
-        Console.WriteLine (text + " " + YyGetLine (symbol) + ":" + YyGetColumn (symbol) + "@" + YyGetOffset (symbol)
-            + " to " + YyGetEndLine (symbol) + ":" + YyGetEndColumn (symbol) + "@" + YyGetEndOffset (symbol)
+        Console.WriteLine (text + " " + YYGetLine (symbol) + ":" + YYGetColumn (symbol) + "@" + YYGetOffset (symbol)
+            + " to " + YYGetEndLine (symbol) + ":" + YYGetEndColumn (symbol) + "@" + YYGetEndOffset (symbol)
             + (value == null ? "" : " " + value));
     }
 }

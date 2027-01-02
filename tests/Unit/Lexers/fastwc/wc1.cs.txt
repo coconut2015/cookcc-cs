@@ -11,13 +11,13 @@ public partial class Lexer
     [Lex ("{nonws}+")]
     private void L0 ()
     {
-        cc += YyLength (); ++wc;
+        cc += YYLength; ++wc;
     }
 
     [Lex ("{ws}+")]
     private void L1 ()
     {
-        cc += YyLength ();
+        cc += YYLength;
     }
 
     [Lex (@"\n")]

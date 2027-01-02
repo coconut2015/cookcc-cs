@@ -1,7 +1,7 @@
 Parsers
 =======
 
-A class with ``[Rule]`` on its methods is a parser. ``YyParse ()`` reads the input and calls the method of each rule that
+A class with ``[Rule]`` on its methods is a parser. ``YYParse ()`` reads the input and calls the method of each rule that
 it finds. The :doc:`../getting-started/quick-start` has a whole one.
 
 Rules
@@ -21,7 +21,7 @@ Values
 ------
 
 What the method returns is the value of the symbol on the left, with its own type: ``long`` is not boxed. A method that
-returns ``void`` can give the value with ``YySetValue ()``, and has none otherwise.
+returns ``void`` can give the value with ``YYSetValue ()``, and has none otherwise.
 
 Each parameter gets the value of a symbol. Without ``Args`` these are the first ones, in order, and there can be fewer
 parameters than symbols. The build checks that each value fits (COOKCC070):
@@ -39,7 +39,7 @@ Ending the parse
 ~~~~~~~~~~~~~~~~
 
 An ``int`` that a rule returns is a value as any other. With ``Value = false`` in the ``[Rule]``, it **ends the parse**
-instead, and ``YyParse ()`` returns that number:
+instead, and ``YYParse ()`` returns that number:
 
 .. literalinclude:: ../examples/Commands.cs
    :language: csharp
@@ -59,7 +59,7 @@ gives this, and the last line is never read:
 
 - Each ``[Rule]`` says it for itself, so the other rules of the symbol can give values.
 - The method has to return ``int`` (COOKCC059).
-- The value of the start symbol is not returned: without ``Value = false``, ``YyParse ()`` returns 0 after a correct input.
+- The value of the start symbol is not returned: without ``Value = false``, ``YYParse ()`` returns 0 after a correct input.
 
 Optional parts and lists
 ------------------------
@@ -153,15 +153,15 @@ Text that nobody needs is simpler to skip in the lexer, with an action that retu
 Positions
 ---------
 
-With the option ``Position``, ``YyGetLine (n)``, ``YyGetColumn (n)`` and the others give the place of a symbol of the rule,
-counted from 1, or that of the whole rule for 0. Do not use ``YyLine ()`` in a rule: it belongs to the last token that was
+With the option ``Position``, ``YYGetLine (n)``, ``YYGetColumn (n)`` and the others give the place of a symbol of the rule,
+counted from 1, or that of the whole rule for 0. Do not use ``YYLine`` in a rule: it belongs to the last token that was
 read, which is often the one after the rule.
 
 Your own lexer
 --------------
 
-A class with rules and no patterns gets its tokens from a method ``YyLex ()`` that you write, and their values from
-``YyValue ()``. The values of the token enum have to be 256 or more:
+A class with rules and no patterns gets its tokens from a method ``YYLex ()`` that you write, and their values from
+a property ``YYValue``. The values of the token enum have to be 256 or more:
 
 .. literalinclude:: ../examples/OwnLexer.cs
    :language: csharp
@@ -171,9 +171,9 @@ The build cannot know the types of these values. One that does not fit throws an
 Another parse
 -------------
 
-After ``YyParse ()`` has returned, it throws until ``Reset ()`` is called. ``Reset ()`` is ``protected``; a public method
-of your own can call it and ``SetInput ()``. An action can call neither ``YyParse ()`` nor ``Reset ()``: use another object for
+After ``YYParse ()`` has returned, it throws until ``YYReset ()`` is called. ``YYReset ()`` is ``protected``; a public method
+of your own can call it and ``YYSetInput ()``. An action can call neither ``YYParse ()`` nor ``YYReset ()``: use another object for
 a parse inside of a parse.
 
-An exception from an action or the lexer leaves ``YyParse ()`` as it is, and does not count as the end of the parse. Call
-``Reset ()`` before the next input.
+An exception from an action or the lexer leaves ``YYParse ()`` as it is, and does not count as the end of the parse. Call
+``YYReset ()`` before the next input.

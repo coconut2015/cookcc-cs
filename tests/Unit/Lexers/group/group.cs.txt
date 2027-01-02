@@ -8,38 +8,38 @@ public partial class Lexer
     [Lex (@"include"" \""""(?<file>[^""\n]+)\""")]
     private void L0 ()
     {
-        Console.WriteLine ("include [" + YyText ("file") + "]");
+        Console.WriteLine ("include [" + YYGroupText ("file") + "]");
     }
 
     [Lex (@"\\x(?<hex>[0-9a-fA-F]{1,2})")]
     private void L1 ()
     {
-        Console.WriteLine ("hex [" + YyText ("hex") + "]");
+        Console.WriteLine ("hex [" + YYGroupText ("hex") + "]");
     }
 
     [Lex (@"""$""(?<name>[a-z]+)")]
     [Lex (@"""${""(?<name>[a-z]+)""}""")]
     private void L2 ()
     {
-        Console.WriteLine ("variable [" + YyText ("name") + "]");
+        Console.WriteLine ("variable [" + YYGroupText ("name") + "]");
     }
 
     [Lex (@"^(?<label>[a-z]+)/"":""")]
     private void L3 ()
     {
-        Console.WriteLine ("label [" + YyText ("label") + "]");
+        Console.WriteLine ("label [" + YYGroupText ("label") + "]");
     }
 
     [Lex (@"""(""(?<all>(?<sign>[+\-])[0-9]*)"")""")]
     private void L4 ()
     {
-        Console.WriteLine ("number [" + YyText ("all") + "] [" + YyText ("sign") + "]");
+        Console.WriteLine ("number [" + YYGroupText ("all") + "] [" + YYGroupText ("sign") + "]");
     }
 
     [Lex ("(?<key>[a-z]+){ws}*={ws}*(?<value>[0-9]+)")]
     private void L5 ()
     {
-        Console.WriteLine ("set [" + YyText ("key") + "] [" + YyText ("value") + "]");
+        Console.WriteLine ("set [" + YYGroupText ("key") + "] [" + YYGroupText ("value") + "]");
     }
 
     [Lex (@"{ws}+|:|\n")]
@@ -52,24 +52,24 @@ public partial class Lexer
     {
         try
         {
-            YyText ("name");
+            YYGroupText ("name");
         }
         catch (ArgumentException ex)
         {
-            Console.WriteLine (YyText () + ": no " + ex.ParamName?.Replace ("name", "group"));
+            Console.WriteLine (YYText + ": no " + ex.ParamName?.Replace ("name", "group"));
         }
     }
 
     [Lex (@"""~""(?<last>[a-z]+)/<<EOF>>")]
     private void L8 ()
     {
-        Console.WriteLine ("last [" + YyText ("last") + "] " + YyLength ());
+        Console.WriteLine ("last [" + YYGroupText ("last") + "] " + YYLength);
     }
 
     [Lex (".")]
     private void L9 ()
     {
-        Console.WriteLine ("other [" + YyText () + "]");
+        Console.WriteLine ("other [" + YYText + "]");
     }
 
     [Lex ("<<EOF>>", Token = "$")]

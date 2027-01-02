@@ -30,7 +30,7 @@ public class UnicodeTest
             [CookCCOption]
             public partial class Lexer
             {
-                [Lex (@"{{pattern}}", NoCase = {{(noCase ? "true" : "false")}})] void Match () => Console.Write ("[" + YyText () + "]");
+                [Lex (@"{{pattern}}", NoCase = {{(noCase ? "true" : "false")}})] void Match () => Console.Write ("[" + YYText + "]");
             }
             """);
 
@@ -114,7 +114,7 @@ public class UnicodeTest
             public partial class Lexer
             {
                 [Lex (@""([A-Za-z]|[\x80-\u{10ffff}])+"")]
-                void Word () => Console.Write (YyText ().EnumerateRunes ().All (Rune.IsLetter) ? ""[letters]"" : ""[other]"");
+                void Word () => Console.Write (YYText.EnumerateRunes ().All (Rune.IsLetter) ? ""[letters]"" : ""[other]"");
             }");
 
         Assert.Equal ("[letters] [letters] [other] [other] [other] 5",
@@ -155,24 +155,24 @@ public class UnicodeTest
             public partial class Lexer
             {
                 [Lex (".")]
-                void Any () => Console.Write ($"{YyLength ()} {YyColumn ()}-{YyEndColumn ()} {YyOffset ()}-{YyEndOffset ()};");
+                void Any () => Console.Write ($"{YYLength} {YYColumn}-{YYEndColumn} {YYOffset}-{YYEndOffset};");
             }
             """);
 
         Assert.Equal ("1 1-2 0-1;2 2-4 1-3;1 4-5 3-4;", lexer.Run (new StringReader ("a😀b")));
     }
 
-    /// <summary>YyLess counts chars, so it can leave a half behind.</summary>
+    /// <summary>YYLess counts chars, so it can leave a half behind.</summary>
     [Fact]
-    public void YyLessInAPair ()
+    public void YYLessInAPair ()
     {
         GeneratedLexer lexer = new GeneratedLexer ("""
             using System; using CookCC;
             [CookCCOption]
             public partial class Lexer
             {
-                [Lex ("..")] void Two () { Console.Write ("[" + YyText () + "]"); YyLess (1); }
-                [Lex (".")] void One () => Console.Write ("(" + YyText () + ")");
+                [Lex ("..")] void Two () { Console.Write ("[" + YYText + "]"); YYLess (1); }
+                [Lex (".")] void One () => Console.Write ("(" + YYText + ")");
             }
             """);
 
@@ -186,7 +186,7 @@ public class UnicodeTest
         GeneratedLexer lexer = new GeneratedLexer ("""
             using System; using CookCC;
             [CookCCOption]
-            public partial class Lexer { [Lex (".")] void Any () => Console.Write ("[" + YyText () + "]"); }
+            public partial class Lexer { [Lex (".")] void Any () => Console.Write ("[" + YYText + "]"); }
             """);
 
         Assert.Equal ("[a][\ufffd][b]", lexer.Run (new StreamReader (new MemoryStream ([(byte)'a', 0xff, (byte)'b']))));

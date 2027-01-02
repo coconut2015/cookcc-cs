@@ -17,5 +17,5 @@ using System;
 using Examples;
 
 Calculator calculator = new Calculator ();
-calculator.SetInput (args.Length > 0 ? args[0] : "x = 1 + 2 * 3; print x; print -x / 2;");
-return calculator.YyParse ();
+calculator.YYSetInput (args.Length > 0 ? args[0] : "x = 1 + 2 * 3; print x; print -x / 2;");
+return calculator.YYParse ();

@@ -5,68 +5,68 @@
 
 partial class ParserAlone
 {
-    private static partial class YyTables
+    private static partial class YYTables
     {
         // The source generator compares it with the grammar.
         public const string GrammarHash = "...";
     }
 
-    private partial int YyRunParser ()
+    private partial int YYRunParser ()
     {
         if (_yyStackSize == 0)
         {
-            YySymbol bottom = default;
-            YyPush (ref _yyStack, ref _yyStackSize, bottom);
+            YYSymbol bottom = default;
+            YYPush (ref _yyStack, ref _yyStackSize, bottom);
         }
         while (true)
         {
             if (_yyLookaheadCount == 0)
             {
-                YySymbol next = default;
+                YYSymbol next = default;
                 _yyValue = default;
-                next.Token = YyLex ();
-                _yyValue.SetObject (YyValue ());
+                next.Token = YYLex ();
+                _yyValue.SetObject (YYValue);
                 next.Value = _yyValue;
-                YyPush (ref _yyLookaheads, ref _yyLookaheadCount, next);
+                YYPush (ref _yyLookaheads, ref _yyLookaheadCount, next);
                 _yyErrorPrinted = false;
                 _yyFailedSize = 0;
             }
 
-            ref YySymbol lookahead = ref _yyLookaheads[_yyLookaheadCount - 1];
-            int column = lookahead.IsError ? 1 : YyTables.Column (lookahead.Token);
-            int state = YyTables.Action (_yyStack[_yyStackSize - 1].State, column);
+            ref YYSymbol lookahead = ref _yyLookaheads[_yyLookaheadCount - 1];
+            int column = lookahead.IsError ? 1 : YYTables.Column (lookahead.Token);
+            int state = YYTables.Action (_yyStack[_yyStackSize - 1].State, column);
             if (state > 0)
             {
-                if (column == 1 && _yyLookaheadCount > 1 && !YyTryRecovery ())
+                if (column == 1 && _yyLookaheadCount > 1 && !YYTryRecovery ())
                 {
                     // the last recovery did not get past this token, so skip it, or the same steps would repeat for ever
-                    ref YySymbol failed = ref _yyLookaheads[_yyLookaheadCount - 2];
+                    ref YYSymbol failed = ref _yyLookaheads[_yyLookaheadCount - 2];
                     if (failed.Token == 0)
                     {
-                        return YyEndParse (1);
+                        return YYEndParse (1);
                     }
                     failed = lookahead;
-                    YyDropLookahead ();
+                    YYDropLookahead ();
                     lookahead = ref failed;
                 }
                 // shift
                 lookahead.State = state;
-                YyPush (ref _yyStack, ref _yyStackSize, lookahead);
-                YyDropLookahead ();
+                YYPush (ref _yyStack, ref _yyStackSize, lookahead);
+                YYDropLookahead ();
                 continue;
             }
             if (state == 0)
             {
                 if (!_yyInError && column != 1)
                 {
-                    YySymbol error = default;
+                    YYSymbol error = default;
                     error.Token = 1;
                     error.IsError = true;
-                    if (YyParseError (lookahead.Token))
+                    if (YYParseError (lookahead.Token))
                     {
-                        return YyEndParse (1);
+                        return YYEndParse (1);
                     }
-                    YyPush (ref _yyLookaheads, ref _yyLookaheadCount, error);
+                    YYPush (ref _yyLookaheads, ref _yyLookaheadCount, error);
                     _yyInError = true;
                 }
                 else if (column == 1)
@@ -74,7 +74,7 @@ partial class ParserAlone
                     // look for a state that takes the error token
                     if (_yyStackSize == 1)
                     {
-                        return YyEndParse (1);
+                        return YYEndParse (1);
                     }
                     _yyStack[--_yyStackSize] = default;
                 }
@@ -83,9 +83,9 @@ partial class ParserAlone
                     // skip the token, unless it is the end of the input
                     if (column == 0)
                     {
-                        return YyEndParse (1);
+                        return YYEndParse (1);
                     }
-                    YyDropLookahead ();
+                    YYDropLookahead ();
                 }
                 continue;
             }
@@ -99,36 +99,36 @@ partial class ParserAlone
             int rule = -state;
             if (rule == 1)
             {
-                return YyEndParse (0);
+                return YYEndParse (0);
             }
-            _yyRuleBase = _yyStackSize - YyTables.ParserLengths[rule] - 1;
-            YySymbol reduced = default;
+            _yyRuleBase = _yyStackSize - YYTables.ParserLengths[rule] - 1;
+            YYSymbol reduced = default;
             reduced.Token = state;
-            reduced.State = YyTables.Goto (_yyStack[_yyRuleBase].State, rule);
+            reduced.State = YYTables.Goto (_yyStack[_yyRuleBase].State, rule);
             _yyValue = default;
-            if (YyReduce (rule) is int result)
+            if (YYReduce (rule) is int result)
             {
-                return YyEndParse (result);
+                return YYEndParse (result);
             }
             reduced.Value = _yyValue;
             // cleared, so that the stack does not keep the values alive
             global::System.Array.Clear (_yyStack, _yyRuleBase + 1, _yyStackSize - _yyRuleBase - 1);
             _yyStackSize = _yyRuleBase + 1;
-            YyPush (ref _yyStack, ref _yyStackSize, reduced);
+            YYPush (ref _yyStack, ref _yyStackSize, reduced);
         }
     }
 
-    protected partial object? YyGetValue (int arg)
+    protected partial object? YYGetValue (int arg)
     {
-        return YyArgument (arg).Value.Get ();
+        return YYArgument (arg).Value.Get ();
     }
 
-    protected partial void YySetValue (object? value)
+    protected partial void YYSetValue (object? value)
     {
         _yyValue.SetObject (value);
     }
 
-    protected partial string GetSymbolName (int symbol)
+    protected partial string YYGetSymbolName (int symbol)
     {
         switch (symbol)
         {
@@ -150,29 +150,29 @@ partial class ParserAlone
             case >= ' ' and < 127:
                 return "'" + (char)symbol + "'";
             default:
-                return YyTables.TokenName (symbol) ?? "token " + symbol;
+                return YYTables.TokenName (symbol) ?? "token " + symbol;
         }
     }
 
-    protected partial string YyGetTokenName (int token)
+    protected partial string YYGetTokenName (int token)
     {
-        return token == 0 ? "end of input" : YyTables.ReadableName (token) ?? GetSymbolName (token);
+        return token == 0 ? "end of input" : YYTables.ReadableName (token) ?? YYGetSymbolName (token);
     }
 
-    protected partial bool IsUnhandledTerminal (int token)
+    protected partial bool YYIsUnhandledTerminal (int token)
     {
         // 1 is a syntax error that the lexer found
-        return token != 1 && YyTables.Column (token) == 2;
+        return token != 1 && YYTables.Column (token) == 2;
     }
 
-    protected partial int[] YyGetExpectedTokens ()
+    protected partial int[] YYGetExpectedTokens ()
     {
         global::System.Collections.Generic.List<int> tokens = [];
         if (_yyStackSize > 0)
         {
-            foreach (int token in YyTables.ParserTokens)
+            foreach (int token in YYTables.ParserTokens)
             {
-                if (YyIsExpected (YyTables.Column (token)))
+                if (YYIsExpected (YYTables.Column (token)))
                 {
                     tokens.Add (token);
                 }
@@ -181,7 +181,7 @@ partial class ParserAlone
         return tokens.ToArray ();
     }
 
-    private partial bool YyIsExpected (int column)
+    private partial bool YYIsExpected (int column)
     {
         int size = _yyStackSize;
         int[] states = new int[size + 16];
@@ -192,7 +192,7 @@ partial class ParserAlone
         // the limit is for ambiguous grammars that can reduce for ever
         for (int steps = size + 10000; steps > 0; --steps)
         {
-            int state = YyTables.Action (states[size - 1], column);
+            int state = YYTables.Action (states[size - 1], column);
             if (state >= 0)
             {
                 return state > 0;
@@ -201,18 +201,18 @@ partial class ParserAlone
             {
                 return column == 0;
             }
-            size -= YyTables.ParserLengths[-state];
+            size -= YYTables.ParserLengths[-state];
             if (size == states.Length)
             {
                 global::System.Array.Resize (ref states, 2 * size);
             }
-            states[size] = YyTables.Goto (states[size - 1], -state);
+            states[size] = YYTables.Goto (states[size - 1], -state);
             ++size;
         }
         return false;
     }
 
-    private partial int? YyReduce (int rule)
+    private partial int? YYReduce (int rule)
     {
         switch (rule)
         {
@@ -227,7 +227,7 @@ partial class ParserAlone
         }
     }
 
-    private partial struct YySymbolValue
+    private partial struct YYSymbolValue
     {
         // 0 for no value, 1 for an object, or the number of the field
         private int _field;
@@ -252,11 +252,11 @@ partial class ParserAlone
         private static global::System.InvalidOperationException NoValue ()
         {
             return new global::System.InvalidOperationException (
-                "A token has no value: the action that returned it as a result did not call YySetValue ().");
+                "A token has no value: the action that returned it as a result did not call YYSetValue ().");
         }
     }
 
-    private static partial class YyTables
+    private static partial class YYTables
     {
         // The column of a token in the tables.
         public static int Column (int token)

@@ -33,21 +33,21 @@ namespace @namespace
         private partial class @class
         {
             [Lex (Patterns.Start, State = "INITIAL, OTHER")]
-            private void StartComment () => Begin (COMMENT);
+            private void StartComment () => YYBegin (COMMENT);
 
             [Lex ("-->", State = "COMMENT")]
             private Token EndComment ()
             {
-                Begin ("INITIAL");
+                YYBegin ("INITIAL");
                 return Token.COMMENT;
             }
 
             [Lex ("e", Token = "error")]
             [Lex ("x", Token = 'x')]
             [Lex ("(?<name>a|b)", Token = T.@int)]
-            private @event? @return () => YyText ("name") as @event;
+            private @event? @return () => YYGroupText ("name") as @event;
 
-            private bool YyWrap () => YyInputStackSize () == 0;
+            private bool YYWrap () => YYInputStackSize == 0;
 
             [Rule ("other", "('\\'' | (LAST 'x')*) int?")]
             private (int A, string? B) Pair (object? @params, @event[]? list) => (1, null);
@@ -58,7 +58,7 @@ namespace @namespace
             }
 
             [Rule ("all", "error")]
-            private void Overload () => YyClearError ();
+            private void Overload () => YYClearError ();
         }
     }
 }

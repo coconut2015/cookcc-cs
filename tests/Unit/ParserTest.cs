@@ -20,9 +20,9 @@ namespace CookCC.Tests.Unit;
 /// <summary>What CookCC's own parser tests do not cover: what is different in C#, and mistakes of the caller.</summary>
 public class ParserTest
 {
-    private const string Numbers = "[CookCCToken] enum T { NUMBER = 256 } [Lex (\"[0-9]+\", Token = T.NUMBER)] long Number () => long.Parse (YyText ()); ";
-    private const string Rest = "[Lex (\"[-+*/(){};,]\")] int Character () => YyText ()[0]; [Lex (@\"[ \\n]+\")] [Lex (\".\")] [Lex (\"<<EOF>>\", Token = \"$\")] void Skip () { } ";
-    private const string Result = "public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input); Console.Write (\"=\" + parser.YyParse ()); } ";
+    private const string Numbers = "[CookCCToken] enum T { NUMBER = 256 } [Lex (\"[0-9]+\", Token = T.NUMBER)] long Number () => long.Parse (YYText); ";
+    private const string Rest = "[Lex (\"[-+*/(){};,]\")] int Character () => YYText[0]; [Lex (@\"[ \\n]+\")] [Lex (\".\")] [Lex (\"<<EOF>>\", Token = \"$\")] void Skip () { } ";
+    private const string Result = "public static void Run (Lexer parser, System.IO.TextReader input) { parser.YYSetInput (input); Console.Write (\"=\" + parser.YYParse ()); } ";
 
     private static GeneratedLexer Parser (string members, string options = "")
     {
@@ -136,10 +136,10 @@ public class ParserTest
         {
             GeneratedLexer parser = Parser ("""
                 [CookCCToken] enum T { NUMBER = 256, [TokenGroup (TokenType.Left)] ADD, [TokenGroup (TokenType.Left)] MUL, [TokenGroup] NEGATE }
-                [Lex ("[0-9]+", Token = T.NUMBER)] int Number () => int.Parse (YyText ());
-                [Lex ("[+-]", Token = T.ADD)] string Add () => YyText ();
+                [Lex ("[0-9]+", Token = T.NUMBER)] int Number () => int.Parse (YYText);
+                [Lex ("[+-]", Token = T.ADD)] string Add () => YYText;
                 [Lex ("[*]", Token = T.MUL)] void Times () { }
-                [Lex (".")] int Character () => YyText ()[0];
+                [Lex (".")] int Character () => YYText[0];
                 [Lex ("<<EOF>>", Token = "$")] void End () { }
                 [Rule ("s", "")] int None () => 9;
                 [Rule ("s", "s e ';'", Args = new[] { 2 })] int Print (int n) { Console.Write (n + " "); return 9; }
@@ -209,13 +209,13 @@ public class ParserTest
             [Ignore (T.SKIP, Capture = new object[] { T.KEEP })] [Rule ("s", "s ';' item")] [Rule ("s", "item")] void S () { }
             [Rule ("item", "A")] [Rule ("item", "B")] [Rule ("item", "int")] void Item ()
             {
-                foreach ((int token, object? value) in GetCapturedTerminals (1)) Console.Write (token + ":" + value + " ");
+                foreach ((int token, object? value) in YYGetCapturedTerminals (1)) Console.Write (token + ":" + value + " ");
             }
-            bool YyParseError (int token)
+            bool YYParseError (int token)
             {
-                int[] expected = YyGetExpectedTokens ();
-                Console.Write (token + " " + YyGetTokenName (token) + " " + GetSymbolName (token) + " " + IsUnhandledTerminal (token) + " / "
-                    + string.Join (" ", expected) + " / " + string.Join (" ", expected.Select (GetSymbolName)) + "\n");
+                int[] expected = YYGetExpectedTokens ();
+                Console.Write (token + " " + YYGetTokenName (token) + " " + YYGetSymbolName (token) + " " + YYIsUnhandledTerminal (token) + " / "
+                    + string.Join (" ", expected) + " / " + string.Join (" ", expected.Select (YYGetSymbolName)) + "\n");
                 return true;
             }
             """ + Result);
@@ -253,7 +253,7 @@ public class ParserTest
             [Rule ("c", "NUMBER")] (long A, string B) C (long n) => (n, "c");
             [Rule ("d", "'*'")] char D () => 'd';
             [Rule ("e", "'/'")] Node<DateTime> E () => new Node<DateTime> { Value = new DateTime (2026, 1, 2) };
-            [Rule ("f", "','")] [Rule ("f", "'(' f* ')'")] void F () => YySetValue (YyGetValue (1) ?? "f");
+            [Rule ("f", "','")] [Rule ("f", "'(' f* ')'")] void F () => YYSetValue (YYGetValue (1) ?? "f");
             [Rule ("g", "NUMBER ';'")] long G (long? n) => n ?? -1;
             """);
 
@@ -337,7 +337,7 @@ public class ParserTest
     {
         GeneratedLexer parser = Parser (Numbers + """
             [Lex ("n")] int None () => (int)T.NUMBER;
-            [Lex ("v")] int Set () { YySetValue (7L); return (int)T.NUMBER; }
+            [Lex ("v")] int Set () { YYSetValue (7L); return (int)T.NUMBER; }
             [Rule ("s", "NUMBER")] void S (long n) => Console.Write (n);
             """ + Rest + Result);
 
@@ -378,13 +378,13 @@ public class ParserTest
             [CookCCToken] enum T { WORD = 500, NUMBER = 300 }
             System.Collections.Generic.Queue<object> _tokens = new ();
             object? _last;
-            int YyLex () { _last = _tokens.Count == 0 ? null : _tokens.Dequeue (); return _last switch { null => 0, string => (int)T.WORD, long => (int)T.NUMBER, _ => (char)_last }; }
-            object? YyValue () => _last;
+            int YYLex () { _last = _tokens.Count == 0 ? null : _tokens.Dequeue (); return _last switch { null => 0, string => (int)T.WORD, long => (int)T.NUMBER, _ => (char)_last }; }
+            object? YYValue => _last;
             [Rule ("s", "WORD NUMBER NUMBER? ';'")] void S (string word, long number, long? other, object semicolon) => Console.Write ($"{word} {number} {other == null} {semicolon}");
             public static void Run (Lexer parser, System.IO.TextReader input)
             {
                 foreach (string part in input.ReadToEnd ().Split (' ')) parser._tokens.Enqueue (long.TryParse (part, out long n) ? n : part.Length == 1 ? part[0] : part);
-                Console.Write ("=" + parser.YyParse ());
+                Console.Write ("=" + parser.YYParse ());
             }
             """, "Position = true");
 
@@ -427,9 +427,9 @@ public class ParserTest
             [Rule ("s", "")] [Rule ("s", "s NUMBER ';'")] void S () { }
             [Rule ("s", "s error")] void Error ()
             {
-                Console.Write (YyPeekLookahead () + " ");
-                YyPopLookahead ();
-                YyPopLookahead ();
+                Console.Write (YYPeekLookahead () + " ");
+                YYPopLookahead ();
+                YYPopLookahead ();
             }
             """);
 
@@ -452,13 +452,13 @@ public class ParserTest
     public void Positions ()
     {
         GeneratedLexer parser = Parser (Numbers + """
-            [Lex ("@")] void Include () => YyPushInput ("7,\n8", "included");
-            bool YyWrap () { if (YyInputStackSize () == 0) return true; YyPopInput (); return false; }
-            string Place (int arg) => $"{YyGetInputName (arg)}:{YyGetLine (arg)}:{YyGetColumn (arg)}@{YyGetOffset (arg)}-{YyGetEndLine (arg)}:{YyGetEndColumn (arg)}@{YyGetEndOffset (arg)} ";
+            [Lex ("@")] void Include () => YYPushInput ("7,\n8", "included");
+            bool YYWrap () { if (YYInputStackSize == 0) return true; YYPopInput (); return false; }
+            string Place (int arg) => $"{YYGetInputName (arg)}:{YYGetLine (arg)}:{YYGetColumn (arg)}@{YYGetOffset (arg)}-{YYGetEndLine (arg)}:{YYGetEndColumn (arg)}@{YYGetEndOffset (arg)} ";
             [Rule ("s", "empty NUMBER list empty ';'")] void S () => Console.Write (string.Concat (Enumerable.Range (0, 6).Select (Place)));
             [Rule ("empty", "")] void Empty () => Console.Write ("[" + Place (0) + "] ");
             [Rule ("list", "(',' NUMBER)*")] void List () => Console.Write ("(" + Place (0) + Place (1) + ") ");
-            public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input, "main"); Console.Write ("=" + parser.YyParse ()); }
+            public static void Run (Lexer parser, System.IO.TextReader input) { parser.YYSetInput (input, "main"); Console.Write ("=" + parser.YYParse ()); }
             """ + Rest, "Position = true");
 
         Assert.Equal ("[main:1:1@0-1:1@0 ] (main:1:4@3-1:4@3 main:1:4@3-1:4@3 ) [main:1:4@3-1:4@3 ] "
@@ -469,7 +469,7 @@ public class ParserTest
     }
 
     /// <summary>
-    /// A parse that starts after a token of YyLex (). The lexer reads past that token, so the switch to another input is known
+    /// A parse that starts after a token of YYLex (). The lexer reads past that token, so the switch to another input is known
     /// already, and a symbol without text at the start is where the first token is.
     /// </summary>
     [Fact]
@@ -479,15 +479,15 @@ public class ParserTest
             bool _wrapped;
             [Lex ("a+")] int A () => 'a';
             [Lex ("b")] int B () => 'b';
-            bool YyWrap () { if (_wrapped) return true; _wrapped = true; SetInput ("b", "new"); return false; }
-            string Place (int arg) => $"{YyGetInputName (arg)}:{YyGetLine (arg)}:{YyGetColumn (arg)}@{YyGetOffset (arg)} ";
+            bool YYWrap () { if (_wrapped) return true; _wrapped = true; YYSetInput ("b", "new"); return false; }
+            string Place (int arg) => $"{YYGetInputName (arg)}:{YYGetLine (arg)}:{YYGetColumn (arg)}@{YYGetOffset (arg)} ";
             [Rule ("s", "empty 'b' 'b'?")] void S () => Console.Write (Place (1) + Place (2));
             [Rule ("empty", "")] void Empty () { }
             public static void Run (Lexer parser, System.IO.TextReader input)
             {
-                parser.SetInput (input, "old");
-                Console.Write ((char)parser.YyLex () + parser.YyEndOffset ().ToString () + " ");
-                Console.Write ("=" + parser.YyParse () + " ");
+                parser.YYSetInput (input, "old");
+                Console.Write ((char)parser.YYLex () + parser.YYEndOffset.ToString () + " ");
+                Console.Write ("=" + parser.YYParse () + " ");
             }
             """, "Position = true");
 
@@ -506,21 +506,21 @@ public class ParserTest
             {
                 foreach (string text in input.ReadToEnd ().Split ('|'))
                 {
-                    parser.SetInput (text);
-                    try { Console.Write ("=" + parser.YyParse () + " "); } catch (Exception ex) { Console.Write (ex.Message + " "); }
-                    try { parser.YyParse (); } catch (Exception ex) { Console.Write (ex.Message + " "); }
-                    parser.Reset ();
+                    parser.YYSetInput (text);
+                    try { Console.Write ("=" + parser.YYParse () + " "); } catch (Exception ex) { Console.Write (ex.Message + " "); }
+                    try { parser.YYParse (); } catch (Exception ex) { Console.Write (ex.Message + " "); }
+                    parser.YYReset ();
                 }
             }
             """);
 
         Assert.Equal ("1=0 ENDED syntax error: unexpected end of input, expecting ';'\n=1 ENDED 13 13 3=0 ENDED "
-            .Replace ("ENDED", "The parse has ended. Call Reset () before another one."), Run (parser, "1;|2|13;|3;"));
+            .Replace ("ENDED", "The parse has ended. Call YYReset () before another one."), Run (parser, "1;|2|13;|3;"));
     }
 
     /// <summary>
-    /// The input throws between its parts, and the next YyParse () goes on. Each symbol still has all captured tokens before it.
-    /// A '^' calls Reset () after the exception instead, and the next input has none of them.
+    /// The input throws between its parts, and the next YYParse () goes on. Each symbol still has all captured tokens before it.
+    /// A '^' calls YYReset () after the exception instead, and the next input has none of them.
     /// </summary>
     [Theory]
     [InlineData ("#a\nx;", "x[#a] ;[] =0")]
@@ -554,23 +554,23 @@ public class ParserTest
                     }
                 }
                 [CookCCToken] enum T { WORD = 256, COMMENT, SPACE }
-                [Lex ("[a-z]", Token = T.WORD)] [Lex ("#[a-z]\\n", Token = T.COMMENT)] string Text () => YyText ().Trim ();
+                [Lex ("[a-z]", Token = T.WORD)] [Lex ("#[a-z]\\n", Token = T.COMMENT)] string Text () => YYText.Trim ();
                 [Lex (" ", Token = T.SPACE)] void Space () { }
                 [Lex (";")] int Semicolon () => ';';
                 [Lex ("!")] void Fail () => throw new FormatException ();
                 [Lex ("<<EOF>>", Token = "$")] void End () { }
                 [Ignore (T.SPACE, Capture = new object[] { T.COMMENT })] [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
                 [Rule ("stmt", "WORD ';'")] void Statement (string word, object? semicolon) => Console.Write ($"{word}[{Captured (1)}] ;[{Captured (2)}] ");
-                string Captured (int arg) => string.Join (" ", GetCapturedTerminals (arg).Select (t => t.Token == (int)T.COMMENT ? t.Value : "?"));
+                string Captured (int arg) => string.Join (" ", YYGetCapturedTerminals (arg).Select (t => t.Token == (int)T.COMMENT ? t.Value : "?"));
                 public static void Run (Lexer parser, System.IO.TextReader input)
                 {
                     string[] inputs = input.ReadToEnd ().Split ('^');
-                    parser.SetInput (new Parts (inputs[0]));
+                    parser.YYSetInput (new Parts (inputs[0]));
                     while (true)
                     {
                         try
                         {
-                            Console.Write ("=" + parser.YyParse ());
+                            Console.Write ("=" + parser.YYParse ());
                             return;
                         }
                         catch (FormatException)
@@ -578,8 +578,8 @@ public class ParserTest
                             Console.Write ("THROWN ");
                             if (inputs.Length > 1)
                             {
-                                parser.Reset ();
-                                parser.SetInput (new Parts (inputs[1]));
+                                parser.YYReset ();
+                                parser.YYSetInput (new Parts (inputs[1]));
                             }
                         }
                     }
@@ -590,28 +590,28 @@ public class ParserTest
         }
     }
 
-    /// <summary>The same with a YyLex () of the user, which throws once at each 0.</summary>
+    /// <summary>The same with a YYLex () of the user, which throws once at each 0.</summary>
     [Fact]
     public void CapturedTokensAfterAnExceptionWithoutALexer ()
     {
         GeneratedLexer parser = Parser ("""
             private string _text = "";
             private int _place;
-            int YyLex ()
+            int YYLex ()
             {
                 if (_place == _text.Length) return 0;
                 char c = _text[_place++];
                 return c == '0' ? throw new FormatException () : c;
             }
-            object? YyValue () => _text[_place - 1];
+            object? YYValue => _text[_place - 1];
             [Ignore (' ', Capture = new object[] { '#', '%' })] [Rule ("s", "'x'")] void S () =>
-                Console.Write (string.Join (" ", GetCapturedTerminals (1).Select (t => t.Token + ":" + t.Value)));
+                Console.Write (string.Join (" ", YYGetCapturedTerminals (1).Select (t => t.Token + ":" + t.Value)));
             public static void Run (Lexer parser, System.IO.TextReader input)
             {
                 parser._text = input.ReadToEnd ();
                 while (true)
                 {
-                    try { Console.Write ("=" + parser.YyParse ()); return; } catch (FormatException) { Console.Write ("THROWN "); }
+                    try { Console.Write ("=" + parser.YYParse ()); return; } catch (FormatException) { Console.Write ("THROWN "); }
                 }
             }
             """);
@@ -621,26 +621,26 @@ public class ParserTest
 
     /// <summary>Everything that the parser calls would change the stacks under it.</summary>
     [Theory]
-    [InlineData ("YyParse ()", "1;")]
-    [InlineData ("Reset ()", "1;")]
-    [InlineData ("YyParse ()", "1 -")]
-    [InlineData ("Reset ()", "1 -")]
-    [InlineData ("YyParse ()", "1*")]
-    [InlineData ("Reset ()", "1*")]
+    [InlineData ("YYParse ()", "1;")]
+    [InlineData ("YYReset ()", "1;")]
+    [InlineData ("YYParse ()", "1 -")]
+    [InlineData ("YYReset ()", "1 -")]
+    [InlineData ("YYParse ()", "1*")]
+    [InlineData ("YYReset ()", "1*")]
     public void CallsFromAnAction (string call, string input)
     {
         GeneratedLexer parser = Parser (Numbers + "[Lex (\"\\\\*\")] void Star () => Call (); void Call () { if (Calls) " + call + "; } public bool Calls = true; " + Rest + """
             [Rule ("s", "NUMBER ';'")] void S (long n) => Call ();
-            bool YyParseError (int token) { Call (); return true; }
+            bool YYParseError (int token) { Call (); return true; }
             [Rule ("s", "'*' '-'")] void Other () { }
             public static void Run (Lexer parser, System.IO.TextReader input)
             {
-                parser.SetInput (input);
-                try { parser.YyParse (); } catch (InvalidOperationException ex) { Console.Write (ex.Message); }
+                parser.YYSetInput (input);
+                try { parser.YYParse (); } catch (InvalidOperationException ex) { Console.Write (ex.Message); }
                 parser.Calls = false;
-                parser.Reset ();
-                parser.SetInput ("2;");
-                Console.Write (" " + parser.YyParse ());
+                parser.YYReset ();
+                parser.YYSetInput ("2;");
+                Console.Write (" " + parser.YYParse ());
             }
             """);
 
@@ -648,10 +648,10 @@ public class ParserTest
     }
 
     [Theory]
-    [InlineData ("YyGetValue (0)")]
-    [InlineData ("YyGetValue (3)")]
-    [InlineData ("GetCapturedTerminals (-1)")]
-    [InlineData ("YyGetLine (3)")]
+    [InlineData ("YYGetValue (0)")]
+    [InlineData ("YYGetValue (3)")]
+    [InlineData ("YYGetCapturedTerminals (-1)")]
+    [InlineData ("YYGetLine (3)")]
     public void WrongSymbol (string code)
     {
         GeneratedLexer parser = Parser (Numbers + Rest + Result + $"[Rule (\"s\", \"u\")] void S () {{ }} [Rule (\"u\", \"NUMBER ';'\")] void U () => Console.Write ({code});", "Position = true");

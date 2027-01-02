@@ -43,7 +43,7 @@ public class ErrorRecoveryTest
             {
                 private int _count;
                 [Lex ("!", Token = "error")] void Bad () { }
-                [Lex (".")] int Character () => YyText ()[0];
+                [Lex (".")] int Character () => YYText[0];
                 [Lex ("<<EOF>>", Token = "$")] void End () { }
                 {{methods}}
                 void Add (string text)
@@ -52,19 +52,19 @@ public class ErrorRecoveryTest
                     if (++_count > 100) throw new InvalidOperationException ("for ever");
                     Console.Write (text + "|");
                 }
-                bool YyParseError (int token)
+                bool YYParseError (int token)
                 {
                     Add ("error " + (token == 0 ? "$" : token == 1 ? "ERROR TOKEN" : ((char)token).ToString ()));
-                    if (Drop) YyPopLookahead ();
+                    if (Drop) YYPopLookahead ();
                     return false;
                 }
                 public static bool Drop { get; set; }
-                string Clear () { YyClearError (); return ""; }
-                string Pop () { YyPopLookahead (); return ""; }
+                string Clear () { YYClearError (); return ""; }
+                string Pop () { YYPopLookahead (); return ""; }
                 public static void Run (Lexer parser, System.IO.TextReader input)
                 {
-                    parser.SetInput (input);
-                    Console.Write (parser.YyParse ());
+                    parser.YYSetInput (input);
+                    Console.Write (parser.YYParse ());
                 }
             }
             """);
@@ -129,7 +129,7 @@ public class ErrorRecoveryTest
     [Fact]
     public void Position ()
     {
-        GeneratedLexer parser = Parser ("Position = true", ("s", "'a' 'b'", null), ("s", "error", "{YyGetColumn (0)}-{YyGetEndColumn (0)}"));
+        GeneratedLexer parser = Parser ("Position = true", ("s", "'a' 'b'", null), ("s", "error", "{YYGetColumn (0)}-{YYGetEndColumn (0)}"));
         Check (parser, "b", "error b|1-1|error b|1-2|0");
     }
 
@@ -250,7 +250,7 @@ public class ErrorRecoveryTest
         }
     }
 
-    /// <summary>The generated YyParseError (int) ends the parse for an unknown token, but not for an error of the lexer.</summary>
+    /// <summary>The generated YYParseError (int) ends the parse for an unknown token, but not for an error of the lexer.</summary>
     [Theory]
     [InlineData ("\x01;", "syntax error: unexpected error, expecting 'a'\nbad|0")]
     [InlineData ("\x02;", "syntax error: unexpected '\\x2', expecting 'a'\n1")]
@@ -266,18 +266,18 @@ public class ErrorRecoveryTest
             [Ignore (' ', Capture = new object[] { '#' })]
             public partial class Lexer
             {
-                [Lex (".")] int Character () => YyText ()[0];
+                [Lex (".")] int Character () => YYText[0];
                 [Lex ("<<EOF>>", Token = "$")] void End () { }
                 [Rule ("s", "'a' ';'")] void S () { }
                 [Rule ("s", "error ';'")] void Bad () => Console.Write ("bad|");
-                public static void Run (Lexer parser, System.IO.TextReader input) { parser.SetInput (input); Console.Write (parser.YyParse ()); }
+                public static void Run (Lexer parser, System.IO.TextReader input) { parser.YYSetInput (input); Console.Write (parser.YYParse ()); }
             }
             """);
 
         Check (parser, input, expected);
     }
 
-    /// <summary>YyClearError () in a rule before the error token does not make that token an error.</summary>
+    /// <summary>YYClearError () in a rule before the error token does not make that token an error.</summary>
     [Fact]
     public void ClearErrorBeforeTheErrorToken ()
     {
@@ -287,9 +287,9 @@ public class ErrorRecoveryTest
         Check (parser, "x;", "x|prog|0");
     }
 
-    /// <summary>YyParseError (int) can drop the token itself.</summary>
+    /// <summary>YYParseError (int) can drop the token itself.</summary>
     [Fact]
-    public void DropTheTokenInYyParseError ()
+    public void DropTheTokenInYYParseError ()
     {
         GeneratedLexer parser = Parser ("", ("s", "'a' 'b'", "ab"), ("s", "error ';'", "bad"));
         parser.Set ("Drop", true);
@@ -302,11 +302,11 @@ public class ErrorRecoveryTest
     [Fact]
     public void PositionOfDroppedSymbols ()
     {
-        GeneratedLexer parser = Parser ("Position = true", ("s", "'a' 'b'", null), ("s", "error", "{YyGetColumn (0)}-{YyGetEndColumn (0)}"));
+        GeneratedLexer parser = Parser ("Position = true", ("s", "'a' 'b'", null), ("s", "error", "{YYGetColumn (0)}-{YYGetEndColumn (0)}"));
         Check (parser, "ac", "error c|1-2|error c|1-3|0");
     }
 
-    /// <summary>YyPopLookahead () leaves the end of the input, which the lexer would return again and again.</summary>
+    /// <summary>YYPopLookahead () leaves the end of the input, which the lexer would return again and again.</summary>
     [Fact]
     public void DropEndOfInput ()
     {
@@ -320,20 +320,20 @@ public class ErrorRecoveryTest
             Check (parser, "", "error $|bad|error $|1");
             Check (parser, "a", "error $|bad|error $|1");
             // the end can still be what comes after the error
-            parser = Parser (options, ("list", "", null), ("list", "list 'a' ';'", "a"), ("list", "list error", "bad {YyPeekLookahead ()}{Pop ()}"));
+            parser = Parser (options, ("list", "", null), ("list", "list 'a' ';'", "a"), ("list", "list error", "bad {YYPeekLookahead ()}{Pop ()}"));
             Check (parser, "a;a", "a|error $|bad 0|0");
             Check (parser, "a;;a;", "error ;|a|bad 59|a|0");
             // it is still there, so dropping it again is no mistake
-            parser = Parser (options, ("list", "", null), ("list", "list error", "bad{Pop ()}{Pop ()} {YyPeekLookahead ()}"));
+            parser = Parser (options, ("list", "", null), ("list", "list error", "bad{Pop ()}{Pop ()} {YYPeekLookahead ()}"));
             Check (parser, "", "0");
-            parser = Parser (options, ("s", "'a'", null), ("s", "error", "bad{Pop ()}{Pop ()} {YyPeekLookahead ()}"));
+            parser = Parser (options, ("s", "'a'", null), ("s", "error", "bad{Pop ()}{Pop ()} {YYPeekLookahead ()}"));
             Check (parser, "", "error $|bad 0|0");
         }
     }
 
-    /// <summary>YyParseError () can drop the token too, but not the end of the input.</summary>
+    /// <summary>YYParseError () can drop the token too, but not the end of the input.</summary>
     [Fact]
-    public void DropEndInYyParseError ()
+    public void DropEndInYYParseError ()
     {
         foreach (string options in _allOptions)
         {

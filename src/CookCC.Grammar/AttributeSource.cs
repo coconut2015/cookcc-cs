@@ -72,7 +72,7 @@ internal static class AttributeSource
                 /// <summary>Whether the lexer and the parser keep the line, column and offset of each token and symbol.</summary>
                 public bool Position { get; set; }
 
-                /// <summary>Whether to add IsBol () and SetBol (), for the beginning of a line.</summary>
+                /// <summary>Whether to add YYIsBol and YYSetBol (), for the beginning of a line.</summary>
                 public bool Bol { get; set; }
 
                 /// <summary>Whether to warn about lexer states that need to back up.</summary>
@@ -182,7 +182,7 @@ internal static class AttributeSource
                 {
                 }
 
-                /// <summary>Tokens to skip, but to keep for GetCapturedTerminals ().</summary>
+                /// <summary>Tokens to skip, but to keep for YYGetCapturedTerminals ().</summary>
                 public object[]? Capture { get; set; }
             }
 

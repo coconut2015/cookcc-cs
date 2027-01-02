@@ -21,7 +21,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace CookCC.Tool;
 
 /// <summary>
-/// Writes <c>YyLex ()</c> and the tables of the lexer with the template Lexer.scriban, and computes what it needs.
+/// Writes <c>YYLex ()</c> and the tables of the lexer with the template Lexer.scriban, and computes what it needs.
 /// </summary>
 internal sealed class LexerWriter
 {
@@ -69,13 +69,12 @@ internal sealed class LexerWriter
             _lexer.LineMode,
             _lexer.Position,
             _lexer.Backup,
-            // whether the class has SetBol (), its own YyWrap (), and one that can call SetBol ()
+            // whether the class has YYSetBol (), its own YYWrap (), and one that can call YYSetBol ()
             HasSetBol = _model.Options.Bol,
             _model.HasWrap,
             _model.HasWrapBol,
-            // a parser clears the value before each token, so that YySetValue () can give one in an action
+            // a parser clears the value before each token, so that YYSetValue () can give one in an action
             ClearsValue = !_model.HasParser && _model.Lexes.Any (l => l.Action == LexAction.ReturnTokenWithValue),
-            _model.HasParser,
             Cases = _lexer.Cases.Select (Case).ToArray (),
             Groups = _lexer.Cases.SelectMany (c => c.Groups.Select (g => new
             {
@@ -147,20 +146,20 @@ internal sealed class LexerWriter
     // The length of a token that the characters after it have to follow, or null.
     private static string? Trail (XtxCase c)
     {
-        return c.TrailSplit != null ? $"YyTrailSplit (YyTables.Head{c.Value}, YyTables.Tail{c.Value})"
+        return c.TrailSplit != null ? $"YYTrailSplit (YYTables.Head{c.Value}, YYTables.Tail{c.Value})"
             : c.Trail is XtxTrail trail ? Place (trail.Length, trail.FromEnd, trail.WholeChars) : null;
     }
 
     private static string Place (int offset, bool fromEnd, bool wholeChars)
     {
-        return wholeChars ? $"YyMoveChars ({(fromEnd ? "_yyLength, -" : "0, ")}{Number (offset)})"
+        return wholeChars ? $"YYMoveChars ({(fromEnd ? "_yyLength, -" : "0, ")}{Number (offset)})"
             : (fromEnd ? "_yyLength - " : "") + Number (offset);
     }
 
     private string Result (LexModel lex, string call)
     {
         return _model.Methods[lex.Method].Result.Kind == TypeKindModel.Int ? call
-            : _tokens.AreValues ? "(int)" + call : $"YyTables.Token ({call})";
+            : _tokens.AreValues ? "(int)" + call : $"YYTables.Token ({call})";
     }
 
     // ---- named groups ----
@@ -175,8 +174,8 @@ internal sealed class LexerWriter
             {
                 ranges.Append (CultureInfo.InvariantCulture, $"\\u{c:x4}");
             }
-            code = $"YyGroupScan ({code}, \"{ranges}\")";
-            code = scan.WholeChars ? $"YyMoveChars ({code}, {Number (scan.Skip)})"
+            code = $"YYGroupScan ({code}, \"{ranges}\")";
+            code = scan.WholeChars ? $"YYMoveChars ({code}, {Number (scan.Skip)})"
                 : scan.Skip != 0 ? $"{code} + {Number (scan.Skip)}" : code;
         }
         return code;

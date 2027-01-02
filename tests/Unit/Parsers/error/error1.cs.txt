@@ -20,13 +20,13 @@ public partial class Lexer
     [Lex (@"[a-zA-Z_][a-zA-Z_0-9]*", Token = T.IDENTIFIER)]
     private string Identifier ()
     {
-        return YyText ();
+        return YYText;
     }
 
     [Lex (@"[();]")]
     private int Character ()
     {
-        return YyText ()[0];
+        return YYText[0];
     }
 
     [Lex (@"[ \t\r\n]")]
@@ -72,15 +72,15 @@ public partial class Lexer
     [Rule ("stmt", "function error")]
     private void Repair ()
     {
-        if (YyPeekLookahead () == ')')
+        if (YYPeekLookahead () == ')')
         {
-            YyPopLookahead ();
+            YYPopLookahead ();
             Console.WriteLine ("removing extra ')'");
         }
         else
         {
             Console.WriteLine ("adding missing ';'");
         }
-        YyClearError ();
+        YYClearError ();
     }
 }

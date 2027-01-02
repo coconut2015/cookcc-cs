@@ -40,7 +40,7 @@ internal sealed class TypeConversions
         _compilation = compilation.AddSyntaxTrees (api);
         _semantics = _compilation.GetSemanticModel (api);
         _position = api.GetRoot ().DescendantNodes ().OfType<MethodDeclarationSyntax> ()
-            .First (m => m.Identifier.ValueText == "Reset").Body!.CloseBraceToken.SpanStart;
+            .First (m => m.Identifier.ValueText == "YYReset").Body!.CloseBraceToken.SpanStart;
     }
 
     /// <summary>Finds out whether a parameter takes a value as it is, or as one of its base types.</summary>

@@ -27,20 +27,20 @@ namespace CookCC.Grammar;
 /// <summary>Writes the API part of a grammar class: all that does not depend on the tables.</summary>
 internal static class ApiWriter
 {
-    // The methods that the user can write instead of ours, the part that calls them and what they have to be.
+    // The members that the user can write instead of ours, the part that calls them and what they have to be.
     private static readonly Dictionary<string, (string Part, SpecialType Result, string Declaration)> _hooks =
         new Dictionary<string, (string Part, SpecialType Result, string Declaration)>
         {
-            ["YyWrap()"] = ("lexer", SpecialType.System_Boolean, "bool YyWrap ()"),
-            ["YyParseError(int)"] = ("parser", SpecialType.System_Boolean, "bool YyParseError (int token)"),
-            ["YyLex()"] = ("parseronly", SpecialType.System_Int32, "int YyLex ()"),
-            ["YyValue()"] = ("parseronly", SpecialType.System_Object, "object? YyValue ()"),
+            ["YYWrap()"] = ("lexer", SpecialType.System_Boolean, "bool YYWrap ()"),
+            ["YYParseError(int)"] = ("parser", SpecialType.System_Boolean, "bool YYParseError (int token)"),
+            ["YYLex()"] = ("parseronly", SpecialType.System_Int32, "int YYLex ()"),
+            ["YYValue"] = ("parseronly", SpecialType.System_Object, "object? YYValue { get; }"),
         };
 
     private static readonly ConcurrentDictionary<string, HashSet<string>> _members =
         new ConcurrentDictionary<string, HashSet<string>> ();
 
-    /// <summary>The name of the constant of YyTables with the hash of the grammar.</summary>
+    /// <summary>The name of the constant of YYTables with the hash of the grammar.</summary>
     public const string HashName = "GrammarHash";
 
     /// <summary>Writes the file.</summary>
@@ -92,13 +92,13 @@ internal static class ApiWriter
 
     /// <summary>Gets the names that the API of a grammar class takes, besides the constants of the lexer states.</summary>
     /// <param name="model">the grammar.</param>
-    /// <returns>methods as <c>Name(type,type)</c>, and the names of everything else.</returns>
+    /// <returns>methods as <c>Name(type,type)</c>, and the names of everything else, also of properties.</returns>
     public static HashSet<string> Members (GrammarModel model)
     {
         HashSet<string> features = Features (model);
         if (features.Contains ("lexer"))
         {
-            // the names are needed to find out whether the class has a YyWrap ()
+            // the names are needed to find out whether the class has a YYWrap ()
             features.Add ("wrap");
             if (features.Contains ("bol"))
             {
@@ -110,13 +110,13 @@ internal static class ApiWriter
             _ => FindMembers (Body (model with { Lexes = default }, features, []).Where (l => l != Initial)));
     }
 
-    /// <summary>Gets what a method that the user can write instead of ours has to be.</summary>
+    /// <summary>Gets what a member that the user can write instead of ours has to be.</summary>
     /// <param name="model">the grammar.</param>
-    /// <param name="method">the method, as in <see cref="Members"/>.</param>
-    /// <returns>its result type and its declaration, or null if this grammar does not call such a method.</returns>
-    public static (SpecialType Result, string Declaration)? Hook (GrammarModel model, string method)
+    /// <param name="member">the member, as in <see cref="Members"/>.</param>
+    /// <returns>its result type and its declaration, or null if this grammar does not use such a member.</returns>
+    public static (SpecialType Result, string Declaration)? Hook (GrammarModel model, string member)
     {
-        return _hooks.TryGetValue (method, out (string Part, SpecialType Result, string Declaration) hook)
+        return _hooks.TryGetValue (member, out (string Part, SpecialType Result, string Declaration) hook)
             && Features (model).Contains (hook.Part) ? (hook.Result, hook.Declaration) : null;
     }
 
@@ -249,6 +249,9 @@ internal static class ApiWriter
                 case MethodDeclarationSyntax method:
                     IEnumerable<string> types = method.ParameterList.Parameters.Select (p => p.Type!.ToString ().TrimEnd ('?'));
                     members.Add ($"{method.Identifier.ValueText}({string.Join (",", types)})");
+                    break;
+                case PropertyDeclarationSyntax property:
+                    members.Add (property.Identifier.ValueText);
                     break;
                 case FieldDeclarationSyntax field:
                     members.UnionWith (field.Declaration.Variables.Select (v => v.Identifier.ValueText));
