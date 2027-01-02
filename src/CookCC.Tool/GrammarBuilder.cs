@@ -91,7 +91,7 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
         List<string> keys = grammars.Where (g => g.Model != null).Select (g => GrammarFiles.Key (g.Model!)).ToList ();
         string[] files = grammars.Where (g => g.Model != null && !IsEmpty (g.Model))
             .Select (g => CodeFile (GrammarFiles.Name (GrammarFiles.Key (g.Model!), keys))).ToArray ();
-        string[] before = ReadList ();
+        string[] before = [.. ReadList (), .. FindWritten ()];
         // if the run is stopped, the next one knows both
         WriteList (before.Union (files));
         bool good = true;
@@ -219,6 +219,16 @@ internal sealed class GrammarBuilder (Func<CookCCRunner> findRunner, string outp
         string file = Path.Combine (output, ListName);
         string[] files = [];
         OnFiles (output, () => files = File.Exists (file) ? File.ReadAllLines (file) : []);
+        return files;
+    }
+
+    // The list is in obj, and a folder of the user for the code stays when that is deleted, or comes from version control
+    // without it. The compiler gets all files with this name there, also those that the list does not know.
+    private string[] FindWritten ()
+    {
+        string[] files = [];
+        OnFiles (_code, () => files = !Directory.Exists (_code) ? [] : Directory.GetFiles (_code, "*" + Extension)
+            .Where (f => ApiWriter.IsPart (File.ReadLines (f))).ToArray ());
         return files;
     }
 
