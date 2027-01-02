@@ -8,8 +8,9 @@ Names
 
 - All generated methods and properties start with ``YY``, also those without a prefix in Java: ``yyLex ()`` is ``YYLex ()``, ``begin ()`` is
   ``YYBegin ()``, and ``setInput ()`` is ``YYSetInput ()``.
-- What only gives a value is a property, without parentheses: ``YYText``, ``YYLength``, ``YYValue``, ``YYLine`` and the other
-  places of a token, ``YYInputName``, ``YYInputStackSize``, ``YYIsBol``, and ``YYLineNumber`` for ``getLineNumber ()``.
+- These are properties, without parentheses: ``YYText``, ``YYLength``, ``YYValue``, ``YYLine``, ``YYColumn``, ``YYOffset``,
+  ``YYEndLine``, ``YYEndColumn``, ``YYEndOffset``, ``YYInputName``, ``YYInputStackSize``, ``YYIsBol``, and ``YYLineNumber`` for
+  ``getLineNumber ()``. All others are methods, also those that take nothing and give a value, such as ``YYGetInput ()``.
 - ``yyText ("name")`` is ``YYGroupText ("name")``, since a property and a method cannot have the same name.
 
 The class

@@ -140,8 +140,8 @@ What differs from the Java annotations, for the documentation in M7:
   enum has character tokens only.
 - The token enum is the one that `TokenClass` names, or the nested one with `[CookCCToken]`; not the first nested enum.
   It cannot be inside a generic class, since C# does not allow its constants in attributes there.
-- All generated members start with `YY`, also those without a prefix in Java, such as `YYBegin ()` and `YYReset ()`. What only
-  gives a value is a property, such as `YYText` and `YYLine`, and `yyText (name)` is `YYGroupText (name)` (owner, 2027-01-01).
+- All generated members start with `YY`, also those without a prefix in Java, such as `YYBegin ()` and `YYReset ()`. Simple
+  values are properties, such as `YYText` and `YYLine`, and `yyText (name)` is `YYGroupText (name)` (owner, 2027-01-01).
 - A lexer state is a constant in the class (`YYBegin (COMMENT)`), so a wrong name does not compile. The text form exists too.
 - `YYText` is an empty string at the end of the input, not null.
 - A lexer action without a `Token` must return `void`, `int` or the token enum.
