@@ -171,6 +171,10 @@ Written as ``[Rule (string lhs, string rhs)]``.
      - ``object?``
      - ``null``
      - The token whose precedence the rule has: a constant of the token enum.
+   * - ``Value``
+     - ``bool``
+     - ``true``
+     - Whether the result is the value of the symbol. With false, the method has to return int, which ends the parse with that number.
 
 .. _attribute-ignore:
 

@@ -11,9 +11,6 @@ private partial int YyRunParser ()
         {{~ end ~}}
         YyPush (ref _yyStack, ref _yyStackSize, bottom);
     }
-    {{~ if capture ~}}
-    global::System.Collections.Generic.List<(int Token, object? Value)>? captured = null;
-    {{~ end ~}}
     while (true)
     {
         if (_yyLookaheadCount == 0)
@@ -34,11 +31,11 @@ private partial int YyRunParser ()
             {{~ if capture ~}}
             if (kind == 4)
             {
-                (captured ??= []).Add ((next.Token, _yyValue.Get ()));
+                (_yyCaptured ??= []).Add ((next.Token, _yyValue.Get ()));
                 continue;
             }
-            next.Captured = captured;
-            captured = null;
+            next.Captured = _yyCaptured;
+            _yyCaptured = null;
             {{~ end ~}}
             next.Value = _yyValue;
             {{~ if position ~}}

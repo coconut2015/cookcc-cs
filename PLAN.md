@@ -31,15 +31,14 @@ tell each step is done.
 | 8 | Tables | `static ReadOnlySpan<ushort>` (or `byte`, `uint`) properties over constant data: nothing to allocate or fill at startup. `ecs` uses pre-multiplied rows, as in Java and C++, and **there is no `full`** (owner, 2027-01-01): for Unicode it is not faster and much larger (SPIKES.md, M4), and CookCC refuses it for Unicode in Java too. The character classes are `byte` when there are fewer than 256. | confirmed, M0 |
 | 9 | Value storage | Typed: a generated `struct` with an `object?` for reference types and one field for each value type that the actions return, so that an `int` is not boxed. A grammar without value types has only the `object?`. `YyGetValue (n)` still returns `object?`. | confirmed, M0 |
 | 10 | Type checks | A parameter takes a symbol if there is an identity or implicit reference conversion from each type that its actions return (an `Expr` parameter takes a `Literal`). `object` takes every value, and `T?` takes the value type `T`. A symbol that can have no value needs a parameter that can be null. Anything else is an error at the rule. **So is a type that only another source generator declares**: neither of our parts can see it. | extended, M0 and M5 |
-| 11 | Rules that return `int` | A rule action that returns `int` **ends the parse** with that number, in every rule, as in CookCC and cookcc-cpp. See below. | owner; confirmed on 2026-12-31 |
+| 11 | Rules that return `int` | An `int` is a value, as any other type. `Value = false` in the `[Rule]` **ends the parse** with that number. In CookCC and cookcc-cpp, an `int` always ends the parse. See below. | owner, 2027-01-01 |
 | 12 | Test library | xUnit. | proposed |
 | 13 | Templates | **Scriban** writes the lexer and the parser in the tool, and not the API in the source generator (DESIGN.md, Templates). It adds about 60 ms to a run of the tool. | owner, 2026-12-19 |
 
-**Decision 11.** It is a feature in inner rules too, for example for a QUIT command. Only `int` itself counts:
-`int?`, `long`, `uint` and enums are values, and so is the `int` of a lexer action with a `Token`. But `int` is the
-natural type for a value in C#, so the mistake must not be silent. `int` in an inner rule gives no message, since it
-is allowed; a parameter that takes a symbol whose rules all return `int` is an error (COOKCC071). The owner looked at
-it again on 2026-12-31 and kept it: the actions of a grammar typically return objects.
+**Decision 11.** `int` is the natural type for a value in C#, so it is one, and the rule says it if it ends the parse.
+That works in inner rules too, for example for a QUIT command. `Value = false` needs a method that returns `int`
+(COOKCC059), and a parameter that takes a symbol whose rules all end the parse is an error (COOKCC071). Until
+2027-01-01, every `int` ended the parse, as in Java.
 
 ## 3. Scope of the first version (0.1)
 
@@ -215,10 +214,9 @@ What differs from Java, for the documentation in M7:
 - `Position` in the lexer and the parser, with error messages that start with the line and column.
 - Port CookCC's Java parser tests.
 - The parser clears a popped stack slot, since with values in a struct the slot would keep its object alive.
-- Tests for decision 11: an `int` rule of the start symbol; one in an inner rule, which ends the parse early with its
-  number; 0 as the number; a symbol with an `int` rule and one with a value, which is fine. A parameter for a symbol whose
-  rules all return `int` is an error at the parameter, which says that `int` ends the parse and to use a type such as
-  `long` for a value.
+- Tests for decision 11: an `int` as a value, also 0 and in lists; with `Value = false`, a rule of the start symbol; one in
+  an inner rule, which ends the parse early with its number; 0 as the number; a symbol with such a rule and one with a
+  value, which is fine. A parameter for a symbol whose rules all end the parse is an error at the parameter.
 - Negative tests: each type error of decision 10, a symbol whose value can never be made, syntax errors with
   and without recovery, dropping the lookahead twice, a second `YyParse ()`.
 

@@ -32,7 +32,7 @@ internal sealed class SymbolValues
     private readonly XtxParser? _parser;
     private readonly TypeConversions _types;
 
-    // the value types; a lexer action can return int as a value, but a rule action cannot
+    // the value types
     private readonly List<string> _fields;
 
     private readonly Dictionary<int, List<LexModel>> _tokens = [];
@@ -51,7 +51,7 @@ internal sealed class SymbolValues
 
         IEnumerable<TypeModel> results = model.Lexes.Where (l => l.Action == LexAction.ReturnTokenWithValue)
             .Select (l => model.Methods[l.Method].Result)
-            .Concat (model.Rules.Select (r => model.Methods[r.Method].Result).Where (HasValue));
+            .Concat (model.Rules.Where (HasValue).Select (r => model.Methods[r.Method].Result));
         _fields = results.Where (r => r.IsValueType).Select (r => r.Name).Distinct ().ToList ();
 
         foreach (LexModel lex in model.Lexes.Where (l => l.Token.Kind is TokenRefKind.Name or TokenRefKind.Character))
@@ -108,7 +108,7 @@ internal sealed class SymbolValues
         if (sources.Count == 0)
         {
             messages.Add (Message (
-                Messages.ArgumentInt, places[$"m{rule.Method}.{index}"], parameter.Name, method.Name, Name (symbol)));
+                Messages.ArgumentEnds, places[$"m{rule.Method}.{index}"], parameter.Name, method.Name, Name (symbol)));
         }
         else if (sources.FirstOrDefault (s => !Takes (parameter.Type, s)) is Source wrong)
         {
@@ -201,10 +201,11 @@ internal sealed class SymbolValues
         {
             if (rule.Internal == null)
             {
-                MethodModel method = _model.Methods[Rule (rule).Method];
-                if (method.Result.Kind != TypeKindModel.Int)
+                RuleModel source = Rule (rule);
+                if (!source.EndsParse)
                 {
-                    sources.Add (new Source (HasValue (method.Result) ? method.Result.Name : null, method.Name));
+                    MethodModel method = _model.Methods[source.Method];
+                    sources.Add (new Source (HasValue (source) ? method.Result.Name : null, method.Name));
                 }
             }
             else if (PassesValue (rule))
@@ -234,7 +235,8 @@ internal sealed class SymbolValues
         return (rule.Internal == "?" && rule.Symbols.Length <= 1) || (rule.Internal == "|" && rule.Symbols.Length == 1);
     }
 
-    private static bool HasValue (TypeModel type) => type.Kind is not (TypeKindModel.Void or TypeKindModel.Int);
+    // whether the result of a rule is the value of its symbol
+    private bool HasValue (RuleModel rule) => _model.Methods[rule.Method].Result.Kind != TypeKindModel.Void && !rule.EndsParse;
 
     private string Name (int symbol)
     {
@@ -280,12 +282,7 @@ internal sealed class SymbolValues
         MethodModel method = _model.Methods[rule.Method];
         IEnumerable<string> arguments = rule.Args.Select ((a, i) => Argument (method.Parameters[i].Type, a, Sources (production.Symbols[a - 1])));
         string call = $"this.{method.Name} ({string.Join (", ", arguments)})";
-        return method.Result.Kind switch
-        {
-            TypeKindModel.Int => (null, call),
-            TypeKindModel.Void => (call + ";", "null"),
-            _ => (Set (method.Result, call), "null"),
-        };
+        return rule.EndsParse ? (null, call) : (HasValue (rule) ? Set (method.Result, call) : call + ";", "null");
     }
 
     private string Argument (TypeModel parameter, int arg, List<Source> sources)

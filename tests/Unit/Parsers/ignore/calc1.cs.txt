@@ -150,7 +150,7 @@ public partial class Lexer
         throw new IOException ("Illegal character: " + YyText ());
     }
 
-    [Rule ("program", "function")]
+    [Rule ("program", "function", Value = false)]
     private int Program ()
     {
         return 0;

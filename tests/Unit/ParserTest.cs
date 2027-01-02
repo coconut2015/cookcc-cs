@@ -94,12 +94,12 @@ public class ParserTest
         Assert.All (inputs, i => Assert.Equal (Run (ecs, i), Run (compressed, i)));
     }
 
-    // ---- int ends the parse ----
+    // ---- int as a value, and to end the parse ----
 
     [Fact]
     public void IntOfTheStartSymbol ()
     {
-        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"NUMBER ';'\")] int S (long n) => (int)n; ");
+        GeneratedLexer parser = Parser (Numbers + Rest + Result + "[Rule (\"s\", \"NUMBER ';'\", Value = false)] int S (long n) => (int)n; ");
 
         Assert.Equal ("=42", Run (parser, "42;"));
         Assert.Equal ("=0", Run (parser, "0;"));
@@ -113,12 +113,64 @@ public class ParserTest
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             [Rule ("s", "")] [Rule ("s", "s command ';'")] void S () { }
             [Rule ("command", "NUMBER")] void Print (long n) => Console.Write (n + " ");
-            [Rule ("command", "'-' NUMBER")] int Quit (object dash, long n) => (int)n;
+            [Rule ("command", "'-' NUMBER", Value = false)] int Quit (object dash, long n) => (int)n;
             """.Replace ("(object dash, long n)", "(object? dash, long n)"));
 
         Assert.Equal ("1 2 =0", Run (parser, "1; 2; -0; 3;"));
         Assert.Equal ("1 2 =7", Run (parser, "1; 2; -7; 3 ) 4"));
         Assert.Equal ("1 2 =0", Run (parser, "1; 2;"));
+    }
+
+    /// <summary>An int goes on to the next rule, also 0 and in lists, and the start symbol does not return it.</summary>
+    [Theory]
+    [InlineData ("1+2*(3-1)+0;", "5 =0")]
+    [InlineData ("0;7;", "0 7 =0")]
+    [InlineData ("1;[1,2,0,3];-2147483647-1;", "1 6 -2147483648 =0")]
+    // 'q' and '!' have Value = false, also next to a rule of the same method that has not
+    [InlineData ("1;q5;2;", "1 =5")]
+    [InlineData ("1;2+!3;4;", "1 =3")]
+    [InlineData ("1;!0;2;", "1 =0")]
+    public void IntAsAValue (string input, string expected)
+    {
+        foreach (string table in new[] { "compressed", "ecs" })
+        {
+            GeneratedLexer parser = Parser ("""
+                [CookCCToken] enum T { NUMBER = 256, [TokenGroup (TokenType.Left)] ADD, [TokenGroup (TokenType.Left)] MUL, [TokenGroup] NEGATE }
+                [Lex ("[0-9]+", Token = T.NUMBER)] int Number () => int.Parse (YyText ());
+                [Lex ("[+-]", Token = T.ADD)] string Add () => YyText ();
+                [Lex ("[*]", Token = T.MUL)] void Times () { }
+                [Lex (".")] int Character () => YyText ()[0];
+                [Lex ("<<EOF>>", Token = "$")] void End () { }
+                [Rule ("s", "")] int None () => 9;
+                [Rule ("s", "s e ';'", Args = new[] { 2 })] int Print (int n) { Console.Write (n + " "); return 9; }
+                [Rule ("s", "s quit ';'")] int Never (int n) => n;
+                [Rule ("quit", "'q' NUMBER", Args = new[] { 2 }, Value = false)]
+                [Rule ("e", "'!' NUMBER", Args = new[] { 2 }, Value = false)]
+                [Rule ("e", "'(' e ')'", Args = new[] { 2 })] int Same (int n) => n;
+                [Rule ("e", "NUMBER")] int Leaf (int? n) => n!.Value;
+                [Rule ("e", "ADD e", Args = new[] { 2 }, Precedence = T.NEGATE)] int Negate (int n) => -n;
+                [Rule ("e", "e ADD e")] int Sum (int a, string add, int b) => add == "+" ? a + b : a - b;
+                [Rule ("e", "e MUL e", Args = new[] { 1, 3 })] int Product (int a, int b) => a * b;
+                [Rule ("e", "'[' e (',' e)* ']'", Args = new[] { 2, 3 })] int Total (int first, ASTListNode rest) => first + rest.OfType<int> ().Sum ();
+                """ + Result, $"ParserTable = \"{table}\"");
+
+            Assert.Equal (expected, Run (parser, input));
+        }
+    }
+
+    /// <summary>The parser can keep an int also if no action of the lexer returns one as a value.</summary>
+    [Fact]
+    public void IntOfARuleOnly ()
+    {
+        GeneratedLexer parser = Parser ("""
+            [Lex ("x", Token = 'x')] void X () { }
+            [Lex ("<<EOF>>", Token = "$")] void End () { }
+            [Rule ("s", "a a?")] void S (int first, int? second) => Console.Write (first + " " + (second == null));
+            [Rule ("a", "'x'")] int A () => 7;
+            """ + Result);
+
+        Assert.Equal ("7 True=0", Run (parser, "x"));
+        Assert.Equal ("7 False=0", Run (parser, "xx"));
     }
 
     [Fact]
@@ -127,7 +179,7 @@ public class ParserTest
         GeneratedLexer parser = Parser (Numbers + Rest + Result + """
             [Rule ("s", "e ';'")] void S (long n) => Console.Write (n);
             [Rule ("e", "NUMBER")] long Leaf (long n) => n;
-            [Rule ("e", "'-'")] int Stop () => 9;
+            [Rule ("e", "'-'", Value = false)] int Stop () => 9;
             """);
 
         Assert.Equal ("5=0", Run (parser, "5;"));
@@ -464,6 +516,107 @@ public class ParserTest
 
         Assert.Equal ("1=0 ENDED syntax error: unexpected end of input, expecting ';'\n=1 ENDED 13 13 3=0 ENDED "
             .Replace ("ENDED", "The parse has ended. Call Reset () before another one."), Run (parser, "1;|2|13;|3;"));
+    }
+
+    /// <summary>
+    /// The input throws between its parts, and the next YyParse () goes on. Each symbol still has all captured tokens before it.
+    /// A '^' calls Reset () after the exception instead, and the next input has none of them.
+    /// </summary>
+    [Theory]
+    [InlineData ("#a\nx;", "x[#a] ;[] =0")]
+    [InlineData ("#a\n |x;", "THROWN x[#a] ;[] =0")]
+    [InlineData ("#a\n |#b\nx;", "THROWN x[#a #b] ;[] =0")]
+    [InlineData ("#a\n#b\n |#c\n ||#d\nx;", "THROWN THROWN THROWN x[#a #b #c #d] ;[] =0")]
+    [InlineData ("#a\nx |;", "THROWN x[#a] ;[] =0")]
+    [InlineData ("x #a\n |#b\n; #c\n |y;", "THROWN THROWN x[] ;[#a #b] y[#c] ;[] =0")]
+    // the action of '!' throws
+    [InlineData ("#a\n!#b\nx;", "THROWN x[#a #b] ;[] =0")]
+    [InlineData ("#a\n |^x;", "THROWN x[] ;[] =0")]
+    [InlineData ("#a\n |^#b\nx;", "THROWN x[#b] ;[] =0")]
+    [InlineData ("x #a\n |^y #b\n;", "THROWN y[] ;[#b] =0")]
+    public void CapturedTokensAfterAnException (string input, string expected)
+    {
+        foreach (string options in new[] { "", "Position = true, ParserTable = \"ecs\"" })
+        {
+            GeneratedLexer parser = Parser ("""
+                private sealed class Parts (string text) : System.IO.TextReader
+                {
+                    private readonly System.Collections.Generic.Queue<string> _parts = new (text.Split ('|'));
+                    private bool _isStarted;
+                    public override int Read (char[] buffer, int index, int count)
+                    {
+                        if (_parts.Count == 0) return 0;
+                        if (_isStarted) { _isStarted = false; throw new FormatException (); }
+                        string part = _parts.Dequeue ();
+                        _isStarted = _parts.Count > 0;
+                        part.CopyTo (0, buffer, index, part.Length);
+                        return part.Length > 0 ? part.Length : Read (buffer, index, count);
+                    }
+                }
+                [CookCCToken] enum T { WORD = 256, COMMENT, SPACE }
+                [Lex ("[a-z]", Token = T.WORD)] [Lex ("#[a-z]\\n", Token = T.COMMENT)] string Text () => YyText ().Trim ();
+                [Lex (" ", Token = T.SPACE)] void Space () { }
+                [Lex (";")] int Semicolon () => ';';
+                [Lex ("!")] void Fail () => throw new FormatException ();
+                [Lex ("<<EOF>>", Token = "$")] void End () { }
+                [Ignore (T.SPACE, Capture = new object[] { T.COMMENT })] [Rule ("s", "")] [Rule ("s", "s stmt")] void S () { }
+                [Rule ("stmt", "WORD ';'")] void Statement (string word, object? semicolon) => Console.Write ($"{word}[{Captured (1)}] ;[{Captured (2)}] ");
+                string Captured (int arg) => string.Join (" ", GetCapturedTerminals (arg).Select (t => t.Token == (int)T.COMMENT ? t.Value : "?"));
+                public static void Run (Lexer parser, System.IO.TextReader input)
+                {
+                    string[] inputs = input.ReadToEnd ().Split ('^');
+                    parser.SetInput (new Parts (inputs[0]));
+                    while (true)
+                    {
+                        try
+                        {
+                            Console.Write ("=" + parser.YyParse ());
+                            return;
+                        }
+                        catch (FormatException)
+                        {
+                            Console.Write ("THROWN ");
+                            if (inputs.Length > 1)
+                            {
+                                parser.Reset ();
+                                parser.SetInput (new Parts (inputs[1]));
+                            }
+                        }
+                    }
+                }
+                """, options);
+
+            Assert.Equal (expected, Run (parser, input));
+        }
+    }
+
+    /// <summary>The same with a YyLex () of the user, which throws once at each 0.</summary>
+    [Fact]
+    public void CapturedTokensAfterAnExceptionWithoutALexer ()
+    {
+        GeneratedLexer parser = Parser ("""
+            private string _text = "";
+            private int _place;
+            int YyLex ()
+            {
+                if (_place == _text.Length) return 0;
+                char c = _text[_place++];
+                return c == '0' ? throw new FormatException () : c;
+            }
+            object? YyValue () => _text[_place - 1];
+            [Ignore (' ', Capture = new object[] { '#', '%' })] [Rule ("s", "'x'")] void S () =>
+                Console.Write (string.Join (" ", GetCapturedTerminals (1).Select (t => t.Token + ":" + t.Value)));
+            public static void Run (Lexer parser, System.IO.TextReader input)
+            {
+                parser._text = input.ReadToEnd ();
+                while (true)
+                {
+                    try { Console.Write ("=" + parser.YyParse ()); return; } catch (FormatException) { Console.Write ("THROWN "); }
+                }
+            }
+            """);
+
+        Assert.Equal ("THROWN THROWN 35:# 37:% 35:#=0", Run (parser, "# 0%0#x"));
     }
 
     /// <summary>Everything that the parser calls would change the stacks under it.</summary>

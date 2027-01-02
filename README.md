@@ -85,7 +85,7 @@ They are in the namespace `CookCC`.
 | `TokenName (name)` | a token | its name in messages about syntax errors |
 | `Shortcut (name, pattern)` | the class or an action | names a pattern, which others use as `{name}` |
 | `Lex (pattern)` | a method | calls it when the pattern matches. `Token`: the token to return, and then the result is its value; `State`: lexer states; `NoCase` |
-| `Rule (symbol, symbols)` | a method | calls it when the symbols are found, and its result is the value of the first one. `Args`: which symbols to pass; `Precedence`: a token. A result of type `int` ends the parse |
+| `Rule (symbol, symbols)` | a method | calls it when the symbols are found, and its result is the value of the first one. `Args`: which symbols to pass; `Precedence`: a token. `Value`: with `false`, the `int` that the method returns ends the parse |
 | `Ignore (tokens)` | the class or an action | tokens that the parser skips. `Capture`: tokens to keep for `GetCapturedTerminals ()` |
 
 | Option | Default | Meaning |

@@ -75,7 +75,8 @@ public class ValueTypesTest : GrammarBuilderTest
     [InlineData ("string A () => \"\";", "Derived B () => new ();", "x", "object", null)]
     [InlineData ("Derived A () => new ();", "Base B () => new ();", "x", "Base", null)]
     [InlineData ("Derived A () => new ();", "void B () { }", "x", "Base?", null)]
-    [InlineData ("Derived A () => new ();", "int B () => 1;", "x", "Base", null)]
+    [InlineData ("Derived A () => new ();", "int B () => 1;", "x", "Base", "can be 'int' from 'B'. A parameter of type object? takes any value")]
+    [InlineData ("long A () => 1;", "int B () => 1;", "x", "object", null)]
     [InlineData ("Derived A () => new ();", "void B () { }", "x", "Base", "can have no value from 'B'. Use 'Base?'")]
     [InlineData ("long A () => 1;", "void B () { }", "x", "long", "can have no value from 'B'. Use 'long?'")]
     [InlineData ("long A () => 1;", "string B () => \"\";", "x", "long", "can be 'string' from 'B'. A parameter of type object? takes any value")]
@@ -136,15 +137,32 @@ public class ValueTypesTest : GrammarBuilderTest
             Errors (lexer + "[«Rule (\"x\", \"error\")»] void X (string e) { }" + Other));
     }
 
-    /// <summary>Decision 11: int ends the parse, so it is never a value. The message is at the parameter.</summary>
+    /// <summary>Decision 11: int is a type as any other.</summary>
     [Fact]
     public void RulesThatReturnInt ()
     {
-        Assert.Equal (["error COOKCC071: The parameter 'x' of 'Y' gets no value: all rules of x return int, which ends the parse. Return another type there, such as long"],
-            Errors ("[Rule (\"x\", \"'x'\")] int X () => 1; [Rule (\"s\", \"x\")] void Y («int x») { }"));
-        Assert.Single (Errors ("[Rule (\"x\", \"'x'\")] int X () => 1; [Rule (\"s\", \"x\")] void Y («object? x») { }"));
-        Assert.Empty (Errors ("[Rule (\"x\", \"'x'\")] int? X () => 1; [Rule (\"s\", \"x\")] void Y (int? x) { }"));
-        Assert.Empty (Errors ("[Rule (\"x\", \"'x'\")] int X () => 1; [Rule (\"s\", \"x\")] void Y () { }"));
+        const string X = "[Rule (\"x\", \"'x'\")] int X () => 1; ";
+
+        Assert.Empty (Errors (X + "[Rule (\"s\", \"x x x\")] void Y (int a, int? b, object c) { }"));
+        Assert.Equal (["error COOKCC070: The parameter 'a' of 'Y' is 'long', but symbol 1 of the rule, x, is 'int' from 'X'"],
+            Errors (X + "[«Rule (\"s\", \"x\")»] void Y (long a) { }"));
+        Assert.Equal (["error COOKCC070: The parameter 'a' of 'Y' is 'int', but symbol 1 of the rule, a part with an operator, can have no value. Use 'int?'"],
+            Errors (X + "[«Rule (\"s\", \"x?\")»] void Y (int a) { }"));
+    }
+
+    /// <summary>Decision 11: with Value = false, int ends the parse, so it is never a value. The message is at the parameter.</summary>
+    [Fact]
+    public void RulesThatEndTheParse ()
+    {
+        const string X = "[Rule (\"x\", \"'x'\", Value = false)] int X () => 1; ";
+
+        Assert.Equal (["error COOKCC071: The parameter 'x' of 'Y' gets no value: all rules of x have Value = false, which ends the parse"],
+            Errors (X + "[Rule (\"s\", \"x\")] void Y («int x») { }"));
+        Assert.Single (Errors (X + "[Rule (\"s\", \"x\")] void Y («object? x») { }"));
+        Assert.Empty (Errors (X + "[Rule (\"s\", \"x\")] void Y () { }"));
+        // the other rules of x have the value
+        Assert.Empty (Errors (X + "[Rule (\"x\", \"'y'\")] long Z () => 1; [Rule (\"s\", \"x\")] void Y (long a) { }"));
+        Assert.Empty (Errors (X + "[Rule (\"x\", \"'y'\")] int Z () => 1; [Rule (\"s\", \"x\")] void Y (int a) { }"));
     }
 
     /// <summary>The compiler reports the Args, but only after the build step, which must not fail on them.</summary>
