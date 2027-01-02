@@ -252,6 +252,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 5
         Lhs: "program"
@@ -260,6 +261,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 6
         Lhs: "stmt"
@@ -269,6 +271,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 7
         Lhs: "stmt"
@@ -279,6 +282,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 8
         Lhs: "expr"
@@ -288,6 +292,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 8
         Lhs: "expr"
@@ -297,6 +302,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 9
         Lhs: "expr"
@@ -307,6 +313,7 @@ grammar:
         Precedence:
           Kind: None
           Text: none
+        EndsParse: False
       -:
         Method: 10
         Lhs: "expr"
@@ -316,6 +323,7 @@ grammar:
         Precedence:
           Kind: Name
           Text: "UMINUS"
+        EndsParse: False
     Ignores:
     Hooks:
   Messages:

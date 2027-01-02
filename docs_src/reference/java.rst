@@ -46,8 +46,8 @@ The parser
 - The build checks the types of values. In Java, a wrong one is a ``ClassCastException`` in the parse. Only two cases are
   left for the parse: the values of :doc:`your own lexer <../guide/parser>`, and a token that an action returned as a number
   without giving it a value.
-- A result of type ``int`` ends the parse, as in Java (:ref:`parser-int`). A parameter that expects a value from it is an
-  error.
+- A result of type ``int`` is a value. In Java it ends the parse, which takes ``Value = false`` in the ``[Rule]`` here
+  (:ref:`parser-int`). So add it to such rules of a grammar from Java.
 - Several symbols with ``?`` or in a choice, such as ``(x y)?``, give an ``ASTNode`` and a list an ``ASTListNode``, as in
   Java. All grammars of a project share the two classes, and the nodes have no names, positions or rule numbers.
 - A value that can be null for a parameter that cannot is a warning (COOKCC074).

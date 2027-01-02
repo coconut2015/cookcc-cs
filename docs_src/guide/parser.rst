@@ -35,10 +35,11 @@ parameters than symbols. The build checks that each value fits (COOKCC070):
 
 .. _parser-int:
 
-Results of type int
-~~~~~~~~~~~~~~~~~~~
+Ending the parse
+~~~~~~~~~~~~~~~~
 
-As in CookCC for Java, a rule whose method returns ``int`` **ends the parse**, and ``YyParse ()`` returns that number:
+An ``int`` that a rule returns is a value as any other. With ``Value = false`` in the ``[Rule]``, it **ends the parse**
+instead, and ``YyParse ()`` returns that number:
 
 .. literalinclude:: ../examples/Commands.cs
    :language: csharp
@@ -56,8 +57,9 @@ gives this, and the last line is never read:
 .. literalinclude:: ../examples/Commands.out.txt
    :language: text
 
-Use another type for a number that is a value, such as ``long``. If you forget, the parameter that should get the value is
-an error (COOKCC071) that says this.
+- Each ``[Rule]`` says it for itself, so the other rules of the symbol can give values.
+- The method has to return ``int`` (COOKCC059).
+- The value of the start symbol is not returned: without ``Value = false``, ``YyParse ()`` returns 0 after a correct input.
 
 Optional parts and lists
 ------------------------

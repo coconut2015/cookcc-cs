@@ -269,12 +269,18 @@ internal sealed partial class ClassReader
             }
         }
 
+        bool endsParse = Named (attribute, "Value").Value is false;
+        if (endsParse && method.ReturnType.SpecialType != SpecialType.System_Int32 && FindUnknown (method.ReturnType) == null)
+        {
+            Report (Messages.RuleResult, NamedSyntax (attribute, "Value"), method.Name, method.ReturnType.ToDisplayString ());
+        }
+
         string id = "r" + _rules.Count;
         AddPosition (id, Syntax (attribute));
         AddPosition (id + ".lhs", ArgumentSyntax (attribute, 0, "lhs"));
         AddPosition (id + ".rhs", ArgumentSyntax (attribute, 1, "rhs"));
         _rules.Add (new RuleModel (_methods.Count - 1, lhs, rhs,
-            new EquatableArray<int> (ReadArgs (attribute, method, CountSymbols (rhs, out bool isChoice), isChoice)), token));
+            new EquatableArray<int> (ReadArgs (attribute, method, CountSymbols (rhs, out bool isChoice), isChoice)), token, endsParse));
     }
 
     private IEnumerable<int> ReadArgs (AttributeData attribute, IMethodSymbol method, int symbols, bool isChoice)
