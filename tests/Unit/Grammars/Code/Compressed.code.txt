@@ -222,7 +222,6 @@ partial class Compressed
             bottom.End = bottom.Start;
             YyPush (ref _yyStack, ref _yyStackSize, bottom);
         }
-        global::System.Collections.Generic.List<(int Token, object? Value)>? captured = null;
         while (true)
         {
             if (_yyLookaheadCount == 0)
@@ -237,11 +236,11 @@ partial class Compressed
                 }
                 if (kind == 4)
                 {
-                    (captured ??= []).Add ((next.Token, _yyValue.Get ()));
+                    (_yyCaptured ??= []).Add ((next.Token, _yyValue.Get ()));
                     continue;
                 }
-                next.Captured = captured;
-                captured = null;
+                next.Captured = _yyCaptured;
+                _yyCaptured = null;
                 next.Value = _yyValue;
                 YyFindEnd ();
                 next.Start = _yyStart.Copy ();
