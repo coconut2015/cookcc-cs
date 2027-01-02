@@ -94,7 +94,8 @@
       <_CookCCLine Include="tools=$([MSBuild]::Escape ('$(_CookCCTool)')) $(_CookCCJarTime)" />
       <_CookCCLine Include="langversion=$(LangVersion)" />
       <_CookCCLine Include="nullable=$(Nullable)" />
-      <_CookCCLine Include="define=$([MSBuild]::Escape ('$(DefineConstants)'))" />
+      <!-- Each of these is one line. The compiler ignores a constant with a line break in it, and one with a tab too. -->
+      <_CookCCLine Include="define=$([MSBuild]::Escape ($([System.Text.RegularExpressions.Regex]::Replace ('$(DefineConstants)', '[\r\n]', '%09'))))" />
       <_CookCCLine Include="jar=$([MSBuild]::Escape ('$(_CookCCJar)'))" />
       <_CookCCLine Include="output=$([MSBuild]::Escape ('$(_CookCCFolder)'))" />
       <_CookCCLine Include="code=$([MSBuild]::Escape ('$(_CookCCCode)'))" />
