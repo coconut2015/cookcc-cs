@@ -61,7 +61,27 @@ internal static class XmlText
     /// <returns>whether it is.</returns>
     public static bool IsQuoted (string rhs, int index)
     {
-        int before = index > 0 && rhs[index - 1] == '\\' ? index - 2 : index - 1;
-        return before >= 0 && rhs[before] == '\'' && index + 1 < rhs.Length && rhs[index + 1] == '\'';
+        // from the start: in 'a' 'b', what is between the two has a quote on each side too
+        for (int i = rhs.IndexOf ('\''); i >= 0 && i < index; i = rhs.IndexOf ('\'', i + 1))
+        {
+            int end = FindQuoteEnd (rhs, i);
+            if (end < 0 || index < end)
+            {
+                return end == index + 1 && index - i <= (rhs[i + 1] == '\\' ? 2 : 1);
+            }
+            i = end;
+        }
+        return false;
+    }
+
+    /// <summary>Finds the end of a character token.</summary>
+    /// <param name="rhs">the right side of a rule.</param>
+    /// <param name="start">the index of its first quote.</param>
+    /// <returns>the index of its last quote, or -1.</returns>
+    public static int FindQuoteEnd (string rhs, int start)
+    {
+        // what comes first is never the end: it is the character, or a backslash and then the character
+        int first = start + (start + 1 < rhs.Length && rhs[start + 1] == '\\' ? 3 : 2);
+        return first < rhs.Length ? rhs.IndexOf ('\'', first) : -1;
     }
 }

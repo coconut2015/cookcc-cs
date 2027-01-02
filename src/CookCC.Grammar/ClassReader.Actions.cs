@@ -345,9 +345,7 @@ internal sealed partial class ClassReader
                 case ' ' or '\t' or '\n' or '\r' or '?' or '*' or '+':
                     break;
                 case '\'':
-                    // what comes first is never the end: it is the character, or a backslash and then the character
-                    int first = i + (i + 1 < rhs.Length && rhs[i + 1] == '\\' ? 3 : 2);
-                    i = first < rhs.Length ? rhs.IndexOf ('\'', first) : -1;
+                    i = XmlText.FindQuoteEnd (rhs, i);
                     if (i < 0)
                     {
                         return -1;

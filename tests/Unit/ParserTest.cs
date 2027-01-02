@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 using System.Text;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace CookCC.Tests.Unit;
 
@@ -41,6 +42,22 @@ public class ParserTest
 
         Assert.Equal ("42\n", Run (parser, "1 + 2 + 39"));
         Assert.Equal ("FormatException: - is not expected here.", Run (parser, "1 - 2"));
+    }
+
+    /// <summary>What is between two characters of a rule has a quote on each side, as a character has.</summary>
+    [Theory]
+    [InlineData ("'('\t')'", "()")]
+    [InlineData ("'('\n')'", "()")]
+    [InlineData ("'('\r')'", "()")]
+    [InlineData ("'('')'", "()")]
+    [InlineData ("'\\''\t'\\\\'\n'\\''", "'\\'")]
+    [InlineData ("'('\t'\t'\n'\\\t'\t')'", "(\t\t)")]
+    public void CharactersWithoutASpaceBetweenThem (string rule, string input)
+    {
+        GeneratedLexer parser = Parser ("[Lex (\".|\\n\")] int Any () => YYText[0]; [Lex (\"<<EOF>>\", Token = \"$\")] void End () { } " + Result
+            + $"[Rule (\"s\", {SymbolDisplay.FormatLiteral (rule, true)})] void S () {{ }}");
+
+        Assert.Equal ("=0", Run (parser, input));
     }
 
     // ---- conflicts and tables ----
